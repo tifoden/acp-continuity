@@ -1,0 +1,17 @@
+{
+  "name": "acp-continuity-site",
+  "version": "0.1.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "node check.mjs",
+    "dev": "npm run build && python3 -m http.server 4321 --bind 127.0.0.1 --directory dist"
+  },
+  "dependencies": {
+    "@fontsource-variable/google-sans": "5.3.5",
+    "@fontsource-variable/google-sans-code": "5.3.3",
+    "highlight.js": "11.13.0",
+    "marked": "18.4.2"
+  }
+}

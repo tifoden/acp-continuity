@@ -1,7 +1,7 @@
 # ACP Continuity
 
 **Agent Continuity Protocol · 0.1 wire draft · 0.1.1 adoption kit**
-[Documentation](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Protocol](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
+[Website](https://tifoden.github.io/acp-continuity/) · [Documentation](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Protocol](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
 
 Keep one conversation at home. Let separately operated agents offer their own capabilities. Compare terms before exposing the question, send only the necessary context to one selected provider and bring a structured result back to the home agent.
 
@@ -20,9 +20,11 @@ Home agent                Map service           Local guide
 
 ## Run in one minute
 
-Python 3.11+ is enough for the examples. Run from the checkout root.
+Python 3.11+ is enough for the examples. Clone the repository and start a local negotiation lab.
 
 ```sh
+git clone https://github.com/tifoden/acp-continuity.git
+cd acp-continuity
 python3 -B examples/lab/server.py --open
 ```
 
@@ -42,6 +44,8 @@ Run `make pilot` with uv and Python 3.11+. It starts an MCP host, invokes one sp
 Building from scratch? Start with the [minimum implementation guide](spec/BASELINE.md). Read the [release notes](CHANGELOG.md), [governance proposal](GOVERNANCE.md) and [A2A discussion draft](docs/A2A-PROPOSAL.md). These proposals have not been submitted to a standards body.
 
 ## Integrate
+
+Download [prebuilt Python and Node.js packages](https://github.com/tifoden/acp-continuity/releases) or build from source. See [the developer site guide](site/README.md) to preview documentation changes.
 
 | Starting point | Path |
 | --- | --- |
