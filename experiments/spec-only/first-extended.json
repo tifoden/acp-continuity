@@ -1,0 +1,27 @@
+{
+  "regional": {
+    "homes": [
+      "ruby",
+      "python"
+    ],
+    "withheld": 2,
+    "authorized": 2,
+    "competitorProposals": 4,
+    "competitorAccepts": 0,
+    "competitorMarkerHits": 0,
+    "competitorExecutions": 0,
+    "selectedExecutions": 2
+  },
+  "concurrent": {
+    "submissions": 16,
+    "success": 1,
+    "unavailable": 15,
+    "executions": 1
+  },
+  "controls": {
+    "badAnswer": "uncertain",
+    "badLookup": "ok",
+    "duplicateCredential": "ok",
+    "duplicateCredentialExecutions": 1
+  }
+}

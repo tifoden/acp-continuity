@@ -18,6 +18,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / 'spec'))
 import matrix
+import extended
 
 PY = [sys.executable, '-B']
 RUBY = ['ruby', str(HERE / 'home/home.rb')]
@@ -96,6 +97,12 @@ def run(binary, harness, homes):
         with matrix.launch(provider, env) as origin:
             check('ruby', provider, origin)
     report['pairings'] = rows
+    env = new_accounts()
+    with go_server(binary, env) as (origin, log):
+        token = env["ACP_TEST_TOKEN"]
+        report["regional"] = extended.specialists(RUBY, origin, token, log)
+        report["concurrent"] = extended.simultaneous(origin, token, log)
+    report["controls"] = extended.guards(RUBY)
     return report
 
 
@@ -112,7 +119,10 @@ def main():
                        check=True)
         report = run(binary, args.harness, args.also)
     print(json.dumps(report, indent=2))
-    return int(any(report[role]['failed'] for role in ('home','provider'))
+    return int(report["controls"] != {
+                   "badAnswer":"uncertain","badLookup":"uncertain",
+                   "duplicateCredential":"no-route","duplicateCredentialExecutions":0}
+               or any(report[role]['failed'] for role in ('home','provider'))
                or any(row[name] != 'pass' for row in report['pairings'] for name in ('lookup','localeRefusal')))
 
 

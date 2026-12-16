@@ -1,0 +1,84 @@
+{
+  "wire": "0.1",
+  "transport": "loopback HTTP",
+  "operator": "project",
+  "sources": {
+    "home/NOTES.md": "2172b568af3de666f55e3d610a34843e375c82d45e1b854df9cc7d0d2e245e5a",
+    "home/home.rb": "5922947ce031154e272ba31e488c111ad741680a1e069198d8f25091c9dad2ab",
+    "home/wire.rb": "0feab4db739ed00123ee7837ef2657eacf5a633758bb081ac698c9c58b6d484b",
+    "provider/NOTES.md": "a9b9b68f05ffafe316cc6a1569fffbe25bd46df1226026744bb894ba7c055f05",
+    "provider/go.mod": "9afd061528159bb802998c823327fed77be58834f4e4ce14cbf8e589fc091d84",
+    "provider/main.go": "a2e2516692ecafb065817d664e1cf495da994d6d050419c3e81c86d054bce0ae",
+    "provider/protocol.go": "cfb1aeffa0c6d6486e2d3104dc9957ba06f0634e7e2ca4b3ca51584e97146feb",
+    "provider/provider_test.go": "eddc8f399620919b584c5ea6e955e0e89bd4cd11eb3a4305e6784341f4e29e45",
+    "provider/wire.go": "cd82fbfb45fd4db061af12473df45a232e72398c9651b0a02eaafdbbafbe5916"
+  },
+  "home": {
+    "passed": 153,
+    "failed": 0,
+    "cases": 10,
+    "failures": []
+  },
+  "provider": {
+    "passed": 15,
+    "failed": 0,
+    "cases": 15,
+    "failures": []
+  },
+  "pairings": [
+    {
+      "home": "ruby",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "python",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "typescript",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "go",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "java",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "rust",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "swift",
+      "provider": "go",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "ruby",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "ruby",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    }
+  ]
+}
