@@ -52,3 +52,8 @@ jobs:
       - name: Run both SDKs, protocol checks and adapter pilots
         if: matrix.python == '3.13'
         run: make check
+      - name: Check ADK request headers and FastMCP stdio behavior
+        if: matrix.python == '3.13'
+        run: |
+          uv run --python 3.13 integrations/adk/check.py
+          uv run --python 3.13 integrations/fastmcp/check.py

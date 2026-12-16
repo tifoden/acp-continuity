@@ -20,6 +20,17 @@ Home agent                Map service           Local guide
     │◄── result ────────────────┤                     │
 ```
 
+## What has been verified?
+
+**Independent draft maintained by [@tifoden](https://github.com/tifoden).** Our six clients and two providers all come from this project. The registry ships three simulations. We have no independent vendor pairing or third-party audit to report. [Inspect the evidence and verify package hashes](docs/TRUST.md) or [bring your own implementation to the open pilot](https://github.com/tifoden/acp-continuity/discussions/1).
+
+Two additional project-run experiments are available on this branch. Neither requires a live vendor account.
+
+| Integration | Observation | What remains open |
+| --- | --- | --- |
+| [Google ADK 2.16.1](integrations/adk/README.md) | In four mock HTTP requests, only the two using `service_parameters` sent the expected extension header. | Authenticated provider behavior and further transports |
+| [FastMCP 4.2.10](integrations/fastmcp/README.md) | A stdio client called one specialist and exercised three refusal paths under each of two MCP versions. | Proxies and independently operated services |
+
 ## Evaluate the developer preview
 
 1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install from [npm](https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1) or [PyPI](https://pypi.org/project/acp-continuity/0.2.0a1/). Download the Python wheel, npm archive, Java JAR and checksums from the [tagged release](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1).
