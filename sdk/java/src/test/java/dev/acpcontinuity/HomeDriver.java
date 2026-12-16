@@ -20,7 +20,12 @@ public final class HomeDriver {
             peers.add(new Peer(text(p.get("origin")), text(p.get("token")),
                 strings(p.get("skills")), strings(p.get("contextKeys"))));
         }
-        var client = new AcpClient(peers, true, Duration.ofSeconds(2));
+        AcpClient client;
+        try {
+            client = new AcpClient(peers, true, Duration.ofSeconds(2));
+        } catch (IllegalArgumentException invalidPeers) {
+            return Map.of("status", "no-route", "reviews", List.of());
+        }
         var p = object(req.get("policy"));
         var policy = new Policy(text(p.get("locale")),text(p.get("effect")),
             Math.toIntExact(integer(p.get("maxPriceMicros"))),
@@ -37,14 +42,20 @@ public final class HomeDriver {
         response.put("reviews", reviews);
         Receipt receipt;
         try {
-            Result r = client.delegate(text(req.get("skill")), object(req.get("input")),
-                object(req.get("memory")), policy, approve);
-            response.put("status","ok");
-            response.put("output", r.output());
+            String skill = text(req.get("skill"));
+            var input = object(req.get("input"));
+            Result r = client.delegate(skill, input, object(req.get("memory")), policy, approve);
+            if (skill.equals("org.example.lookup.v1") && (!(input.get("query") instanceof String query)
+                    || !r.output().equals(Map.of("value", query)))) {
+                response.put("status","uncertain");
+            } else {
+                response.put("status","ok");
+                response.put("output", r.output());
+            }
             receipt = r.receipt();
         } catch (Failure failure) {
             switch (failure.code()) {
-                case NO_ROUTE -> { response.put("status","no-route"); return response; }
+                case NO_ROUTE, EXPIRED -> { response.put("status","no-route"); return response; }
                 case APPROVAL_REQUIRED -> { response.put("status","approval-required"); return response; }
                 case UNCERTAIN -> response.put("status","uncertain");
                 default -> throw failure;

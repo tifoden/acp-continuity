@@ -24,6 +24,8 @@ Home agent                Map service           Local guide
 
 **Independent draft maintained by [@tifoden](https://github.com/tifoden).** Our six clients and two providers all come from this project. The registry ships three simulations. We have no independent vendor pairing or third-party audit to report. [Inspect the evidence and verify package hashes](docs/TRUST.md) or [bring your own implementation to the open pilot](https://github.com/tifoden/acp-continuity/discussions/1).
 
+**Can you implement this without an SDK?** [Download the specification-only packet](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip) with [SHA-256](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip.sha256). Two AI agents in separate sessions built a Ruby home and a Go provider from public documents. Their first versions communicated, but additional checks uncovered two client errors. A third agent implemented a Python home from the clarified packet and passed both checks on its first run. [Inspect the original failures, updated tests and limitations](experiments/spec-only/README.md). All three implementations are project-run test programs.
+
 Three additional project-run experiments are available on this branch. They run without live vendor accounts.
 
 | Integration | Observation | What remains open |

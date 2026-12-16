@@ -1,5 +1,6 @@
 // node tests/portal.mjs [https://example.org/project/]
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -333,7 +334,22 @@ async function visit(page, { path, lang }, width) {
     } else if (section === "sdks") {
       await checkEvidence(page, full);
     } else if (section === "evidence") {
-      assert.equal(await page.locator(".bench").count(), 3);
+      assert.equal(await page.locator(".bench").count(), 4);
+      const packet = "wire/acp-spec-0.1.zip";
+      assert.equal(await page.locator('#spec-only a[href$=".zip"]').count(), 1);
+      if (full) {
+        const zip = await page.request.get(new URL(packet, base).href);
+        const digest = await page.request.get(new URL(packet + ".sha256", base).href);
+        assert.equal(zip.status(), 200);
+        assert.equal(digest.status(), 200);
+        assert.equal(createHash("sha256").update(await zip.body()).digest("hex"),
+          (await digest.text()).split(" ")[0]);
+        const result = await json(page, "wire/evidence/spec-only.json");
+        assert.equal(result.operator, "project");
+        assert.equal(result.pairings.length, 12);
+        assert.equal(result.concurrent.executions, 1);
+        assert.equal(result.controls["python-clean"].badLookup, "uncertain");
+      }
       assert.equal(
         await page.locator('.bench a[href$="/pull/2662"]').count(),
         1,

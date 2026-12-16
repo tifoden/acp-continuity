@@ -69,6 +69,10 @@ The [workbench](https://tifoden.github.io/acp-continuity/interop/) checks indivi
 
 The selected provider receives the complete explicit input. Candidates can observe authenticated proposal metadata. Test account isolation, consent, downstream permissions, deletion, retries across infrastructure and recovery before handling real data. An uncertain outcome requires reconciliation. The fixtures cannot establish answer quality, equivalent access to a vendor's native product or exactly-once effects across failures. See the [deployment boundaries](DEPLOYMENT.md).
 
+## Specification-only trials
+
+The [December 17 experiment](../experiments/spec-only/README.md) records two AI-authored homes and one AI-authored provider in addition to the published SDKs. One home was corrected after integration. The other was frozen from a revised document packet before testing. The authors used separate conversation contexts with an instruction-level file boundary. They shared a project operator and host. Review the [first failed controls](../experiments/spec-only/first-extended.json) alongside the [retest](../spec/evidence/spec-only.json). These observations are separate from package release evidence and from the open independent pilot.
+
 ## Reproduce independently and disclose failures
 
 1. Follow the [pilot](PILOT.md) on an isolated system with disposable credentials. Record the full revision, runtime, command, operator affiliations, shared code and exact skill. Repeating a reference run checks reproducibility. Wrapping an SDK tests integration with that SDK.

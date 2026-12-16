@@ -92,8 +92,9 @@ function checker(t, site) {
  <textarea id="body-json" aria-label="JSON" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" maxlength="1048576"></textarea>
  </section>
  <section class="bench"><div><h2>${t.probe}</h2><p>${t.helpRun}</p><p>${t.probeNote}</p>
+ ${a(t.packetDownload, site + "wire/acp-spec-0.1.zip")}${a(t.packetTest, "../evidence/#spec-only")}
  ${a(t.pilotGuide, repo + "/blob/" + tag + "/docs/PILOT.md")}${a(t.homeSetup, "../docs/home-tests/")}${a(t.providerSetup, "../docs/provider-tests/")}</div>
- <div>${code(t, "Git", "git clone --depth 1 --branch " + tag + " " + repo + ".git\ncd acp-continuity")}
+ <div>${code(t, "Git", "git clone --depth 1 " + repo + ".git\ncd acp-continuity")}
  ${code(t, t.home, "python3 spec/home/check.py --json -- python3 spec/home/python_driver.py > home.json")}
  ${code(t, t.provider, "uv run spec/conformance.py --reference --json > provider.json")}</div></section>
  <section class="bench"><div><h2>${t.inspectReport}</h2><p>${t.proofHelp}</p>
@@ -174,6 +175,13 @@ function recordPage(t, site) {
   const proof =
     repo + "/tree/cb9f6effc6094d1c2b945c7578dc7511198791cb/integrations/";
   return `<div class="benchButtons directoryLinks">${a(t.recordGuide, repo + "/blob/main/docs/TRUST.md")}${a(t.recordJoin, repo + "/discussions/1")}</div>
+ <section class="bench" id="spec-only"><div><div class="kicker">2026-12-17 · 0.1</div><h2>${t.packetTest}</h2>
+ ${a(t.packetDownload, site + "wire/acp-spec-0.1.zip")}${a("SHA-256", site + "wire/acp-spec-0.1.zip.sha256")}
+ ${a(t.packetSource, repo + "/tree/main/experiments/spec-only")}</div>
+ <div><h3>Ruby → Go</h3><p>${t.packetFirst}</p>
+ ${a(t.packetFailures, repo + "/blob/main/experiments/spec-only/first-extended.json")}
+ <h3>Python → Go</h3><p>${t.packetRepeat}</p>
+ ${a(t.packetResults, site + "wire/evidence/spec-only.json")}</div></section>
  <section class="bench"><div><div class="kicker">${tag}</div><h2>${t.recordRelease}</h2>
  ${a(t.evidence, site + "wire/evidence/six-clients.json")}${a("SHA256SUMS", download + "SHA256SUMS")}</div>
  <div><p>${t.recordDetail}</p><p>${t.recordHome}</p>${a(t.interop, "../interop/")}</div></section>

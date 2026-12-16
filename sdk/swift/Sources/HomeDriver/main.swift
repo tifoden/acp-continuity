@@ -32,7 +32,12 @@ func run(_ request: JSONObject) async throws -> JSON {
                             maxPriceMicros: unwrap(p["maxPriceMicros"]?.integer),
                             maxRetentionSeconds: unwrap(p["maxRetentionSeconds"]?.integer),
                             maxEtaMs: unwrap(p["maxEtaMs"]?.integer), allowedContext: strings(p["allowedContext"]))
-    let router = try Router(peers: peers, allowLoopback: true, timeout: 2)
+    let router: Router
+    do {
+        router = try Router(peers: peers, allowLoopback: true, timeout: 2)
+    } catch ACPError.invalid {
+        return .object(["status":"no-route", "reviews":.array([])])
+    }
     let reviews = Reviews()
     let mode = try unwrap(request["approval"]?.text)
     var approve: (@Sendable (Review) async -> Bool)?
@@ -49,13 +54,20 @@ func run(_ request: JSONObject) async throws -> JSON {
         response["offerId"] = .string(r.offerId)
     }
     do {
-        let result = try await router.delegate(skill: unwrap(request["skill"]?.text),
-            input: unwrap(request["input"]?.fields), memory: unwrap(request["memory"]?.fields),
+        let skill = try unwrap(request["skill"]?.text)
+        let input = try unwrap(request["input"]?.fields)
+        let result = try await router.delegate(skill: skill, input: input, memory: unwrap(request["memory"]?.fields),
             policy: policy, approve: approve)
+        if skill == "org.example.lookup.v1" {
+            // String equality accepts canonically equivalent spellings. The fixture requires an exact echo.
+            guard result.output.count == 1, let value = result.output["value"]?.text,
+                  let query = input["query"]?.text, value.utf8.elementsEqual(query.utf8)
+            else { throw ACPError.uncertain(result.receipt) }
+        }
         response["status"] = "ok"
         response["output"] = .object(result.output)
         receipt(result.receipt)
-    } catch ACPError.noRoute {
+    } catch ACPError.noRoute, ACPError.expired {
         response["status"] = "no-route"
     } catch ACPError.approvalRequired {
         response["status"] = "approval-required"

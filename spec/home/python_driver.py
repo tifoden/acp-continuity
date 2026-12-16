@@ -12,10 +12,14 @@ from acp_continuity import (
     Peer,
     Policy,
     Router,
+    ProtocolError,
 )
 
 
 def run(task):
+    for key in ("origin", "token"):
+        if len({p[key] for p in task["peers"]}) != len(task["peers"]):
+            return {"status": "no-route", "reviews": []}
     peers = [
         Peer(
             p["origin"],
@@ -56,6 +60,12 @@ def run(task):
             policy=policy,
             approve=None if task["approval"] == "omit" else decide,
         )
+        if task["skill"] == "org.example.lookup.v1" and result.output != {
+            "value": task["input"]["query"]
+        }:
+            raise OutcomeUnknown(
+                result.provider, result.offer["offerId"], result.message_id
+            )
         return {
             "status": "ok",
             "provider": result.provider,
@@ -64,7 +74,7 @@ def run(task):
             "messageId": result.message_id,
             "reviews": reviews,
         }
-    except NoMatch:
+    except (NoMatch, ProtocolError):
         return {"status": "no-route", "reviews": reviews}
     except ApprovalRequired:
         return {"status": "approval-required", "reviews": reviews}

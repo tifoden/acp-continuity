@@ -19,13 +19,20 @@ fn main() -> Result<(), Error> {
     if t.version.as_deref().is_some_and(|v| v != "0.1") {
         return Err(Error::Invalid);
     }
-    let home = Router::new(
+    let home = match Router::new(
         t.peers,
         Options {
             allow_loopback: true,
             ..Options::default()
         },
-    )?;
+    ) {
+        Ok(home) => home,
+        Err(Error::Invalid) => {
+            println!("{}", json!({"status":"no-route","reviews":[]}));
+            return Ok(());
+        }
+        Err(e) => return Err(e),
+    };
     let mut reviews = vec![];
     let mut decide = |v: &Review<'_>| {
         reviews.push(json!(v));
@@ -43,9 +50,20 @@ fn main() -> Result<(), Error> {
         },
     );
     let report = match r {
-        Ok(r) => json!({"status":"ok","provider":r.provider,"offerId":r.offer.offer_id,
-            "messageId":r.message_id,"output":r.output,"reviews":reviews}),
-        Err(Error::NoRoute) => json!({"status":"no-route","reviews":reviews}),
+        Ok(r) => {
+            let mut report = json!({"provider":r.provider,"offerId":r.offer.offer_id,
+                "messageId":r.message_id,"reviews":reviews});
+            if t.skill == "org.example.lookup.v1"
+                && (!t.input["query"].is_string() || r.output != json!({"value":t.input["query"]}))
+            {
+                report["status"] = json!("uncertain");
+            } else {
+                report["status"] = json!("ok");
+                report["output"] = r.output;
+            }
+            report
+        }
+        Err(Error::NoRoute | Error::Expired) => json!({"status":"no-route","reviews":reviews}),
         Err(Error::ApprovalRequired) => json!({"status":"approval-required","reviews":reviews}),
         Err(Error::Uncertain {
             provider,

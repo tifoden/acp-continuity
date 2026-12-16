@@ -1,4 +1,4 @@
-name: Home SDKs against both providers
+name: SDK and specification-only peers
 
 on:
   push:
@@ -44,6 +44,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Prepare the specification-only home
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0.6"
       - name: Prepare schema checks and TypeScript provider
         run: |
           python -m pip install --only-binary=:all: jsonschema==4.25.1
@@ -72,6 +76,11 @@ jobs:
         run: python -B spec/home/check.py --json -- java -cp sdk/java/build/classes:sdk/java/build/tests dev.acpcontinuity.HomeDriver
       - name: Run all three homes against Python and TypeScript providers
         run: python -B spec/matrix.py --homes go rust java
+      - name: Test the standalone Go provider under the race detector
+        working-directory: experiments/spec-only/provider
+        run: go test -race -trimpath ./...
+      - name: Check specification-only peers, live disclosure and simultaneous redemption
+        run: python -B experiments/spec-only/run.py --also go java rust
 
   swift:
     name: Swift
@@ -91,11 +100,20 @@ jobs:
         with:
           node-version: "24"
           package-manager-cache: false
+      - name: Prepare the specification-only home
+        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
+        with:
+          ruby-version: "4.0.6"
       - name: Prepare schema checks and TypeScript provider
         run: |
           python -m pip install --only-binary=:all: jsonschema==4.25.1
           npm --prefix sdk/typescript ci --ignore-scripts
           npm --prefix sdk/typescript run build
+      - name: Set up Go for the specification-only provider
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
       - name: Build the root SwiftPM library with the runner's Xcode
         run: |
           swift --version
@@ -108,3 +126,5 @@ jobs:
         run: python -B spec/home/check.py --json -- ./sdk/swift/.build/debug/acp-home-driver
       - name: Run Swift against Python and TypeScript providers
         run: python -B spec/matrix.py --homes swift
+      - name: Check Swift with the specification-only provider
+        run: python -B experiments/spec-only/run.py --also swift

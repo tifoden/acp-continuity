@@ -1,6 +1,7 @@
 import { assets, portal } from "./portal/pages.mjs";
 import { languages } from "./languages.mjs";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import {
   mkdirSync,
   readFileSync,
@@ -57,6 +58,7 @@ for (const dir of ["fixtures", "contracts", "evidence"])
   cpSync("../spec/" + dir, dist + "wire/" + dir, { recursive: true });
 for (const f of ["openapi.json", "profile.schema.json"])
   copyFileSync("../spec/" + f, dist + "wire/" + f);
+execFileSync("python3", ["-B", "../spec/bundle.py", "dist/wire/acp-spec-0.1.zip"]);
 const sections = {
   groupStart: [
     ["", "site/guides/quickstart.md"],

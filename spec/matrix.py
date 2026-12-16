@@ -72,7 +72,7 @@ DRIVERS = {
 
 def client(language, origin, token, locale):
     cmd = DRIVERS[language]
-    question = "Cedar Park · 🌳"
+    question = "Cedar Park · 🌳 · Cafe\u0301 " + secrets.token_hex(8)
     task = {
         "version": "0.1",
         "peers": [
@@ -108,7 +108,7 @@ def client(language, origin, token, locale):
             or result["reviews"]
         ):
             raise RuntimeError("Incorrect delegation result")
-    elif result["status"] != "no-route":
+    elif result != {"status": "no-route", "reviews": []}:
         raise RuntimeError("Unexpected locale acceptance")
 
 

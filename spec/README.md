@@ -25,6 +25,8 @@ PASS  7 golden bodies and 42 negative vectors
 PASS  15 HTTP exchanges, account isolation checked
 ```
 
+For a fresh implementation, download the [specification-only ZIP](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip) and [SHA-256](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip.sha256). It includes the wire rules, OpenAPI, schemas, seven example bodies and local test contracts. Share only the extracted packet with the implementer. Freeze their source before giving them the executable tests. Use `python3 -B spec/bundle.py` to build the same packet locally.
+
 ## Test another provider
 
 **Use a dedicated test deployment.** The probe submits malformed messages and intentionally tries to spend a read-only offer twice. Provision a disposable skill with no connector access, side effects, charges or retention.
@@ -46,7 +48,7 @@ uv run --no-project --python 3.13 --with jsonschema==4.25.1 python -B spec/confo
 
 Replace the reserved example origin with your test origin. Use no path or trailing slash. HTTP is permitted only with `--allow-loopback` and a literal `127.0.0.1` or `[::1]` host. The probe uses direct connections and a five-second socket timeout. It never follows a URL from a card or redirect. It sends credentials only on authenticated POST requests and prints no live bodies or credentials.
 
-The live checks cover discovery at the pinned origin, missing authentication, incompatible version, missing extension, premature input, mixed parts, invalid integer type, skill and latency refusals, extra context, cross-account redemption, success and replay with a new message ID. The exit code is nonzero on failure. A pass covers this draft's read-only fixture. Test write approvals, concurrent execution, real connector access and data-handling guarantees separately.
+The live checks cover discovery at the pinned origin, missing authentication, incompatible version, missing extension, premature input, mixed parts, invalid integer type, skill and latency refusals, extra context, cross-account redemption, success and replay with a new message ID. The [fixture contract](contracts/fixtures.md) specifies exact HTTP error codes. The probe changes the query on each run and verifies its complete echo, response IDs, offer lifetime and terms. The exit code is nonzero on failure. A pass covers this draft's read-only fixture. Test write approvals, concurrent execution, real connector access and data-handling guarantees separately.
 
 ## Implement a validator
 

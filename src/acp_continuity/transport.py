@@ -158,6 +158,8 @@ def serve(provider: Provider, port: int = 0) -> Iterator[str]:
             self.send_response(status)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(data)))
+            # HTTP/1.0 fixture handles one request per socket. Signal closure before the next POST.
+            self.send_header("Connection", "close")
             self.send_header("Cache-Control", "no-store")
             if status == 401:
                 self.send_header("WWW-Authenticate", "Bearer")

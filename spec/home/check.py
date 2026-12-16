@@ -20,7 +20,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 EXT = "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
 MIME = "application/a2a+json"
-SKILL = "org.example.lookup.v1"
+# These synthetic skills return a ticket, unlike the read-only lookup probe.
+READ = "org.example.route.read.v1"
+WRITE = "org.example.route.write.v1"
 CARD_PATH = "/.well-known/agent-card.json"
 MESSAGE_PATH = "/acp/message:send"
 ID = re.compile("[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}")
@@ -68,6 +70,11 @@ CASES = (
             "long-ttl",
             "correlation",
             "mixed",
+            "reused-id",
+            "duplicate-key",
+            "bool-price",
+            "task-reply",
+            "extra-term",
         ),
         "no-route",
     ),
@@ -152,6 +159,8 @@ class Endpoint:
                         "application/json" if self.command == "GET" else MIME,
                     )
                     self.send_header("Content-Length", str(len(raw)))
+                    # HTTP/1.0 fixture handles one request per socket. Signal closure before the next POST.
+                    self.send_header("Connection", "close")
                     self.send_header("Cache-Control", "no-store")
                     if status == 307:
                         self.send_header("Location", owner.origin + "/trap")
@@ -183,11 +192,16 @@ class Endpoint:
             "contextKeys": []
             if self.mode == "peer-denied"
             else ["district", "style", "missing", "private"],
-            "skills": [] if self.mode == "forbidden" else [SKILL],
+            "skills": [] if self.mode == "forbidden" else [self.task["skill"]],
         }
 
     def card(self):
         doc = json.loads(CARD)
+        doc["skills"][0].update(
+            id=self.task["skill"], name="Routing fixture",
+            description="Return a synthetic ticket under the selected policy",
+        )
+        doc.update(name="Routing fixture", description="Synthetic home routing test")
         interface = doc["supportedInterfaces"][0]
         interface["url"] = self.origin + (
             "/trap" if self.mode == "other-url" else "/acp"
@@ -200,7 +214,7 @@ class Endpoint:
                 {"uri": "urn:uuid:" + uid(), "required": self.mode == "mandatory"}
             )
         if self.mode == "other-skill":
-            doc["skills"][0]["id"] = "org.example.lookup.v2"
+            doc["skills"][0]["id"] = "org.example.route.read.v2"
         if self.mode == "duplicate":
             doc["skills"] *= 2
         return doc
@@ -220,16 +234,19 @@ class Endpoint:
             "eta": {"etaMs": 501},
             "effect": {"effect": "write"},
             "locale": {"locale": "en"},
-            "skill": {"skill": "org.example.lookup.v2"},
+            "skill": {"skill": "org.example.route.read.v2"},
             "expired": {"expiresAt": int(time.time()) - 1},
             "long-ttl": {"expiresAt": int(time.time()) + 600},
             "correlation": {"inReplyTo": uid()},
+            "duplicate-key": {"requiredContext": ["district", "district"]},
+            "bool-price": {"priceMicros": True},
+            "extra-term": {"unknownTerm": 0},
         }
         self.offer = {
             "op": "offer",
             "inReplyTo": mid,
             "offerId": uid(),
-            "skill": SKILL,
+            "skill": self.task["skill"],
             "effect": self.task["policy"]["effect"],
             "locale": "en-US",
             "priceMicros": 2,
@@ -240,6 +257,10 @@ class Endpoint:
             **changes.get(self.mode, {}),
         }
         reply = envelope(self.offer)
+        if self.mode == "reused-id":
+            reply["message"]["messageId"] = mid
+        if self.mode == "task-reply":
+            reply["task"] = {}
         if self.mode == "mixed":
             reply["message"]["parts"][0]["text"] = "unexpected"
         return reply
@@ -319,7 +340,7 @@ class Endpoint:
             {
                 "op": "result",
                 "inReplyTo": mid,
-                "skill": SKILL,
+                "skill": self.task["skill"],
                 "offerId": uid()
                 if self.mode == "bad-result"
                 else self.offer["offerId"],
@@ -332,7 +353,7 @@ class Endpoint:
 def exercise(case, command):
     task = {
         "version": "0.1",
-        "skill": SKILL,
+        "skill": WRITE if case.write else READ,
         "approval": case.approval,
         "input": {"query": "Cedar Park-" + uid()},
         "memory": {"district": "Old Town-" + uid(), "style": uid(), "private": uid()},
@@ -370,7 +391,7 @@ def exercise(case, command):
     ids = [mid for p in peers for mid in p.ids]
     proposal = {
         "op": "propose",
-        "skill": SKILL,
+        "skill": task["skill"],
         **{k: v for k, v in task["policy"].items() if k != "allowedContext"},
     }
     proposed = [p for p in peers if p.mode not in UNUSABLE]

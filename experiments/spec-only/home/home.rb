@@ -32,6 +32,8 @@ module Answer
 end
 
 class Home
+  LOOKUP = 'org.example.lookup.v1'
+  ROUTES = { 'org.example.route.read.v1' => 'read', 'org.example.route.write.v1' => 'write' }.freeze
   BUDGET = { 'priceMicros' => 'maxPriceMicros', 'retentionSeconds' => 'maxRetentionSeconds',
              'etaMs' => 'maxEtaMs' }.freeze
   OFFER = %w[op inReplyTo offerId skill locale effect priceMicros retentionSeconds
@@ -67,6 +69,10 @@ class Home
     @peers, @skill, @input, @memory, @approval, policy =
       config.values_at('peers', 'skill', 'input', 'memory', 'approval', 'policy')
     Wire.check(@peers.is_a?(Array) && Wire::SKILL === @skill && @skill.size <= 128)
+    %w[origin token].each do |key|
+      values = @peers.map { |entry| entry.fetch(key) }
+      Wire.check(values.uniq.size == values.size)
+    end
     Wire.check(@input.is_a?(Hash) && @memory.is_a?(Hash) && policy.is_a?(Hash))
     Wire.check(%w[allow deny omit].include?(@approval))
 
@@ -79,7 +85,13 @@ class Home
                   'maxEtaMs' => policy.fetch('maxEtaMs', 30_000) }.freeze
     Wire.check(Wire::LOCALE === @proposal['locale'] && %w[read write].include?(@proposal['effect']))
     Wire.check(BUDGET.values.all? { |key| Wire.amount?(@proposal[key]) })
-    Answer.input(@input, @proposal['effect']) if @skill == Answer::ID
+    case @skill
+    when Answer::ID
+      Answer.input(@input, @proposal['effect'])
+    when LOOKUP, *ROUTES.keys
+      Wire.check(@proposal['effect'] == ROUTES.fetch(@skill, 'read'))
+      Wire.check(Wire.shape?(@input, ['query']) && @input['query'].is_a?(String))
+    end
   end
 
   # Only discovery and negotiation can run concurrently. No worker can send an accept.
@@ -115,7 +127,11 @@ class Home
     peer = Peer.new(settings, index, @skill)
     peer.discover(@skill)
     offer = peer.post(*Wire.encode(@proposal))
-    return if offer['op'] == 'decline'
+    if offer['op'] == 'decline'
+      Wire.check(Wire.shape?(offer, %w[op inReplyTo reason]))
+      Wire.check(%w[skill locale effect price retention latency busy].include?(offer['reason']))
+      return
+    end
     Wire.check(offer['op'] == 'offer' && Wire.shape?(offer, OFFER))
     Wire.check(Wire::UUID === offer['offerId'] && current?(offer))
     Wire.check(%w[skill locale effect].all? { |key| offer[key] == @proposal[key] })
@@ -128,7 +144,16 @@ class Home
       Wire.check(Wire::KEY === key && @allowed.include?(key) && peer.keys.include?(key))
       [key, @memory.fetch(key)]
     end.freeze
-    Answer.context(context) if @skill == Answer::ID
+    case @skill
+    when Answer::ID
+      Answer.context(context)
+    when LOOKUP
+      Wire.check(context.empty?)
+    when *ROUTES.keys
+      allowed = ROUTES.fetch(@skill) == 'read' ? %w[district style] : ['district']
+      Wire.check(context.key?('district') && (keys - allowed).empty?)
+      Wire.check(context.values.all? { |value| value.is_a?(String) })
+    end
     rank = [keys.size, *offer.values_at(*BUDGET.keys), peer.index]
     Candidate.new(peer, offer, context, rank)
   end
@@ -163,7 +188,14 @@ class Home
     Wire.check(%w[skill offerId priceMicros].all? { |key| result[key] == offer[key] })
     output = result['output']
     Wire.check(output.is_a?(Hash))
-    Answer.output(output) if @skill == Answer::ID
+    case @skill
+    when Answer::ID
+      Answer.output(output)
+    when LOOKUP
+      Wire.check(output == { 'value' => @input.fetch('query') })
+    when *ROUTES.keys
+      Wire.check(Wire.shape?(output, ['ticket']) && Wire::UUID === output['ticket'])
+    end
     status('ok').merge(@sent).merge('output' => output)
   end
 end

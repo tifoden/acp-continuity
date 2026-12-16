@@ -88,6 +88,8 @@ for (const f of [
   "assets/share.png",
   "sitemap.xml",
   "wire/openapi.json",
+  "wire/acp-spec-0.1.zip",
+  "wire/acp-spec-0.1.zip.sha256",
   "wire/profile.schema.json",
 ])
   assert(existsSync(f), f);

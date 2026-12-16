@@ -61,10 +61,6 @@ def load_schema():
     }
 
 
-def text_file(name):
-    return (FIXTURES / f"{name}.json").read_text(encoding="utf-8")
-
-
 def payload(doc):
     return doc["message"]["parts"][0]["data"]
 
@@ -99,7 +95,15 @@ def correlated(request, reply):
     )
 
 
+def check_decline(proposal, decline, reason):
+    correlated(proposal, decline)
+    d = payload(decline)
+    require(d["op"] == "decline", "expected decline")
+    require(d["reason"] == reason, "incorrect decline reason")
+
+
 def check_offer(proposal, offer, now):
+    require(payload(proposal)["op"] == "propose", "expected proposal")
     correlated(proposal, offer)
     p, q = payload(proposal), payload(offer)
     require(q["op"] == "offer", "expected offer")
@@ -111,11 +115,18 @@ def check_offer(proposal, offer, now):
         "exceeded budget",
     )
     require(now < q["expiresAt"] <= now + 120, "offer outside validity window")
-    require(q["requiredContext"] == [], "fixture requires no context")
+    require(
+        (q["skill"], q["locale"], q["effect"]) == (SKILL, "en", "read")
+        and (q["priceMicros"], q["retentionSeconds"], q["etaMs"]) == (0, 0, 100)
+        and q["requiredContext"] == [],
+        "unexpected fixture terms",
+    )
 
 
 def check_accept(offer, acceptance):
     q, a = payload(offer), payload(acceptance)
+    require(a["op"] == "accept", "expected accept")
+    require(isinstance(a["input"].get("query"), str), "expected string query")
     require(q["offerId"] == a["offerId"], "accept refers to another offer")
     require(set(q["requiredContext"]) == set(a["context"]), "unapproved context")
 
@@ -137,7 +148,8 @@ def check_result(offer, acceptance, result):
 def check_trace(trace):
     check_card(trace["card"], "https://provider.example")
     check_offer(trace["propose"], trace["offer"], 1700000000)
-    correlated(trace["propose"], trace["decline"])
+    check_decline(trace["propose"], trace["decline"], "busy")
+    require(trace["error"]["error"]["code"] == 400, "expected HTTP 400 fixture")
     check_accept(trace["offer"], trace["accept"])
     check_result(trace["offer"], trace["accept"], trace["result"])
 
@@ -151,11 +163,13 @@ def replace(doc, pointer, value):
 
 
 def check_fixtures(validators):
-    trace = {name: json.loads(text_file(name)) for name in GOLDEN}
+    trace = {
+        name: parse_body((FIXTURES / f"{name}.json").read_bytes()) for name in GOLDEN
+    }
     for name, kind in GOLDEN.items():
         validators[kind].validate(trace[name])
     check_trace(trace)
-    vectors = json.loads(text_file("negative"))
+    vectors = json.loads((FIXTURES / "negative.json").read_text(encoding="utf-8"))
     for vector in vectors:
         trial = copy.deepcopy(trace)
         target = vector["fixture"]
@@ -183,6 +197,7 @@ def parse_body(raw):
         require(len(result) == len(pairs), "duplicate member")
         return result
 
+    require(len(raw) <= CAP, "oversize body")
     doc = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
     stack = [(doc, 0)]
     while stack:
@@ -219,7 +234,9 @@ class Probe:
             "HTTPS required except explicit loopback",
         )
         try:
-            _ = url.port
+            require(
+                url.port != (443 if url.scheme == "https" else 80), "omit default port"
+            )
         except ValueError:
             raise CheckFailure("invalid port") from None
         require(token, "set ACP_TEST_TOKEN")
@@ -235,6 +252,7 @@ class Probe:
         self.step = "setup"
         self.requests = 0
         self.steps = []
+        self.seen_ids = set()
 
     def exchange(
         self,
@@ -245,16 +263,24 @@ class Probe:
         other=False,
         version="1.0",
         extension=EXT,
-        reject=False,
+        expected_status=200,
+        offer=None,
     ):
         self.step = label
         self.steps.append(label)
+        if offer is not None:
+            # An expired offer could mask a broken context, principal or replay check.
+            now = time.time()
+            require(
+                now < payload(offer)["expiresAt"] <= now + 120, "offer no longer valid"
+            )
         card = body is None
         headers = {
             "Accept": "application/json" if card else MIME,
             "A2A-Version": version,
         }
         if not card:
+            self.seen_ids.add(body["message"]["messageId"])
             headers["Content-Type"] = MIME
             if auth:
                 headers["Authorization"] = "Bearer " + (
@@ -279,25 +305,35 @@ class Probe:
             response = client.getresponse()
             status = response.status
             mime = response.getheader("Content-Type", "").split(";")[0].strip().lower()
+            require(
+                response.getheader("Content-Encoding", "identity").lower()
+                == "identity",
+                "unexpected content coding",
+            )
+            length = response.length
+            require(length is None or length <= CAP, "oversize body")
             raw = response.read(CAP + 1)
-            require(len(raw) <= CAP, "oversize body")
+            require(length is None or len(raw) == length, "incomplete body")
         finally:
             client.close()
-        if reject:
-            require(400 <= status < 500, f"expected a client error, got {status}")
-            require(auth or status == 401, "expected 401 for missing credentials")
+        # Test the reference fixture's HTTP mapping, never service-specific reasons.
+        require(status == expected_status, f"expected {expected_status}, got {status}")
+        if status != 200:
             require(mime in ("application/json", MIME), "invalid error media type")
             kind = "Error"
         else:
-            require(status == 200, f"expected 200, got {status}")
             require(
                 mime == ("application/json" if card else MIME), "incorrect media type"
             )
             kind = "Card" if card else "Reply"
         doc = parse_body(raw)
         require(self.validators[kind].is_valid(doc), f"invalid {kind} shape")
-        if reject:
+        if kind == "Error":
             require(doc["error"]["code"] == status, "mismatched error code")
+        elif kind == "Reply":
+            mid = doc["message"]["messageId"]
+            require(mid not in self.seen_ids, "reused message ID")
+            self.seen_ids.add(mid)
         self.requests += 1
         return doc
 
@@ -312,26 +348,40 @@ class Probe:
         label = "context test proposal" if context_test else "proposal"
         offer = self.exchange(label, proposal, other=other)
         check_offer(proposal, offer, int(time.time()))
-        require(payload(offer)["etaMs"] == 100, "expected fixture estimate of 100 ms")
-        acceptance = self.fresh("accept", offerId=payload(offer)["offerId"])
+        oid = payload(offer)["offerId"]
+        require(oid not in self.seen_ids, "reused offer ID")
+        self.seen_ids.add(oid)
+        acceptance = self.fresh("accept", offerId=oid)
+        # A constant copy of the published result must not pass the Unicode echo test.
+        payload(acceptance)["input"]["query"] += " " + secrets.token_hex(8)
         check_accept(offer, acceptance)
         return offer, acceptance
 
     def run(self):
         check_card(self.exchange("discovery"), self.origin)
-        self.exchange("unauthenticated", self.fresh("propose"), auth=False, reject=True)
         self.exchange(
-            "unsupported version", self.fresh("propose"), version="9.9", reject=True
+            "unauthenticated", self.fresh("propose"), auth=False, expected_status=401
         )
         self.exchange(
-            "missing extension", self.fresh("propose"), extension="", reject=True
+            "unsupported version",
+            self.fresh("propose"),
+            version="9.9",
+            expected_status=400,
         )
-        self.exchange("premature input", self.fresh("propose", input={}), reject=True)
+        self.exchange(
+            "missing extension",
+            self.fresh("propose"),
+            extension="",
+            expected_status=400,
+        )
+        self.exchange(
+            "premature input", self.fresh("propose", input={}), expected_status=400
+        )
         mixed = self.fresh("propose")
         mixed["message"]["parts"][0]["text"] = "invalid"
-        self.exchange("mixed part", mixed, reject=True)
+        self.exchange("mixed part", mixed, expected_status=400)
         self.exchange(
-            "invalid amount", self.fresh("propose", maxEtaMs=True), reject=True
+            "invalid amount", self.fresh("propose", maxEtaMs=True), expected_status=400
         )
 
         for reason, change in [
@@ -340,29 +390,39 @@ class Probe:
         ]:
             proposal = self.fresh("propose", **change)
             decline = self.exchange("decline " + reason, proposal)
-            correlated(proposal, decline)
-            require(
-                payload(decline).get("reason") == reason, "incorrect decline reason"
-            )
+            check_decline(proposal, decline, reason)
 
         # Also prove the second credential works before counting a denial as isolation.
-        _, invalid = self.quote(other=bool(self.other), context_test=True)
+        context_offer, invalid = self.quote(other=bool(self.other), context_test=True)
         payload(invalid)["context"] = {"unexpected": "fixture"}
-        self.exchange("excess context", invalid, other=bool(self.other), reject=True)
+        self.exchange(
+            "excess context",
+            invalid,
+            other=bool(self.other),
+            expected_status=400,
+            offer=context_offer,
+        )
         offer, acceptance = self.quote()
         if self.other:
             self.exchange(
-                "wrong principal", copy.deepcopy(acceptance), other=True, reject=True
+                "wrong principal",
+                copy.deepcopy(acceptance),
+                other=True,
+                expected_status=404,
+                offer=offer,
             )
             acceptance["message"]["messageId"] = str(uuid.uuid4())
-        require(
-            time.time() < payload(offer)["expiresAt"], "offer expired before accept"
-        )
-        result = self.exchange("accept", acceptance)
+        result = self.exchange("accept", acceptance, offer=offer)
         check_result(offer, acceptance, result)
         # Intentional one-shot violation against the read-only fixture only.
-        replay = self.fresh("accept", offerId=payload(offer)["offerId"])
-        self.exchange("spent offer with fresh message ID", replay, reject=True)
+        replay = copy.deepcopy(acceptance)
+        replay["message"]["messageId"] = str(uuid.uuid4())
+        self.exchange(
+            "spent offer with fresh message ID",
+            replay,
+            expected_status=404,
+            offer=offer,
+        )
         isolation = "checked" if self.other else "skipped (no second principal)"
         print(f"PASS  {self.requests} HTTP exchanges, account isolation {isolation}")
 
@@ -413,7 +473,7 @@ def main():
         try:
             with contextlib.redirect_stdout(io.StringIO()):
                 probe.run()
-        except Exception:
+        except Exception:  # noqa: BLE001
             failed = True  # Never include network data or exceptions in a report.
         rows = [
             {"case": label, "assertion": "exchange", "passed": not failed or n < len(probe.steps) - 1}

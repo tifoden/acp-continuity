@@ -2,6 +2,8 @@
 
 [主智能体测试框架](../../../../spec/home/check.py)通过 HTTP 观察客户端。每个场景都会启动相互隔离的回环端点和一个客户端进程，检查发出的请求及客户端作出的决策。服务器仅使用 Python 标准库和[公开名片样例](../../../../spec/fixtures/card.json)，不导入任何 ACP SDK。另一端由[提供方测试框架](provider-tests.md)检查。
 
+模拟环境使用 `org.example.route.read.v1` 执行读操作，使用 `org.example.route.write.v1` 模拟写操作。两者都返回一张模拟票据。独立的提供方探测工具使用只读技能 `org.example.lookup.v1`，该技能无需上下文，会原样返回查询内容。[测试样例契约](../../../../spec/contracts/fixtures.md)规定了数据结构和拒绝时的行为。
+
 ## 运行参考客户端
 
 在仓库根目录使用 Python 3.11 或更高版本。对于 TypeScript，请使用 Node.js 22 或更高版本，先用 `npm ci` 和 `npm run build` 这两条命令在 `sdk/typescript` 目录下构建[客户端](typescript-sdk.md)。
@@ -23,7 +25,7 @@ JSON 报告包含 `suite`、通信协议版本 `version`、`driver`、通过和�
 | `discovery` | 跳过扩展版本不兼容、有未知必需扩展、技能版本不同、含替代 URL 或重定向、技能重复或技能被本地策略禁止的候选方。忽略未知的可选扩展。 |
 | `decline` | 收到繁忙回复后继续处理，接受一份有效报价。 |
 | `context-denied` | 拒绝要求提供任务策略禁止、提供方策略禁止或本地不存在的键的报价。 |
-| `invalid-offers` | 拒绝价格、保留期限或延迟超限，操作影响、语言区域或技能被更改，有效期无效，消息关联错误，或混用消息部分类型的报价。 |
+| `invalid-offers` | 如果价格、保留期限或延迟超限，操作影响、语言区域或技能被更改，有效期无效，消息关联错误，或混用消息部分类型，则拒绝报价。复用请求消息 ID、上下文键重复、价格为布尔值、包含额外条件或采用任务封装格式时，也要拒绝报价。 |
 | `baseline-order` | 按键数、价格、保留期限、预估延迟和配置顺序比较六份报价。 |
 | `write-no-approval` | 缺少审批机制时不发送接受消息。 |
 | `write-denied` | 展示确切的报价、目标、输入和上下文。用户拒绝时停止。 |
@@ -58,6 +60,10 @@ python3 -B spec/home/check.py --json -- node ./my-home.mjs
 | `ok` | `reviews`、`provider`、`offerId`、`messageId`、`output` |
 | `uncertain` | `reviews`、`provider`、`offerId`、`messageId` |
 | `no-route` 或 `approval-required` | `reviews` |
+
+写入审批缺失或未获批准时，返回 `approval-required`。如果没有提供回调，可以在发现流程开始前停止。即使审批被拒绝，也要在 `reviews` 中记录一次审批内容。如果没有符合条件的报价，返回 `no-route`。发送接受消息后，如果未收到结果、结果无效或与请求不匹配，返回 `uncertain` 并保留用于核实结果的原始字段。绝不能将该状态改为 `no-route`。这些状态名称仅用于本地测试适配器，绝不通过网络发送。
+
+如果源或凭据重复，在发送任何请求之前就应返回 `no-route` 和空的审批记录列表。如果提供了回调，读操作也要执行回调。如果回调拒绝读操作，返回 `approval-required`。如果经过审批的报价在发送接受消息之前过期，返回 `no-route`。这两种情况下都要保留所有已完成的审批记录。不得向配置中的对端发送针对其他源的报价的接受消息。报告成功之前，先按照所选测试样例的契约校验输出。
 
 ## 适用范围
 

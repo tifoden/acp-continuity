@@ -5,9 +5,9 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 
-from .client import Policy, Result, Router
+from .client import OutcomeUnknown, Policy, Result, Router
 from .provider import Skill
-from .wire import Json, check
+from .wire import Json, ProtocolError, check
 
 ANSWER = "acp.continuity.answer.v1"
 _DEFAULT = Policy()
@@ -80,5 +80,11 @@ def ask(
     subset = {k: memory[k] for k in policy.allowed_context if k in memory}
     _validate(question, subset)
     result = home.delegate(ANSWER, {"question": question}, memory=subset, policy=policy)
-    _answer(result.output)
+    try:
+        _answer(result.output)
+    except ProtocolError:
+        # The remote skill may already have executed. Preserve reconciliation IDs.
+        raise OutcomeUnknown(
+            result.provider, result.offer["offerId"], result.message_id
+        ) from None
     return result

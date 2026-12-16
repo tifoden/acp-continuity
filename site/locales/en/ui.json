@@ -222,5 +222,12 @@
   "recordStatus": "Independent listing request",
   "recordNote": "The linked A2A pull request concerns discoverability. It grants no certification or official status.",
   "recordNotice": "Independent draft · A2A 1.0",
-  "recordNet": "On .NET 10, a local handler returned two direct messages and two refusals. The fixture bound each offer to its caller. It recorded one lookup and no task saves. Card discovery and the full provider suite remain untested."
+  "recordNet": "On .NET 10, a local handler returned two direct messages and two refusals. The fixture bound each offer to its caller. It recorded one lookup and no task saves. Card discovery and the full provider suite remain untested.",
+  "packetTest": "Implementing from the specification",
+  "packetDownload": "Download the specification only (ZIP)",
+  "packetSource": "Method and reproduction steps",
+  "packetFailures": "First results and failures",
+  "packetResults": "Retest data (JSON)",
+  "packetFirst": "Two AI agents worked in separate sessions using only the published specification and contracts. Their first builds exchanged messages successfully. Further tests caught two mistakes in the Ruby client. It accepted a wrong lookup value and let two origins share a credential.",
+  "packetRepeat": "We clarified both rules. A fresh agent implemented a Python client from the revised packet and passed both checks on its first run. The Go provider executed one of 16 simultaneous acceptances. These are project-run tests with synthetic data."
 }

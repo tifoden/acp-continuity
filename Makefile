@@ -1,4 +1,4 @@
-.PHONY: test interop typescript check lab matrix pilot adoption
+.PHONY: test interop typescript check lab matrix pilot adoption spec-only
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=src
 PYTHON ?= python3
@@ -10,6 +10,7 @@ test:
 	$(PYTHON) -B examples/handoff.py
 
 interop:
+	$(UV) --with jsonschema==4.25.1 python -B spec/test_conformance.py
 	$(UV) --with jsonschema==4.25.1 python -B spec/conformance.py --reference
 	$(UV) --with openapi-spec-validator==0.8.5 openapi-spec-validator spec/openapi.json
 	$(UV) --with a2a-sdk==1.4.1 python -B integrations/a2a/check.py
@@ -34,6 +35,11 @@ adoption:
 	$(PYTHON) -B proposals/check.py
 	$(PYTHON) -B proposals/test_check.py
 	$(UV) --with-requirements integrations/oauth/requirements.txt python -B integrations/oauth/test_oauth.py
+
+spec-only:
+	cd sdk/typescript && npm ci --ignore-scripts && npm run build
+	cd experiments/spec-only/provider && go test -race -trimpath ./...
+	$(UV) --with jsonschema==4.25.1 python -B experiments/spec-only/run.py
 
 check: test interop matrix pilot adoption
 
