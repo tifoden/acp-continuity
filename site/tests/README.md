@@ -18,6 +18,10 @@ Run `npm run build && npm run check && npm test` in `site/`. The interface test 
 
 Run `node tests/interface.mjs https://tifoden.github.io/acp-continuity/` after deployment to test the public pages.
 
+## Homepage
+
+Run `node tests/home.mjs` against the build or pass the public URL with a trailing slash. The test exercises four languages at three widths, checks the rendered fonts and logo, and switches the disclosure and latency preferences. It verifies the selected recipient, the link to the playground, the full JSON copied from each message and its schema. With district sharing disabled, only the proposal and offer should remain.
+
 ## Optional schema validation
 
 From `site/`, run the same checks with independent validation against [the wire schema](../../spec/profile.schema.json).

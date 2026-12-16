@@ -1,0 +1,486 @@
+/* Cover */
+.cover,
+.walk-layout,
+.develop {
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  gap: 6%;
+  align-items: center;
+}
+.cover {
+  padding-block: clamp(72px, 7.6vw, 110px);
+}
+.home .cover h1 {
+  font-size: clamp(104px, 11.2vw, 158px);
+  line-height: 0.93;
+  font-weight: 510;
+  letter-spacing: -0.065em;
+  margin-left: -0.029em;
+}
+.opening p {
+  margin-block: 25px 31px;
+  font-size: clamp(17px, 1.42vw, 20px);
+  line-height: 1.55;
+  letter-spacing: -0.023em;
+  max-width: 24em;
+  text-wrap: pretty;
+  color: #373a3f;
+}
+.entry,
+.entry a,
+.inline-link,
+.inspect-line summary,
+#full-example {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  font-size: 15px;
+  font-weight: 530;
+  letter-spacing: -0.015em;
+}
+.entry {
+  flex-wrap: wrap;
+  gap: 8px 30px;
+}
+.entry a {
+  min-height: 46px;
+}
+.entry a:first-child {
+  padding: 0 19px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: white;
+  gap: 14px;
+}
+.entry a:first-child:hover {
+  background: var(--accent);
+}
+.imprint img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The example is a live exchange between three local providers. */
+.demonstration {
+  border-block: 1px solid var(--line);
+  background: #f8f9fa;
+  padding-block: clamp(58px, 5.5vw, 82px) 36px;
+}
+.walk-layout,
+.develop {
+  align-items: start;
+}
+.home h2 {
+  font-size: clamp(30px, 2.85vw, 40px);
+  letter-spacing: -0.04em;
+  font-weight: 530;
+}
+.walk-intro > p,
+.develop p {
+  margin-top: 15px;
+  max-width: 28em;
+  color: var(--body);
+  line-height: 1.6;
+  font-size: 17px;
+  letter-spacing: -0.014em;
+  text-wrap: pretty;
+}
+.preferences {
+  margin: 22px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.preferences label {
+  font-size: 15px;
+  font-weight: 470;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-height: 41px;
+  line-height: 1.4;
+  letter-spacing: -0.012em;
+  width: fit-content;
+  cursor: pointer;
+}
+.preferences input {
+  margin: 0;
+  appearance: none;
+  height: 21px;
+  width: 35px;
+  padding: 3px;
+  background: #848991;
+  flex: none;
+  border-radius: 20px;
+  cursor: inherit;
+}
+.preferences input::before {
+  content: "";
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: white;
+}
+.preferences input:checked {
+  background: var(--accent);
+}
+.preferences input:checked::before {
+  transform: translateX(14px);
+}
+.preferences input:disabled {
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .preferences input::before {
+    transition: transform 0.16s;
+  }
+}
+@media (forced-colors: active) {
+  .preferences input {
+    appearance: auto;
+  }
+  .preferences input::before {
+    display: none;
+  }
+}
+.walk-intro .local-note {
+  font-size: 13px;
+  color: var(--soft);
+  margin: 10px 0 0;
+}
+.journey {
+  margin-top: 5px;
+  align-self: center;
+}
+.switchboard {
+  display: grid;
+  grid-template-columns: auto minmax(42px, 1fr) minmax(0, 1.9fr);
+  align-items: center;
+  font-size: 17px;
+  letter-spacing: -0.021em;
+  font-weight: 540;
+}
+.origin,
+.switchboard li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.switchboard ul {
+  display: grid;
+  grid-template-rows: repeat(3, 48px);
+  gap: 18px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.port {
+  flex: none;
+  display: block;
+  width: 11px;
+  height: 11px;
+  border: 2px solid;
+  border-radius: 100%;
+  color: #adb2ba;
+}
+.origin .port {
+  background: currentColor;
+  color: var(--ink);
+}
+.branches svg {
+  display: block;
+  width: 100%;
+  height: 180px;
+  stroke: #bdc2ca;
+  stroke-width: 1.4;
+}
+.branches path {
+  vector-effect: non-scaling-stroke;
+}
+.switchboard b {
+  font-weight: 550;
+}
+.received {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 440;
+  letter-spacing: -0.01em;
+  color: var(--soft);
+  text-align: right;
+}
+.switchboard li[aria-current] {
+  color: var(--accent);
+}
+[data-selected="Atlas"] [data-to="Atlas"],
+[data-selected="Relay"] [data-to="Relay"] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.switchboard li[aria-current] .received {
+  color: inherit;
+  font-weight: 540;
+}
+.switchboard li[aria-current] .port {
+  color: inherit;
+  background: currentColor;
+}
+#handoff {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 17px;
+  font-size: 15px;
+  color: var(--body);
+  line-height: 1.55;
+  min-height: 4.3em;
+  text-wrap: pretty;
+}
+.inspect-line {
+  position: relative;
+  margin-top: 40px;
+  border-top: 1px solid var(--line);
+  padding-top: 23px;
+}
+#full-example {
+  color: var(--accent);
+}
+#full-example:hover,
+.inline-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.23em;
+}
+.inspect-line summary {
+  cursor: pointer;
+  list-style: none;
+  margin: -24px 0 0 auto;
+  line-height: 24px;
+}
+.inspect-line summary::-webkit-details-marker {
+  display: none;
+}
+.inspect-line summary:hover {
+  color: var(--accent);
+}
+.inspect-line details[open] summary svg {
+  transform: rotate(180deg);
+}
+.wire-view {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  margin-top: 24px;
+}
+.wire-menu {
+  display: flex;
+  align-items: center;
+  padding-inline: 20px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.packet-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+}
+.packet-tabs button {
+  font: 13px var(--mono);
+  line-height: 48px;
+  color: var(--soft);
+  border-bottom: 2px solid transparent;
+}
+.packet-tabs button[aria-pressed="true"],
+.packet-tabs button:hover {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.wire-menu .copy:hover {
+  background: var(--bluepale);
+  color: var(--accent);
+}
+.wire-view pre {
+  max-height: 28em;
+  padding: 20px;
+  font-size: 13px;
+}
+
+/* Implementation resources */
+.develop {
+  padding-block: clamp(62px, 6.8vw, 102px);
+}
+.develop p {
+  margin-bottom: 26px;
+}
+.inline-link {
+  margin-top: 13px;
+  color: var(--accent);
+}
+.guide-list a {
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(115px, 0.5fr) 1.5fr auto;
+  gap: 16px;
+  padding-block: 20px;
+  letter-spacing: -0.01em;
+}
+.guide-list a:first-child {
+  border-top: 1px solid var(--line);
+}
+.guide-list b {
+  font-weight: 550;
+  font-size: 16px;
+}
+.guide-list span {
+  font-size: 14px;
+  color: var(--body);
+  line-height: 1.5;
+}
+@media (max-width: 1020px) {
+  .entry {
+    column-gap: 18px;
+  }
+  .entry a {
+    font-size: 14px;
+  }
+  .entry a:first-child {
+    padding-inline: 14px;
+  }
+  .guide-list a {
+    grid-template-columns: 1fr auto;
+    gap: 3px;
+    padding-block: 14px;
+  }
+  .guide-list svg {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .switchboard {
+    grid-template-columns: auto minmax(44px, 1fr) minmax(0, 1.4fr);
+    font-size: 16px;
+  }
+  .switchboard li {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0 12px;
+    line-height: 1.43;
+  }
+  .switchboard .port {
+    grid-row: 1/3;
+  }
+  .received {
+    text-align: left;
+    margin: 0;
+    font-size: 13px;
+  }
+}
+@media (max-width: 810px) {
+  .walk-layout,
+  .develop {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+  .opening p {
+    font-size: 16px;
+  }
+  .cover {
+    gap: 4%;
+    grid-template-columns: 1.08fr 1fr;
+  }
+  .walk-intro > p,
+  .develop p {
+    max-width: 36em;
+  }
+  #handoff {
+    min-height: 0;
+  }
+}
+@media (max-width: 660px) {
+  .cover {
+    grid-template-columns: 1fr;
+    gap: 46px;
+    padding-block: 50px 54px;
+  }
+  .home .cover h1 {
+    font-size: clamp(87px, 24vw, 125px);
+  }
+  .opening p {
+    margin-block: 18px 24px;
+    max-width: 30em;
+    font-size: 17px;
+  }
+  .imprint {
+    width: min(100%, 400px);
+    margin: auto;
+  }
+  .entry a {
+    min-height: 43px;
+  }
+  .entry a:first-child {
+    gap: 8px;
+  }
+  .entry {
+    gap: 8px 20px;
+  }
+  .walk-intro > p,
+  .develop p {
+    font-size: 16px;
+  }
+  .demonstration,
+  .develop {
+    padding-block: 46px;
+  }
+  .switchboard {
+    grid-template-columns: auto 1fr minmax(126px, 42%);
+    font-size: 15px;
+  }
+  .origin {
+    gap: 8px;
+  }
+  .inspect-line {
+    margin-top: 26px;
+    padding-top: 18px;
+  }
+  .inspect-line summary {
+    margin: 12px 0 0;
+  }
+  .packet-tabs {
+    column-gap: 12px;
+  }
+  .packet-tabs button {
+    font-size: 12px;
+  }
+  .wire-menu {
+    padding-inline: 10px 4px;
+  }
+  .wire-view pre {
+    padding: 12px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 375px) {
+  .entry {
+    column-gap: 13px;
+  }
+  .entry a {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .entry a:first-child {
+    padding-inline: 11px;
+  }
+  .packet-tabs {
+    column-gap: 8px;
+  }
+  .packet-tabs button {
+    font-size: 11px;
+  }
+}

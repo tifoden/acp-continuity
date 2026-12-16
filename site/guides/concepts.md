@@ -2,7 +2,7 @@
 
 A reader asks, “Find a copy of this book near work and save the branch for Saturday.” Their everyday assistant knows which book they mean, where they work and how they organize weekend plans. A library service knows which branches have copies. A notes service can update the weekend list.
 
-ACP Continuity lets the assistant use both services while keeping the conversation, preferences and plan in one place.
+ACP lets the assistant use both services while keeping the conversation, preferences and plan in one place.
 
 ## Who decides what to share?
 
@@ -42,6 +42,10 @@ If the connection drops after acceptance, the note might already exist. Preserve
 
 ## Where this fits
 
-This draft uses A2A 1.0 cards and direct messages. A provider can use an authorized MCP tool behind a skill. Both parties must understand the continuity extension, either natively or through a configured adapter. Linking an account, choosing a suitable specialist and assessing the quality of its answer remain application responsibilities.
+[A2A discovery](https://a2a-protocol.org/latest/topics/agent-discovery/) tells a client where an agent listens and which skills it offers. The library can share its card privately. Even with a public card, the library decides which accounts can use its catalog. The home must allow the connection and the user must grant any required access.
+
+ACP uses [A2A extensions](https://a2a-protocol.org/latest/topics/extensions/) to agree on terms before sending the book identifier. The home and provider must support the same extension and skill, directly or through an authorized adapter. A provider can call a permitted MCP tool to look up the book. An MCP host can also use the ACP bridge to ask a specialist for an answer.
+
+The wire profile is published as **ACP Continuity 0.1**. Match its [extension URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) when connecting. [AGNTCY's Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification.
 
 [Run a first exchange](./quickstart.md) or [read the wire protocol](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md).

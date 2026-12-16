@@ -26,7 +26,7 @@ import {
   icon,
   copy,
 } from "./layout.mjs";
-import { favicon } from "./art.mjs";
+import { favicon, drawing } from "./art.mjs";
 
 process.chdir(path.dirname(fileURLToPath(import.meta.url)));
 const read = (p) => readFileSync(p, "utf8");
@@ -38,27 +38,43 @@ function write(name, str) {
   writeFileSync(dist + name, str);
 }
 for (const [family, slug] of [
-  ["GoogleSans", "google-sans"],
+  ["GoogleSansFlex", "google-sans-flex"],
+  ["Inter", "inter"],
   ["GoogleSansCode", "google-sans-code"],
 ]) {
   const root = "node_modules/@fontsource-variable/" + slug;
   copyFileSync(
-    root + "/files/" + slug + "-latin-wght-normal.woff2",
+    `${root}/files/${slug}-latin-wght-normal.woff2`,
     dist + "assets/" + family + ".woff2",
   );
   copyFileSync(root + "/LICENSE", dist + "assets/" + family + "-LICENSE.txt");
 }
-for (const file of ["style.css", "ui.js", "demo.js", "share.png"])
+for (const file of [
+  "style.css",
+  "home.css",
+  "ui.js",
+  "demo.js",
+  "overview.js",
+  "share.png",
+])
   if (existsSync(file)) copyFileSync(file, dist + "assets/" + file);
 for (const file of readdirSync("engine").filter((s) => s.endsWith(".js")))
   copyFileSync("engine/" + file, dist + "assets/" + file);
+for (const file of ["acp.svg", "symbol.svg"])
+  copyFileSync("brand/" + file, dist + "assets/" + file);
 write("assets/icon.svg", favicon);
+write("assets/continuity.svg", drawing());
+write("assets/continuity-small.svg", drawing(47));
 write(".nojekyll", "");
 for (const dir of ["fixtures", "contracts", "evidence"])
   cpSync("../spec/" + dir, dist + "wire/" + dir, { recursive: true });
 for (const f of ["openapi.json", "profile.schema.json"])
   copyFileSync("../spec/" + f, dist + "wire/" + f);
-execFileSync("python3", ["-B", "../spec/bundle.py", "dist/wire/acp-spec-0.1.zip"]);
+execFileSync("python3", [
+  "-B",
+  "../spec/bundle.py",
+  "dist/wire/acp-spec-0.1.zip",
+]);
 const sections = {
   groupStart: [
     ["", "site/guides/quickstart.md"],
@@ -210,7 +226,15 @@ for (const language of languages) {
         translated + " heading structure",
       );
     }
-    const h1 = source.split("\n")[0].replace(/^# /, "");
+    // Use the short public name in navigation and headings. Published
+    // profile documents, examples and links retain their original identifiers.
+    const h1 =
+      page.id === "specification"
+        ? "ACP " + strings.spec
+        : source
+            .split("\n")[0]
+            .replace(/^# /, "")
+            .replace("ACP Continuity", "ACP");
     const toc = [];
     const renderer = new marked.Renderer();
     renderer.code = ({ text, lang }) => {
@@ -294,7 +318,7 @@ for (const language of languages) {
       .join("");
     const resources =
       slug === "specification/"
-        ? `<div class="resources"><a href="${site}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${site}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
+        ? `<div class="resources"><span>${t.draft}</span><a href="${site}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${site}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
         : "";
     const reference = prefix
       ? `<div class="translation"><span>${page.id === "specification" ? t.canonical : t.translation}</span><a class="original" hreflang="en" href="${site}${slug}">${t.original} ${icon("arrow", 13)}</a></div>`
@@ -319,16 +343,6 @@ for (const language of languages) {
       layout({ locale, slug, title: h1, desc, body, mode: "docs" }),
     );
   }
-  const steps = ["propose", "offer", "accept", "result"].map((key) => {
-    const payload = JSON.parse(read("../spec/fixtures/" + key + ".json"))
-      .message.parts[0].data;
-    return [
-      t[key],
-      t[key + "Desc"],
-      key + ".json",
-      colors(JSON.stringify(payload, null, 2)),
-    ];
-  });
   write(
     "assets/index-" + lang + ".js",
     "window.acpIndex=" +
@@ -338,7 +352,7 @@ for (const language of languages) {
       ";",
   );
   pages.push(...portal(locale, write));
-  write(prefix + "index.html", home(locale, steps));
+  write(prefix + "index.html", home(locale));
   write(prefix + "playground/index.html", playground(locale));
   pages.push(
     ...["", "playground/", ...entries.map((e) => e.slug)].map(

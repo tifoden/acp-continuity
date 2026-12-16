@@ -79,9 +79,17 @@ for (const f of readdirSync(".", { recursive: true })) {
 assert.equal(pages, englishPages.length * languages.length);
 assert.equal((sitemap.match(/<loc>/g) || []).length, pages);
 for (const f of [
-  "assets/GoogleSans.woff2",
+  "assets/acp.svg",
+  "assets/symbol.svg",
+  "assets/continuity.svg",
+  "assets/continuity-small.svg",
+  "assets/home.css",
+  "assets/overview.js",
+  "assets/GoogleSansFlex.woff2",
+  "assets/Inter.woff2",
   "assets/GoogleSansCode.woff2",
-  "assets/GoogleSans-LICENSE.txt",
+  "assets/GoogleSansFlex-LICENSE.txt",
+  "assets/Inter-LICENSE.txt",
   "assets/GoogleSansCode-LICENSE.txt",
   "assets/exchange.js",
   "assets/specialist.js",

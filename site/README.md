@@ -20,7 +20,9 @@ Open [localhost on port 4321](http://127.0.0.1:4321/). Run the build again after
 
 - Update the reference Markdown in `spec/`, `docs/`, the SDKs or the integrations. The build reads those sources directly. Tutorials live in `site/guides/`.
 - Register new pages in `sections` in `build.mjs`. That list supplies the side navigation, search index and links between pages. `check.mjs` checks relative paths and fragment targets under a deployment prefix.
-- `layout.mjs` contains the page templates. `art.mjs` generates the protocol diagram and icon as SVG. The build copies the Latin variable fonts [Google Sans](https://fonts.google.com/specimen/Google+Sans) and [Google Sans Code](https://fonts.google.com/specimen/Google+Sans+Code) from Fontsource along with their SIL Open Font Licenses.
+- `layout.mjs` defines the shared navigation. The homepage in `home.mjs` runs the playground engine via `overview.js`. Its message inspector copies complete A2A envelopes for the workbench.
+- The original outlined wordmark and symbol live in `brand/`. The site uses ACP (Agent Connect Protocol) as its public name and retains the published profile name in the technical sources. `art.mjs` generates the cover illustration and icon. Run `node brand/share.mjs` in `site/` to regenerate the social preview.
+- The build copies three Latin variable fonts from Fontsource along with their SIL Open Font Licenses. Headings use [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), body text and navigation use [Inter](https://fonts.google.com/specimen/Inter), and code uses [Google Sans Code](https://fonts.google.com/specimen/Google+Sans+Code).
 - Set `SITE_URL` to override the public base URL in canonical links, social metadata and the sitemap. The build writes the static site to `site/dist/`. GitHub Actions checks pull requests and deploys successful builds of `main` to GitHub Pages.
 
 ## Languages and source documents

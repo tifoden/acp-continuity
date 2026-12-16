@@ -56,15 +56,6 @@ document.addEventListener("click", (e) => {
     toggle(drawer, one("#docsnav"), false);
   }
 });
-for (const step of all("[data-step]"))
-  step.onclick = () => {
-    all("[data-step]").forEach((b) =>
-      b.setAttribute("aria-pressed", String(b === step)),
-    );
-    all("[data-panel]").forEach(
-      (panel) => (panel.hidden = panel.dataset.panel !== step.dataset.step),
-    );
-  };
 for (const button of all("button.copy")) {
   button.onclick = async () => {
     const source = button.parentElement.nextElementSibling;

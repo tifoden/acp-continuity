@@ -1,5 +1,5 @@
 import { languages } from "./languages.mjs";
-import { logo, drawing } from "./art.mjs";
+import { overview } from "./home.mjs";
 
 export const repo = "https://github.com/tifoden/acp-continuity";
 export const base = (
@@ -12,6 +12,7 @@ export const esc = (str) =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 const icons = {
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
   globe:
     '<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
   arrow: '<path d="M4 12h16m-7-7 7 7-7 7"/>',
@@ -29,8 +30,8 @@ export const icon = (key, n = 18) =>
   `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
 export const copy = (t) =>
   `<button class="copy" type="button" aria-label="${t.copy}" title="${t.copy}">${icon("copy", 16)}<span hidden>${t.copied}</span></button>`;
-export const brand = (p) =>
-  `<a class="brand" href="${p}">${logo}ACP Continuity</a>`;
+export const brand = (p, site) =>
+  `<a class="brand" href="${p}"><img src="${site}assets/acp.svg" alt="Agent Connect Protocol" width="5554" height="520"></a>`;
 export function layout({
   locale,
   slug = "",
@@ -52,9 +53,7 @@ export function layout({
   const switcher = `<details class="languages"><summary aria-label="${t.language} · ${label}" title="${t.language}">${icon("globe", 19)}<span>${label}</span>${icon("chevron", 13)}</summary>
   <nav aria-label="${t.language}">${languages.map((l) => `<a lang="${l.lang}" hreflang="${l.lang}" href="${site}${l.path}${slug}" ${l.lang === lang ? 'aria-current="page"' : ""}>${l.label}</a>`).join("")}</nav></details>`;
   const full =
-    title === "ACP Continuity"
-      ? "ACP Continuity — Agent Continuity Protocol"
-      : title + " · ACP Continuity";
+    title === "ACP" ? "ACP — Agent Connect Protocol" : title + " · ACP";
   const nav = [
     ["docs/", t.documentation],
     ["specification/", t.spec],
@@ -69,17 +68,23 @@ export function layout({
     .join("");
   return `<!doctype html>
 <html lang="${lang}" data-root="${p}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#fbfbf9">
+<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#ffffff">
 <link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="canonical" href="${url}">
-<meta property="og:site_name" content="ACP Continuity"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="ACP"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png"><meta property="og:image:alt" content="ACP — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
 ${alternate}
 <link rel="alternate" hreflang="x-default" href="${base}/${slug}">
-<link rel="preload" href="${site}assets/GoogleSans.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${site}assets/style.css">
+<link rel="preload" href="${site}assets/Inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="${site}assets/GoogleSansFlex.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${site}assets/style.css">${
+    mode === "home"
+      ? `
+<link rel="stylesheet" href="${site}assets/home.css">`
+      : ""
+  }
 <script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
 <body class="${mode}"><a class="skip" href="#content">${t.skip}</a>
 <header class="top"><div class="wrap bar">
-${brand(p)}
+${brand(p, site)}
 <nav class="wide-nav" aria-label="${t.primary}">${links}</nav>
 <div class="bar-tools">
 <button class="search" type="button" aria-label="${t.search}" aria-haspopup="dialog">${icon("search", 17)}<span>${t.shortSearch}</span><kbd>/</kbd></button>
@@ -88,47 +93,18 @@ ${switcher}
 <button class="menubtn" aria-label="${t.navigation}" aria-expanded="false" aria-controls="mobile">${icon("menu", 23)}</button>
 </div></div><nav id="mobile" hidden aria-label="${t.mobile}">${links}<a href="${repo}">GitHub ${icon("next", 14)}</a></nav></header>
 <main id="content">${body}</main>
-<footer><div class="wrap foot-top">${brand(p)}<div class="footlinks">${links}<a href="${repo}">GitHub ${icon("next", 13)}</a></div></div>
-<div class="wrap foot-sub"><span>Agent Continuity Protocol · ${t.draft}</span><div><a href="${repo}/blob/main/LICENSE">Apache 2.0</a><a href="${p}docs/governance/">${t.governance}</a><a href="${p}docs/security/">${t.security}</a></div></div></footer>
+<footer><div class="wrap foot-top">${brand(p, site)}<div class="footlinks">${links}<a href="${repo}">GitHub ${icon("next", 13)}</a></div></div>
+<div class="wrap foot-sub"><span><a href="${p}specification/">ACP 0.1</a></span><div><a href="${repo}/blob/main/LICENSE">Apache 2.0</a><a href="${p}docs/governance/">${t.governance}</a><a href="${p}docs/security/">${t.security}</a></div></div></footer>
 <dialog id="lookup" aria-label="${t.search}"><div class="query">${icon("search", 21)}<input id="search" aria-label="${t.search}" placeholder="${t.search}…" autocomplete="off" spellcheck="false"><button id="close">Esc</button></div><div id="matches"></div></dialog>
 </body></html>`;
 }
 
-export function home(locale, steps) {
-  const { t } = locale;
+export function home(locale) {
   return layout({
     locale,
-    title: "ACP Continuity",
-    desc: t.summary,
-    body: `
-<section class="wrap hero">
-<div class="intro">
-<a class="eyebrow" href="specification/"><i></i>Agent Continuity Protocol <span>/</span> ${t.draft}</a>
-<h1>${t.hero1}<br><em>${t.hero2}</em></h1>
-<p>${t.intro}</p>
-<div class="actions"><a class="button primary" href="docs/">${t.start} ${icon("arrow")}</a><a class="button" href="playground/">${icon("play", 16)} ${t.try}</a></div>
-<div class="evidence-note"><span>${t.recordNotice}</span><a href="evidence/">${t.recordLink} ${icon("arrow", 14)}</a></div>
-</div>
-<figure class="network">${drawing(t)}</figure>
-</section>
-<section class="section mechanism"><div class="wrap how">
-<div><div class="kicker">01 / ${t.groupProtocol}</div><h2>${t.how}</h2>
-<div class="steps">${steps.map(([name, sub], i) => `<button data-step="${i}" aria-pressed="${i === 0}"><span>0${i + 1}</span><div><b>${name}</b><p>${sub}</p></div>${icon("arrow", 17)}</button>`).join("")}</div></div>
-<div class="example"><div class="console">${steps.map(([, , filename, code], i) => `<div data-panel="${i}" ${i ? "hidden" : ""}><div class="console-head">${icon("code", 16)} <span>${filename}</span>${copy(t)}</div><pre tabindex="0"><code>${code}</code></pre></div>`).join("")}</div>
-<a class="text-link" href="specification/">${t.readSpec} ${icon("arrow", 16)}</a></div></div></section>
-<section class="section wrap pathways"><div><div class="kicker">02 / ${t.integration}</div><h2>${t.stack1}<br>${t.stack2}</h2><p>${t.stackDesc}</p></div>
-<div class="linkrows">${[
-      ["Python & TypeScript", t.sdkDesc, "docs/"],
-      [t.hosts, t.hostsDesc, "docs/consult/"],
-      [t.services, t.servicesDesc, "docs/http/"],
-      [t.implementations, t.implDesc, "docs/a2a/"],
-      [t.other, t.otherDesc, "docs/provider-tests/"],
-    ]
-      .map(
-        ([t, s, u]) =>
-          `<a href="${u}"><div><b>${t}</b><p>${s}</p></div>${icon("arrow", 20)}</a>`,
-      )
-      .join("")}</div></section>`,
+    title: "ACP",
+    desc: locale.t.summary,
+    body: overview(locale, icon, copy),
   });
 }
 

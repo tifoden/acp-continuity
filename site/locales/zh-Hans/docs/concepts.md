@@ -2,7 +2,7 @@
 
 一位读者说：“帮我查查工作地点附近哪家分馆有这本书，再把这家分馆记到周六的计划里。”读者常用的助手知道“这本书”指的是哪一本，也知道读者在哪里上班、平时如何安排周末。图书馆服务知道哪些分馆有这本书，笔记服务则可以更新周末清单。
 
-借助 ACP Continuity，助手可以同时调用这两项服务，并把对话、偏好和计划都留在自己这里。
+借助 ACP，助手可以同时调用这两项服务，并把对话、偏好和计划都留在自己这里。
 
 ## 谁决定共享哪些信息？
 
@@ -42,6 +42,10 @@
 
 ## 与现有协议和应用的关系
 
-本草案使用 A2A 1.0 的名片和直接消息。提供方可以在技能内部调用已授权的 MCP 工具。双方都必须理解 Continuity 扩展，可以原生支持，也可以通过已配置的适配器接入。应用仍需负责关联账号、选择合适的专业智能体和评估答案质量。
+通过 [A2A 发现机制](https://a2a-protocol.org/latest/topics/agent-discovery/)，客户端可以了解智能体的地址和可用技能。图书馆可以仅向合作方提供名片。即使公开了名片，图书馆仍可决定哪些账号有权查询。主智能体需要允许连接，用户也需要授予必要的权限。
+
+ACP 使用 [A2A 扩展](https://a2a-protocol.org/latest/topics/extensions/)在发送图书标识符前协商费用和共享范围。双方需要直接支持相同的扩展和技能，或通过获得授权的适配器接入。图书馆可以调用已获授权的 MCP 工具查书。MCP 宿主也可以通过 ACP 桥向专业智能体提问。
+
+通信规范以 **ACP Continuity 0.1** 的名称发布。连接时请核对[扩展 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)。[AGNTCY 的 Agent Connect Protocol](https://github.com/agntcy/acp-spec) 是另一套独立的规范。
 
 [完成第一次交互](quickstart.md)或[阅读通信协议](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md)。
