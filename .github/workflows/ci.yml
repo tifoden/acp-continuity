@@ -57,3 +57,21 @@ jobs:
         run: |
           uv run --python 3.13 integrations/adk/check.py
           uv run --python 3.13 integrations/fastmcp/check.py
+
+  dotnet:
+    name: .NET 10 direct messages and offer isolation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1
+        with:
+          dotnet-version: "10.0.405"
+      - name: Restore locked packages and run the loopback fixture
+        run: |
+          dotnet restore --locked-mode integrations/dotnet/Pilot.csproj
+          dotnet run --project integrations/dotnet/Pilot.csproj --no-restore --no-launch-profile --configuration Release

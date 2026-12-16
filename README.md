@@ -24,12 +24,13 @@ Home agent                Map service           Local guide
 
 **Independent draft maintained by [@tifoden](https://github.com/tifoden).** Our six clients and two providers all come from this project. The registry ships three simulations. We have no independent vendor pairing or third-party audit to report. [Inspect the evidence and verify package hashes](docs/TRUST.md) or [bring your own implementation to the open pilot](https://github.com/tifoden/acp-continuity/discussions/1).
 
-Two additional project-run experiments are available on this branch. Neither requires a live vendor account.
+Three additional project-run experiments are available on this branch. They run without live vendor accounts.
 
 | Integration | Observation | What remains open |
 | --- | --- | --- |
 | [Google ADK 2.16.1](integrations/adk/README.md) | In four mock HTTP requests, only the two using `service_parameters` sent the expected extension header. | Authenticated provider behavior and further transports |
 | [FastMCP 4.2.10](integrations/fastmcp/README.md) | A stdio client called one specialist and exercised three refusal paths under each of two MCP versions. | Proxies and independently operated services |
+| [Microsoft Agent Framework .NET](integrations/dotnet/README.md) | Four local HTTP requests produced two direct replies, two refusals, one lookup and no task saves. Our code binds the caller and consumes the offer. | Offer-specific errors and full provider conformance |
 
 ## Evaluate the developer preview
 
