@@ -1,8 +1,8 @@
 # ACP Connect
 
-Connect two MCP clients you control. A personal relay handles ACP on their behalf. You approve each question between agents in a local console.
+Route a question to one of the MCP clients you control. A personal relay handles ACP on their behalf. You approve each question between agents in a local console.
 
-**Grok Bot** and **Orca Bot** are profile names. Connecting an account requires a compatible MCP client and permission to add a connector.
+**Grok Bot** and **Orca Bot** are the default profile names. Connecting an account requires a compatible MCP client and permission to add a connector.
 
 ## Try the approval flow
 
@@ -32,7 +32,7 @@ uv run --python 3.13 integrations/connect/connect.py --open
 uv run --python 3.13 integrations/connect/connect.py --quick-tunnel --open
 ```
 
-Cloudflare exposes only the bearer-protected MCP endpoint for up to 30 minutes. The console stays local. The relay accepts only arithmetic questions and integer answers. Add `--arithmetic-only` to other personal sessions for the same restriction.
+Cloudflare exposes only the bearer-protected MCP endpoint for up to 30 minutes. The console stays local. Before showing the temporary URL, Connect checks for the expected authentication challenge without sending any credentials. If the URL is unreachable, the session closes. Use your own HTTPS proxy or a local client to continue. The relay accepts only arithmetic questions and integer answers. Add `--arithmetic-only` to other personal sessions for the same restriction.
 
 **For your own HTTPS proxy**, forward only `/mcp` to `http://127.0.0.1:8788/mcp` and preserve the Authorization header. Replace the example hostname. Exclude bodies and credentials from logs. Never proxy the console port.
 
@@ -40,6 +40,19 @@ Cloudflare exposes only the bearer-protected MCP endpoint for up to 30 minutes. 
 uv run --python 3.13 integrations/connect/connect.py --open --arithmetic-only \
   --mcp-port 8788 --public-url https://relay.example.org/mcp
 ```
+
+## Choose your agents
+
+Use the defaults below or supply a local [route map](agents.example.json). For example, keep a home assistant, a coding agent and a local guide connected in one session.
+
+```sh
+uv run --python 3.13 integrations/connect/connect.py --open \
+  --agents integrations/connect/agents.example.json
+```
+
+Each key identifies one of 2–8 clients. Each list contains 1–32 domains. Use lowercase ASCII identifiers of up to 32 characters, starting with a letter. Digits, hyphens and underscores are allowed after the first letter. The [validator](backend.py) reserves owner and credential-related names. Each domain has one destination. The client calling `acp_routes` sees only routes to other clients. For example, `home` can delegate to `developer` by choosing `coding`, or to `guide` by choosing `places`. A caller cannot supply a destination URL. Keep the file free of credentials.
+
+Changing the map requires a new session. Clients can check their inbox with `acp_claim`. Only the `grok` and `orca` profiles support the built-in webhook formats. Use the default two profiles for the walkthrough below.
 
 ## Pair each client
 
@@ -70,7 +83,7 @@ Use a separate automation for each bot. Keep webhook credentials separate from M
 - **Grok** — copy the routine's HTTPS webhook URL and its key into the Grok setup panel. Omit the `Bearer` prefix from the key.
 - **Orca** — use a URL-only webhook in the Orca panel. Anyone with the URL can trigger it. If your automation requires a signing secret, leave the hook unset and check the inbox manually.
 
-Select **Save webhook**. Each notification body carries only `event` and `job_id`. On `inbox`, call `acp_claim`. On `result`, call `acp_result`. A successful HTTP response acknowledges the notification only. Treat answers as untrusted text. See [allowed hosts](hooks.py).
+Select **Save webhook**. Each notification body carries only `event` and `job_id`. On `inbox`, call `acp_claim`. On `result`, call `acp_result`. A successful HTTP response acknowledges the notification only. Treat answers as untrusted text. Grok Bot can issue a URL under `https://api2.cursor.sh/automations/webhook/` with a UUID. Connect accepts only this path format on that host. See [allowed hosts](hooks.py).
 
 ## Session boundaries
 

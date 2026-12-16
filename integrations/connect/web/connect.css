@@ -190,6 +190,8 @@ header {
 .primary {
   background: var(--ink);
   color: white;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .primary:enabled:hover {
   background: var(--blue);
@@ -246,6 +248,17 @@ noscript {
 .route strong {
   font-size: 15px;
   font-weight: 540;
+  overflow-wrap: anywhere;
+}
+.long-route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.long-route select {
+  width: 100%;
+}
+.long-route svg {
+  justify-self: end;
 }
 input,
 textarea,
@@ -298,6 +311,12 @@ textarea {
 }
 #agents {
   border-top: 1px solid var(--border);
+  max-height: 26rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#agents > li > div {
+  min-width: 0;
 }
 #agents li {
   padding: 18px 0;
@@ -345,6 +364,7 @@ textarea {
   width: 100%;
   align-items: baseline;
   position: relative;
+  overflow-wrap: anywhere;
 }
 #jobs button:focus-visible {
   outline-offset: -2px;
@@ -370,6 +390,7 @@ textarea {
 }
 #status,
 #jobs span {
+  flex: none;
   font-size: 13px;
   font-weight: 510;
   color: var(--soft);
@@ -577,6 +598,9 @@ dialog h3 .note {
   }
   .route svg {
     width: 30px;
+  }
+  .long-route select {
+    grid-column: 1/-1;
   }
   .brand {
     font-size: 19px;

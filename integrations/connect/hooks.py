@@ -15,6 +15,10 @@ DOMAINS = {
     "grok": ("grok.com", "x.ai", "cursor.com"),
     "orca": ("orca.dev", "onorca.dev"),
 }
+GROK_ROUTINE = re.compile(
+    r"https://api2\.cursor\.sh/automations/webhook/"
+    r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}"
+)
 
 
 @dataclass(frozen=True)
@@ -35,6 +39,9 @@ class Hook:
                 raise ValueError()
             parts = urlsplit(self.url)
             host = parts.hostname or ""
+            # Grok Bot can issue a Cursor-hosted routine URL. Match only that
+            # exact endpoint shape, without granting access to other Cursor APIs.
+            routine = self.agent == "grok" and GROK_ROUTINE.fullmatch(self.url)
             if (
                 parts.scheme != "https"
                 or parts.netloc != host
@@ -44,8 +51,11 @@ class Hook:
                     re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", label)
                     for label in host.split(".")
                 )
-                or not any(
-                    host == d or host.endswith("." + d) for d in DOMAINS[self.agent]
+                or not (
+                    routine
+                    or any(
+                        host == d or host.endswith("." + d) for d in DOMAINS[self.agent]
+                    )
                 )
             ):
                 raise ValueError()

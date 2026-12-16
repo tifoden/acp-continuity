@@ -2,8 +2,9 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { basename } from "node:path";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { launch } from "../../site/tests/browser.mjs";
@@ -11,8 +12,8 @@ import { launch } from "../../site/tests/browser.mjs";
 const cwd = fileURLToPath(new URL(".", import.meta.url));
 let stage = "launch browser";
 
-async function withServer(demo, run, arithmeticOnly = false) {
-  stage = "start isolated " + (demo ? "demo" : "personal") + " relay";
+async function withServer(flags, run) {
+  stage = "start isolated " + (flags[0] ?? "personal") + " relay";
   const child = spawn(
     "uv",
     [
@@ -25,8 +26,7 @@ async function withServer(demo, run, arithmeticOnly = false) {
       "python",
       "-B",
       "connect.py",
-      ...(demo ? ["--demo"] : []),
-      ...(arithmeticOnly ? ["--arithmetic-only"] : []),
+      ...flags,
     ],
     {
       cwd,
@@ -72,7 +72,7 @@ async function fit(page) {
       const root = document.documentElement;
       return (
         root.scrollWidth <= root.clientWidth &&
-        [...document.querySelectorAll("dialog[open]")].every(
+        [...document.querySelectorAll("dialog[open], #agents, #jobs")].every(
           (d) => d.scrollWidth <= d.clientWidth,
         )
       );
@@ -237,6 +237,15 @@ async function connector(page, base, agent) {
   stage = "copy " + agent + " setup";
   await page.locator("[data-agent=" + agent + "]").click();
   await page.locator("#copy-config").waitFor();
+  const webhooks = ["grok", "orca"].includes(agent);
+  assert.equal(await page.isVisible("#hook"), webhooks);
+  assert.equal(await page.isVisible("#manual-inbox"), !webhooks);
+  assert.equal(await page.isVisible("#hook-secret"), agent === "grok");
+  if (!webhooks)
+    assert.doesNotMatch(
+      await page.innerText("#setup"),
+      /webhook|Orca Bot|Grok Bot/i,
+    );
   await fit(page);
   await page.evaluate(() => {
     window.copy = null;
@@ -266,6 +275,92 @@ async function connector(page, base, agent) {
     assert.equal(response.status, 200);
     return response.json();
   };
+}
+
+const customRecipient = "mathematics-operations-assistant";
+const customDomain = "arithmetic-and-integer-functions";
+const customProfiles = {
+  editor: ["writing"],
+  codex: ["coding", "review"],
+  [customRecipient]: [customDomain],
+};
+
+async function customAgents(page, base) {
+  const mobile = page.viewportSize().width < 760;
+  const target = "Mathematics-operations-assistant";
+  stage = "check custom profiles";
+  assert.deepEqual(await page.locator("#agents h3").allTextContents(), [
+    "Editor",
+    "Codex",
+    target,
+  ]);
+  assert.doesNotMatch(
+    await page.innerText(".agents"),
+    /webhook|Orca Bot|Grok Bot/i,
+  );
+  await page.selectOption("#domain", customDomain);
+  assert.equal(await page.textContent("#target"), target);
+  await fit(page);
+  const editor = await connector(page, base, "editor");
+  const codex = await connector(page, base, "codex");
+  const assistant = await connector(page, base, customRecipient);
+  stage = "route across three personal profiles";
+  const question = "What is 35 + 7?";
+  if (mobile) {
+    const job = await editor("delegate", {
+      domain: customDomain,
+      question,
+      request_id: randomUUID(),
+    });
+    assert.equal(job.status, "pending");
+    await page.click("#pending");
+    await page.locator("#approve").waitFor();
+    assert.equal(await page.textContent("#approve"), "Approve for " + target);
+    await fit(page);
+    await page.click("#approve");
+  } else {
+    await page.fill("#question", question);
+    assert.equal(await page.textContent("#send span"), "Send to " + target);
+    await page.click("#send");
+  }
+  await page.waitForFunction(
+    () => document.querySelector("#status").textContent === "Queued",
+  );
+  assert.equal(
+    await page.textContent("#route"),
+    (mobile ? "Editor" : "You") + " → " + target,
+  );
+  assert.equal((await codex("claim")).status, "empty");
+  const claim = await assistant("claim");
+  assert.equal(claim.question, question);
+  const receipt = await assistant("complete", {
+    job_id: claim.id,
+    answer: "42",
+  });
+  assert.equal(receipt.status, "completed");
+  await page.locator("#answer-block").waitFor();
+  assert.equal(await page.textContent("#answer"), "42");
+  assert.equal(await page.textContent("#attribution"), "Answer from " + target);
+}
+
+async function testCustomProfiles(browser) {
+  const scratch = await mkdtemp(join(tmpdir(), "acp-console-"));
+  try {
+    const path = join(scratch, "agents.json");
+    await writeFile(path, JSON.stringify(customProfiles));
+    await withServer(["--agents", path], async (url) => {
+      for (const width of [360, 1024]) {
+        await checkPage(browser, url, width, customAgents);
+        console.log(
+          "PASS",
+          width,
+          "custom profiles, private settings and routing",
+        );
+      }
+    });
+  } finally {
+    await rm(scratch, { recursive: true, force: true });
+  }
 }
 
 async function personal(page, base) {
@@ -311,20 +406,19 @@ async function personal(page, base) {
 try {
   const browser = await launch();
   try {
-    await withServer(true, async (url) => {
+    await testCustomProfiles(browser);
+    await withServer(["--demo"], async (url) => {
       for (const width of [390, 1280]) {
         await checkPage(browser, url, width, demo);
         console.log("PASS", width, "local arithmetic and Agent Card");
       }
     });
-    await withServer(false, (url) => checkPage(browser, url, 390, personal));
+    await withServer([], (url) => checkPage(browser, url, 390, personal));
     console.log(
       "PASS private setup, owner approval, agent claim and literal reply",
     );
-    await withServer(
-      true,
-      (url) => checkPage(browser, url, 390, arithmeticDemo),
-      true,
+    await withServer(["--demo", "--arithmetic-only"], (url) =>
+      checkPage(browser, url, 390, arithmeticDemo),
     );
     console.log("PASS arithmetic-only examples and validation");
   } finally {

@@ -1,6 +1,6 @@
 # ACP Connect
 
-ACP Connect 是在你电脑上运行的个人中继服务。两个 MCP 客户端可以通过它传递问题和回答。每次智能体向另一个智能体发出请求时，你都可以先审核内容，批准后接收方才能读取问题。
+ACP Connect 是运行在你电脑上的个人中继服务。它按领域将问题转给相应的客户端。接收方读取问题前，你可以先审核并批准请求。
 
 ## 在本机试用
 
@@ -12,7 +12,7 @@ uv run --python 3.13 integrations/connect/connect.py --demo --open
 
 选择 **Coding**，依次点击 **Use example** 和 **Review request**。在 **Requests** 中核对接收方和问题，然后点击 **Approve for Orca Bot**。**17 + 25** 的答案应为 **42**。选择 **General** 可反向发送，让 **Grok Bot** 接收问题。要在送达前拒绝请求，请点击 **Decline**。
 
-在此模式下，这两个名称指代本地运行的示例程序。整个过程无需实际服务账号，结果也不能证明厂商提供了官方支持。
+演示使用两个在本机运行的示例程序来回答问题，无需服务账号。
 
 ## 连接自己的客户端
 
@@ -33,3 +33,13 @@ uv run --python 3.13 integrations/connect/connect.py --open
 批准后，系统会通过 ACP 为本地收件箱签发接收凭证。你可以配置 Webhook 来唤醒接收方。否则，请接收方检查收件箱。接收方调用 `acp_claim` 领取一次问题，然后用 `acp_complete` 提交回答。发送方使用同一任务 ID 调用 `acp_result` 获取回答。
 
 中继服务会在请求提交 15 分钟后删除问题和回答的正文。取消请求无法收回接收方已领取的问题，接入的服务也可能保留副本。请使用不含敏感信息的示例，并在采取行动前核对回答。
+
+## 配置自己的智能体
+
+你可以在[路由配置文件](https://github.com/tifoden/acp-continuity/blob/main/integrations/connect/agents.example.json)中指定 2 到 8 个 MCP 客户端。每个领域只有一个接收方。在示例中，主助手将编程问题交给开发助手，把地点查询交给本地向导。请勿将凭据写入配置文件。
+
+```sh
+uv run --python 3.13 integrations/connect/connect.py --open --agents integrations/connect/agents.example.json
+```
+
+各客户端调用 `acp_routes` 查看其他客户端负责的领域。路由由你配置，可用的工具和数据仍由各服务的权限决定。

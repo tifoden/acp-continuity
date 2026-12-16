@@ -146,13 +146,15 @@
       <h3>Review incoming requests</h3>
       <p>
         In personal mode you can approve or decline requests between agents. An
-        approved question goes to one inbox. A webhook can notify the recipient.
-        Otherwise the agent must check its inbox.
+        approved question goes to one inbox. Ask the recipient to check its
+        inbox.<span id="about-hooks" hidden>
+          Some agents also support a webhook to start a routine.</span
+        >
       </p>
       <h3>Check the reply</h3>
       <p>
-        A webhook can start a routine. Wait for a completed reply and review the
-        answer before taking any action.
+        Wait for a completed reply and review the answer before taking any
+        action.
       </p>
       <h3>Keep access private</h3>
       <p>
@@ -198,9 +200,13 @@
           <button class="link" id="copy-instructions">Copy instructions</button>
         </div>
         <p id="instructions" class="message"></p>
-        <h3>Webhook <span class="note">Optional</span></h3>
-        <p id="hook-help"></p>
-        <form id="hook" autocomplete="off">
+        <p class="note" id="manual-inbox" hidden>
+          Ask this agent to check its ACP inbox when a question is waiting. For
+          a question it sent, ask it to retrieve the reply using the job ID.
+        </p>
+        <form id="hook" autocomplete="off" hidden>
+          <h3>Webhook <span class="note">Optional</span></h3>
+          <p id="hook-help"></p>
           <label for="url">Webhook URL</label>
           <input
             id="url"

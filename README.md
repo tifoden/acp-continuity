@@ -59,7 +59,7 @@ Download [prebuilt Python and Node.js packages](https://github.com/tifoden/acp-c
 | Python home or specialist | Install this checkout with `python3 -m pip install .` in a virtual environment. No runtime dependencies. See [Python SDK](docs/PYTHON.md). |
 | Node.js 22+ home or read-only specialist | Build or install the [TypeScript SDK](sdk/typescript/README.md). |
 | A bot with a native read-only answer API | Bind [the shared question contract](docs/CONTRACTS.md) to a local function. |
-| Two MCP clients you control | [Run ACP Connect](integrations/connect/README.md) to review a question, approve delivery to the other client and retrieve the answer. [Try the local demo](https://tifoden.github.io/acp-continuity/docs/connect/). |
+| Multiple MCP clients you control | [Run ACP Connect](integrations/connect/README.md) to review a question, approve delivery to one client and retrieve the answer. [Try the local demo](https://tifoden.github.io/acp-continuity/docs/connect/). |
 | An existing MCP host or server | Use the [two-way stdio bridge](docs/MCP.md) for explicitly mapped read-only tools. |
 | An existing A2A implementation | See the [official SDK client example](integrations/a2a/README.md). |
 | Any other runtime | Implement the [direct-message profile](spec/PROTOCOL.md) and run the [independent conformance probe](spec/README.md). |

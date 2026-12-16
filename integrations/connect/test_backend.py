@@ -207,6 +207,22 @@ class ConsoleTests(unittest.TestCase):
 
 
 class HookTests(unittest.TestCase):
+    def test_grok_routine_scope(self):
+        url = "https://api2.cursor.sh/automations/webhook/" + str(UUID(int=1))
+        self.assertEqual(Hook("grok", url, KEY).url, url)
+        for other in (
+            url + "?extra=1",
+            url + "/",
+            url[:-1],
+            url.replace("api2.", "sub.api2."),
+            url.replace("automations", "other"),
+            url.replace(".sh/", ".sh.example/"),
+        ):
+            with self.subTest(url=other), self.assertRaises(ValueError):
+                Hook("grok", other, KEY)
+        with self.assertRaises(ValueError):
+            Hook("orca", url)
+
     def test_destination_and_key_policy(self):
         for url in (
             "http://grok.com/events",

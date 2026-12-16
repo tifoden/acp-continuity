@@ -5,6 +5,8 @@ const names = { grok: "Grok Bot", orca: "Orca Bot", owner: "You" };
 const label = (word) => word.slice(0, 1).toUpperCase() + word.slice(1);
 const nameOf = (name) =>
   Object.hasOwn(names, name) ? names[name] : label(name);
+const supportsHook = (agent) =>
+  ["grok", "orca"].includes(agent?.name) && agent.webhook_supported !== false;
 const titleOf = (job) => nameOf(job.sender) + " → " + nameOf(job.recipient);
 const time = (seconds) =>
   new Date(seconds * 1000).toLocaleTimeString("en-GB", {
@@ -103,6 +105,11 @@ function updateForm() {
     relay.agents.find((a) => !a.domains.includes(domain))?.name || "owner",
   );
   $("target").textContent = recipient || "No unique agent";
+  $("domain").closest(".route").classList.toggle(
+    "long-route",
+    domain.length > 14 || recipient?.length > 14,
+  );
+  $("domain").title = label(domain);
   const question = $("question").value.trim();
   $("question").placeholder =
     isDemo() || relay.arithmetic_only
@@ -156,18 +163,25 @@ $("example").onclick = () => {
 
 function renderAgents() {
   const domains = [...new Set(relay.agents.flatMap((agent) => agent.domains))];
-  const current = $("domain").value;
-  $("domain").replaceChildren(
-    ...domains.map((domain) => new Option(label(domain), domain)),
-  );
-  $("domain").value = domains.includes(current)
-    ? current
-    : domains.includes("coding")
-      ? "coding"
-      : domains[0];
+  // Inbox polling updates last contact frequently. Keep the open picker intact.
+  const options = $("domain").options;
+  if (domains.length !== options.length || domains.some((d, i) => options[i].value !== d)) {
+    const current = $("domain").value;
+    $("domain").replaceChildren(
+      ...domains.map((domain) => new Option(label(domain), domain)),
+    );
+    $("domain").value = domains.includes(current)
+      ? current
+      : domains.includes("coding")
+        ? "coding"
+        : domains[0];
+  }
+  const hasHooks = !isDemo() && relay.agents.some(supportsHook);
+  $("about-hooks").hidden = !hasHooks;
   $("agent-note").textContent = isDemo()
     ? "Both agents run locally with sample answers."
-    : "Add each connector to its agent. A webhook can wake the agent when a request arrives.";
+    : "Give each agent its own MCP connector. Ask it to check its inbox" +
+      (hasHooks ? " or use a webhook where available." : " for new questions.");
   $("privacy").textContent =
     "Questions and answers expire in this relay after 15 minutes." +
     (isDemo() ? "" : " Agent services may keep their own copies.");
@@ -187,7 +201,7 @@ function renderAgents() {
           : "No contact yet";
         const status = node(
           "p",
-          last + (agent.webhook ? " · Webhook set" : " · Inbox only"),
+          last + (supportsHook(agent) && agent.webhook ? " · Webhook set" : " · Inbox only"),
         );
         status.className = "note";
         data.append(status);
@@ -431,6 +445,8 @@ function cleanupSetup() {
   clearCopy();
   setup = setupName = null;
   $("hook").reset();
+  $("hook").hidden = $("manual-inbox").hidden = true;
+  $("hook-help").textContent = "";
   $("instructions").textContent = "";
   $("hook-feedback").textContent = $("clipboard").textContent = "";
   $("setup-content").hidden = true;
@@ -459,14 +475,20 @@ async function openSetup(name) {
     $("setup-status").textContent = "";
     $("remote").hidden = !data.url;
     $("local-only").hidden = !!data.url;
-    $("key").required = name === "grok";
-    $("hook-secret").hidden = !$("key").required;
-    $("hook-help").textContent =
-      name === "grok"
-        ? "Create a routine with a webhook trigger in Grok Bot. Paste the URL and the key without the Bearer prefix."
-        : "Create a URL-only webhook automation in Orca. Anyone with the URL can start it. Keep it private.";
+    const agent = relay.agents.find((entry) => entry.name === name);
+    if (supportsHook(agent)) {
+      $("hook").hidden = false;
+      $("key").required = name === "grok";
+      $("hook-secret").hidden = !$("key").required;
+      $("hook-help").textContent =
+        name === "grok"
+          ? "Create a routine with a webhook trigger in Grok Bot. Paste the URL and the key without the Bearer prefix."
+          : "Create a URL-only webhook automation in Orca. Anyone with the URL can start it. Keep it private.";
+      showHook(agent.webhook);
+    } else {
+      $("manual-inbox").hidden = false;
+    }
     $("instructions").textContent = data.instructions;
-    showHook(relay.agents.find((agent) => agent.name === name).webhook);
     $("setup-content").hidden = false;
   } catch {
     if (setupName === name)
@@ -540,7 +562,7 @@ $("copy-instructions").onclick = () =>
 
 async function saveHook(remove) {
   const agent = setupName;
-  if (!agent || $("save-hook").disabled) return;
+  if (!agent || $("hook").hidden || $("save-hook").disabled) return;
   const url = remove ? "" : $("url").value.trim();
   const key = remove || agent !== "grok" ? "" : $("key").value.trim();
   if (!remove && (!url.startsWith("https://") || (agent === "grok" && !key))) {

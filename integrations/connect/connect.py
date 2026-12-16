@@ -8,9 +8,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import secrets
 import signal
 import socket
+import stat
 import sys
 import tempfile
 import threading
@@ -25,7 +27,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from backend import HERE, Backend, fields
+from backend import HERE, Backend, agent_map, fields
 from bridge import make_app
 from relay import RelayError
 from tunnel import require_ready, temporary_proxy
@@ -71,6 +73,25 @@ def unique(pairs):
     if len(dict(pairs)) != len(pairs):
         raise ValueError()
     return dict(pairs)
+
+
+def load_agents(path: Path) -> dict[str, list[str]]:
+    """Read local labels only. Never echo user file contents or parse errors."""
+    limit = 64 * 1024
+    try:
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NONBLOCK), "rb") as file:
+            if not stat.S_ISREG(os.fstat(file.fileno()).st_mode):
+                raise ValueError()
+            data = file.read(limit + 1)
+        if len(data) > limit:
+            raise ValueError()
+        return agent_map(json.loads(data.decode("utf-8"), object_pairs_hook=unique))
+    except RelayError as exc:
+        raise SystemExit(f"Invalid --agents file. {exc}") from None
+    except (OSError, ValueError, RecursionError):
+        raise SystemExit(
+            "Use a UTF-8 JSON file of up to 64 KiB with unique keys for --agents."
+        ) from None
 
 
 async def payload(request):
@@ -214,6 +235,11 @@ def serve(factory, port):
 
 def run(options):
     public_host = None
+    agents = None
+    if getattr(options, "agents", None) is not None:
+        if options.demo:
+            raise SystemExit("Use --agents in personal mode only, without --demo.")
+        agents = load_agents(options.agents)
     if options.quick_tunnel and (options.demo or options.public_url):
         raise SystemExit("Choose just one of --demo, --quick-tunnel or --public-url.")
     if options.public_url:
@@ -237,7 +263,9 @@ def run(options):
             stack.enter_context(tempfile.TemporaryDirectory(prefix="acp-connect-"))
         )
         backend = stack.enter_context(
-            closing(Backend(demo=options.demo, public_url=options.public_url))
+            closing(
+                Backend(demo=options.demo, public_url=options.public_url, agents=agents)
+            )
         )
         backend.arithmetic_only = options.arithmetic_only or options.quick_tunnel
         port, ui = stack.enter_context(
@@ -308,6 +336,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--demo", action="store_true", help="Isolated, local sample responders"
+    )
+    parser.add_argument(
+        "--agents",
+        type=Path,
+        metavar="FILE",
+        help="JSON object mapping 2 to 8 agent IDs to unique domain lists",
     )
     parser.add_argument(
         "--quick-tunnel",
