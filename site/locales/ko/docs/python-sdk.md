@@ -1,5 +1,11 @@
 # Python SDK
 
+[PyPI · 0.2.0a1](https://pypi.org/project/acp-continuity/0.2.0a1/)
+
+```sh
+python3 -m pip install acp-continuity==0.2.0a1
+```
+
 Python 3.11 이상 가상 환경에서 저장소 루트의 `python -m pip install .` 명령으로 설치하거나 제공된 wheel을 설치하세요. 배포 이름은 `acp-continuity`이고 코드에서 가져올 때 쓰는 이름은 `acp_continuity`입니다. 별도 런타임 의존성은 없습니다. 레퍼런스 전송 계층은 동기식입니다. 비동기 호스트에서는 위임 작업을 `asyncio.to_thread`로 감싸세요.
 
 ## 전문 에이전트 구현하기

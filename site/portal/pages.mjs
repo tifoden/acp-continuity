@@ -20,9 +20,7 @@ const sdkList = [
     "Python",
     "3.11+",
     "docs/python-sdk/",
-    "python3 -m pip install " +
-      download +
-      "acp_continuity-0.2.0a1-py3-none-any.whl",
+    "python3 -m pip install acp-continuity==0.2.0a1",
   ],
   [
     "typescript",
@@ -94,7 +92,7 @@ function checker(t, site) {
  <textarea id="body-json" aria-label="JSON" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" maxlength="1048576"></textarea>
  </section>
  <section class="bench"><div><h2>${t.probe}</h2><p>${t.helpRun}</p><p>${t.probeNote}</p>
- ${a(t.homeSetup, "../docs/home-tests/")}${a(t.providerSetup, "../docs/provider-tests/")}</div>
+ ${a(t.pilotGuide, repo + "/blob/" + tag + "/docs/PILOT.md")}${a(t.homeSetup, "../docs/home-tests/")}${a(t.providerSetup, "../docs/provider-tests/")}</div>
  <div>${code(t, "Git", "git clone --depth 1 --branch " + tag + " " + repo + ".git\ncd acp-continuity")}
  ${code(t, t.home, "python3 spec/home/check.py --json -- python3 spec/home/python_driver.py > home.json")}
  ${code(t, t.provider, "uv run spec/conformance.py --reference --json > provider.json")}</div></section>
@@ -158,7 +156,7 @@ function sdkPage(t, site) {
     if (results.length !== 2 || report.failed || !report.passed)
       throw new Error(key + " missing evidence");
     return `<section class="sdkLine"><div><h2>${name}</h2><small>${runtime} · ${t.home}${both ? " + " + t.provider : ""}</small>
-      ${a(t.sdkGuide, both ? "../" + url : url)}</div>
+      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.2.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1") : ""}</div>
       ${code(t, name === "Swift" ? "Package.swift" : t.install, command)}
       <div>${a(report.passed + " / " + report.passed, site + "wire/evidence/" + key + ".json")}<small>${results.map((c) => (c.provider === "typescript" ? "TypeScript" : "Python")).join(" + ")}</small></div>
      </section>`;

@@ -203,5 +203,6 @@
   "proposalLog": "제안 기록",
   "template": "제안서 양식",
   "reviewRules": "검토 절차",
-  "upstream": "A2A 논의용 초안"
+  "upstream": "A2A 논의용 초안",
+  "pilotGuide": "45분 연동 실습"
 }

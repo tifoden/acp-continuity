@@ -203,5 +203,6 @@
   "proposalLog": "提案一覧",
   "template": "提案テンプレート",
   "reviewRules": "レビュー手順",
-  "upstream": "A2A 提案草案"
+  "upstream": "A2A 提案草案",
+  "pilotGuide": "45 分の接続テスト"
 }

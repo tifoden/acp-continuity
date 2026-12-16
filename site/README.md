@@ -51,3 +51,9 @@ git diff -- site/engine/router.js site/engine/wire.js
 ```
 
 The adapter replaces Node-specific transport and encoding operations. CI checks that the committed modules still match the SDK.
+
+## Developer tools
+
+The [interoperability workbench](https://tifoden.github.io/acp-continuity/interop/) bundles the wire schema and reference assertion lists. It checks complete JSON bodies and the internal consistency and coverage of imported reports locally. A passing report is a statement by its author. It cannot prove the identity of a server.
+
+The [registry](https://tifoden.github.io/acp-continuity/registry/), [SDK catalog](https://tifoden.github.io/acp-continuity/sdks/) and [proposal register](https://tifoden.github.io/acp-continuity/process/) use versioned source files. Run `make adoption` at the repository root to check the directory, review process and OAuth example. Run `node tests/portal.mjs` from this folder after a build, optionally passing a deployed base URL with its trailing slash.

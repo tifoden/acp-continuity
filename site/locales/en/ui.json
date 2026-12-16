@@ -203,5 +203,6 @@
   "proposalLog": "Proposal register",
   "template": "Proposal template",
   "reviewRules": "Review rules",
-  "upstream": "A2A discussion draft"
+  "upstream": "A2A discussion draft",
+  "pilotGuide": "45-minute pilot"
 }

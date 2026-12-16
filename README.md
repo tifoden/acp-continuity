@@ -22,10 +22,25 @@ Home agent                Map service           Local guide
 
 ## Evaluate the developer preview
 
-1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install Node.js support with `npm install acp-continuity-client@0.2.0-draft.1`. Download the Python wheel, npm archive, Java JAR and checksums from the [tagged release](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1).
+1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install from [npm](https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1) or [PyPI](https://pypi.org/project/acp-continuity/0.2.0a1/). Download the Python wheel, npm archive, Java JAR and checksums from the [tagged release](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1).
 2. Follow the [45-minute pilot](docs/PILOT.md) to test your own implementation. [Inspect JSON messages and reports locally](https://tifoden.github.io/acp-continuity/interop/). Compare results with the [12 project-maintained pairings](spec/evidence/six-clients.json). These are reference results with synthetic input. Independent deployments remain open.
 3. [Search the registry](https://tifoden.github.io/acp-continuity/registry/), [submit a provider with domain proof](registry/README.md) or [try account linking with OAuth](integrations/oauth/README.md). You control which origins and credentials your home agent can use.
 4. [Propose a change](https://tifoden.github.io/acp-continuity/process/) and [review the decision rules](proposals/README.md). The wire profile is an independent A2A extension draft.
+
+## Test the published packages together
+
+From a clone of this repository, use Python 3.11+, Node.js 22+, npm and a POSIX shell. The [example](examples/installed.py) runs a Node.js home and a Python provider over loopback. The first request lacks permission to share a district. The second grants just that field. The test checks the actual handler input and the execution count.
+
+```sh
+example="$PWD/examples/installed.py"
+(
+  cd "$(mktemp -d)" || exit 1
+  python3 -m venv .venv &&
+  .venv/bin/python -m pip install acp-continuity==0.2.0a1 &&
+  npm install --ignore-scripts --no-audit --no-fund acp-continuity-client@0.2.0-draft.1 &&
+  .venv/bin/python -I "$example"
+)
+```
 
 ## Run in one minute
 

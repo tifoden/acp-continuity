@@ -1,5 +1,11 @@
 # Python SDK
 
+[PyPI · 0.2.0a1](https://pypi.org/project/acp-continuity/0.2.0a1/)
+
+```sh
+python3 -m pip install acp-continuity==0.2.0a1
+```
+
 Install the checkout in a Python 3.11+ virtual environment with `python -m pip install .` or install the supplied wheel. The distribution name is `acp-continuity` and the import name is `acp_continuity`. No third-party runtime dependencies are required. The reference transports are synchronous. Use `asyncio.to_thread` around delegation in an async host.
 
 ## Implement a specialist

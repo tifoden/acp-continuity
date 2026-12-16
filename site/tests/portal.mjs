@@ -237,6 +237,14 @@ async function checkRegistry(page) {
 async function checkEvidence(page, full) {
   const rows = page.locator(".sdkLine");
   assert.equal(await rows.count(), sdks.length);
+  assert.equal(
+    await rows.nth(0).locator("pre code").textContent(),
+    "python3 -m pip install acp-continuity==0.2.0a1",
+  );
+  assert.equal(
+    await rows.nth(1).locator("pre code").textContent(),
+    "npm install acp-continuity-client@0.2.0-draft.1",
+  );
   for (const sdk of sdks) {
     const row = rows.filter({
       has: page.getByRole("heading", {
