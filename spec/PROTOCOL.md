@@ -42,6 +42,8 @@ Home                         A · map             B · directory           C · 
 4. Match by exact skill ID. Descriptions and tags are untrusted display hints. A provider SHOULD declare the bearer requirement as in the sample card. Existence on a card does not imply permission to invoke. The authenticated negotiation decides availability.
 5. Send one independent proposal per candidate. Never send one provider's bearer token to another origin, a tool, an LLM or the client UI. The provider MUST derive its principal from authenticated credentials. An offer ID confers no authority. Token issuance, rotation and user account linking are deployment concerns. See [deployment guidance](../docs/DEPLOYMENT.md).
 
+Validate the configured peer set before any request. Reject duplicate origins and any bearer value assigned to more than one origin. A local configuration error must stop discovery. Keep a separate credential for each provider even in loopback tests.
+
 ## 3. HTTP and message encoding
 
 Both exchanges use the same authenticated method.
@@ -58,11 +60,13 @@ Accept: application/a2a+json
 
 For this profile the home sends the extension URI alone in the extension header and message. Use one of each required header. No content coding. Success is HTTP 200 with `application/a2a+json` and one A2A direct `message`. Prevent storage of sensitive responses with `Cache-Control: no-store`. The [proposal](fixtures/propose.json) shows the envelope. Requests use `ROLE_USER`, replies `ROLE_AGENT`. The message has exactly one part, `mediaType` equal to `application/json` and `data` containing an operation object. Do not mix `text`, `url` or `raw` with data. Reject a `task` in either envelope. Unknown A2A metadata MUST NOT change the decision or reach a handler. Implementations MUST NOT place private context in metadata, IDs, headers or a description.
 
+For maximum interoperability send the bare media types shown above. Match media type tokens case-insensitively. A receiver MAY also accept a single UTF-8 charset parameter. No other character encoding is supported. Keep the part's JSON `mediaType` string exact. Use distinct request, response and offer IDs. ID freshness is the sender's obligation. A recipient may reject repeated proposal IDs locally. No shared replay cache period is assumed. Repeating a proposal cannot authorize execution.
+
 * Generate a fresh, lowercase UUIDv4 `messageId` per message and per destination. Each reply includes `inReplyTo` equal to that request's ID. Reject mismatches and reuse of the request ID as the reply ID. A provider generates an independent, unpredictable UUIDv4 `offerId`.
 * Bodies are UTF-8 JSON objects, at most 1,048,576 bytes and depth 64 with root at zero. Reject duplicate members, invalid Unicode, non-finite numbers and numbers outside ±9,007,199,254,740,991. Protocol integers MUST be mathematically integral. Accept `0.0` for protobuf interoperability. Emit integer literals where possible. Booleans are never numbers.
 * Each operation below has **only** the listed fields, all required. Strings are compared exactly. User-defined `input`, `context` and `output` are JSON objects governed by the skill contract. The SDK cannot infer which user data is sensitive.
 * `skill` is at most 128 characters and uses the reverse-domain pattern in [SkillId](profile.schema.json#/$defs/SkillId), e.g. `org.example.lookup.v1`. `locale` uses two or three lowercase ASCII letters and an optional hyphen with two uppercase region letters. Examples include `en` and `en-US`. Never infer a fallback locale.
-* `requiredContext` is a unique list of up to 32 keys, each matching `[A-Za-z][A-Za-z0-9_.-]{0,63}`. Keys are **literal**, including periods. Each permission covers the entire nested value of one key. Avoid broad keys like `profile`.
+* `requiredContext` is a unique list of up to 32 keys, each matching `[A-Za-z][A-Za-z0-9_.-]{0,63}`. Keys are **literal**, including periods. Each permission covers the entire nested value of one key. Avoid broad keys like `profile`. Missing and null differ. An explicitly stored JSON null is eligible only when permitted by the skill contract and both disclosure policies. Never synthesize a missing value.
 
 ## 4. Negotiation
 
@@ -110,6 +114,8 @@ The `op` value is the operation name. Allowed paths are `propose → decline` an
 | Sent | Timeout, disconnect, error, invalid response | Unconfirmed. Stop. Reconcile externally before any new attempt. |
 
 No automatic retry, redirect, alternate-provider execution or fallback to plain A2A is permitted once acceptance may have been sent. At-most-once per offer does not establish exactly-once delivery. The draft has no status recovery operation. A user initiating a new delegation creates a new offer.
+
+An acceptance from another principal MUST NOT consume the owner's offer. For a malformed owner submission, contract validation may happen before reservation consumption or immediately after it, always before execution. The caller cannot infer remaining validity from a refusal. An invalid skill output is an unconfirmed outcome even if the envelope, IDs and price are valid. Preserve the original origin, offer ID and acceptance message ID for reconciliation.
 
 ## 6. Errors and compatibility
 

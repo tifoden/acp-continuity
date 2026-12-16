@@ -2,6 +2,8 @@
 
 The [home harness](check.py) observes a client over HTTP. Each scenario starts isolated loopback endpoints, launches one client process and checks both the requests and the client's decision. The server uses only Python's standard library and the [public card fixture](../fixtures/card.json). It imports no ACP SDK. The [provider harness](../README.md) tests the other side.
 
+The simulation uses `org.example.route.read.v1` for reads and `org.example.route.write.v1` for mock writes. Both return a synthetic ticket. The separate provider probe uses `org.example.lookup.v1`, a read-only echo with no context. [Fixture contracts](../contracts/fixtures.md) define the shapes and refusal behavior.
+
 ## Run the reference clients
 
 Use Python 3.11+ from the repository root. For TypeScript, use Node.js 22+ and first build the [client](../../sdk/typescript/README.md) with `npm ci` and `npm run build` from `sdk/typescript`.
@@ -23,7 +25,7 @@ The JSON report includes `suite`, wire `version`, `driver`, counts `passed` and 
 | `discovery` | Skip incompatible extension versions, unknown mandatory extensions, other skill versions, alternate URLs, redirects, duplicate skills and locally forbidden skills. Ignore an unknown optional extension. |
 | `decline` | Continue after a busy reply, then accept one valid offer. |
 | `context-denied` | Reject offers needing a task-forbidden, provider-forbidden or missing key. |
-| `invalid-offers` | Reject violated price, retention and latency limits, changed effect, locale and skill, invalid expiry, wrong correlation and mixed parts. |
+| `invalid-offers` | Reject violated price, retention and latency limits, changed effect, locale and skill, invalid expiry, wrong correlation, mixed parts, reflected message IDs, duplicate context keys, boolean prices, extra terms and task envelopes. |
 | `baseline-order` | Compare six offers by key count, price, retention, estimated latency and configured order. |
 | `write-no-approval` | Send no acceptance without an approval mechanism. |
 | `write-denied` | Show the exact offer, destination, input and context. Stop on refusal. |
@@ -58,6 +60,10 @@ Return exactly these output fields. Use the configured origin for `provider` and
 | `ok` | `reviews`, `provider`, `offerId`, `messageId`, `output` |
 | `uncertain` | `reviews`, `provider`, `offerId`, `messageId` |
 | `no-route` or `approval-required` | `reviews` |
+
+Return `approval-required` for a missing or refused write review. For a missing callback, stopping before discovery is allowed. A denied review still appears once in `reviews`. Return `no-route` if no eligible offer remains. After sending an acceptance, a lost, invalid or mismatched result is `uncertain` with the original reconciliation fields. Never turn it into `no-route`. These status names belong to the local test adapter. They are never sent on the wire.
+
+Before making any request return `no-route` for duplicate origins or repeated credentials, with an empty review list. A supplied callback also runs on a read. If it denies a read, return `approval-required`. If a reviewed offer expires before dispatch return `no-route`. Preserve any completed review in both cases. A configured peer must never receive an acceptance for a different origin's offer. Validate the output against the selected fixture contract before reporting success.
 
 ## Scope
 
