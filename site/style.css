@@ -1974,10 +1974,9 @@ html:lang(ko) .crumb {
 .listing {
   display: grid;
   gap: 25px;
-  grid-template-columns: minmax(120px, 0.76fr) minmax(0, 1.47fr) minmax(
-      0,
-      1.2fr
-    ) auto;
+  grid-template-columns:
+    minmax(120px, 0.76fr) minmax(0, 1.47fr) minmax(0, 1.2fr)
+    auto;
   align-items: center;
   border-bottom: 1px solid var(--line);
   padding: 21px 0;
@@ -2158,5 +2157,39 @@ html:lang(ko) .crumb {
   }
   .tools .lead {
     font-size: 16px;
+  }
+}
+
+.evidence-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 14px;
+  line-height: 1.6;
+  font-size: 13px;
+  color: var(--soft);
+  margin-top: 22px;
+}
+.evidence-note a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+}
+.evidence-note a:hover {
+  text-decoration: underline;
+}
+.bench h3:not(:first-child) {
+  margin-top: 34px;
+}
+.bench h2:not(:first-child) {
+  margin-top: 10px;
+}
+.bench div > p:first-child {
+  margin-top: 0;
+}
+@media (max-width: 680px) {
+  .evidence-note {
+    font-size: 12.5px;
   }
 }

@@ -4,7 +4,7 @@ import { layout, esc, repo, icon, copy } from "../layout.mjs";
 
 const tag = "v0.2.0-draft.1";
 const download = repo + "/releases/download/" + tag + "/";
-const paths = ["interop", "registry", "sdks", "process"];
+const paths = ["interop", "registry", "sdks", "process", "evidence"];
 const read = (file) =>
   JSON.parse(readFileSync(new URL("../" + file, import.meta.url), "utf8"));
 const catalog = read("../registry/catalog.json");
@@ -170,6 +170,22 @@ function processPage(t, site) {
  <div>${changes.proposals.map((p) => `<div class="proposal" lang="en"><div class="kicker">${esc(p.status)} / ${esc(p.kind)} · ${p.history.at(-1).date}</div><h3>${esc(p.title)}</h3><p>${esc(p.history.at(-1).reason)}</p>${a("ACP " + p.id, repo + "/blob/main/proposals/" + p.id + ".md")}</div>`).join("")}</div>
  </section>`;
 }
+function recordPage(t, site) {
+  const proof =
+    repo + "/tree/cb9f6effc6094d1c2b945c7578dc7511198791cb/integrations/";
+  return `<div class="benchButtons directoryLinks">${a(t.recordGuide, repo + "/blob/main/docs/TRUST.md")}${a(t.recordJoin, repo + "/discussions/1")}</div>
+ <section class="bench"><div><div class="kicker">${tag}</div><h2>${t.recordRelease}</h2>
+ ${a(t.evidence, site + "wire/evidence/six-clients.json")}${a("SHA256SUMS", download + "SHA256SUMS")}</div>
+ <div><p>${t.recordDetail}</p><p>${t.recordHome}</p>${a(t.interop, "../interop/")}</div></section>
+ <section class="bench"><div><div class="kicker">2026-12-16</div><h2>${t.recordExplore}</h2>
+ ${a("CI · ADK + FastMCP", repo + "/actions/runs/49815569856")}${a("CI · .NET",repo + "/actions/runs/49816977620/job/153488773073")}</div><div>
+ <h3>Google ADK 2.16.1</h3><p>${t.recordADK}</p>${a("RemoteA2aAgent", proof + "adk")}
+ <h3>FastMCP 4.2.10</h3><p>${t.recordFast}</p>${a("FastMCP · stdio", proof + "fastmcp")}
+ <h3>Microsoft Agent Framework · .NET 10</h3><p>${t.recordNet}</p>${a("IAgentHandler", repo + "/tree/a98dd44e3c8378696a851fc572a9029591b05fcf/integrations/dotnet")}</div></section>
+ <section class="bench"><div><h2>${t.recordPilot}</h2>${a(t.recordJoin, repo + "/discussions/1")}${a(t.pilotGuide, repo + "/blob/" + tag + "/docs/PILOT.md")}</div>
+ <div><p>${t.recordSteps}</p>${a(t.recordStatus + " · #2662", "https://github.com/a2aproject/A2A/pull/2662")}<small>${t.recordNote}</small></div></section>`;
+}
+
 export function portal(locale, write) {
   const { t, path } = locale,
     site = path ? "../../" : "../";
@@ -178,13 +194,14 @@ export function portal(locale, write) {
     [t.registryTitle, t.registryIntro, directory],
     [t.sdkTitle, t.sdkIntro, sdkPage],
     [t.processTitle, t.processIntro, processPage],
+    [t.recordTitle, t.recordLead, recordPage],
   ];
   for (const [i, key] of paths.entries()) {
     const [title, desc, content] = configs[i];
     const links = paths
       .map(
         (p) =>
-          `<a href="../${p}/" ${p === key ? 'aria-current="page"' : ""}>${t[p]}</a>`,
+          `<a href="../${p}/" ${p === key ? 'aria-current="page"' : ""}>${p === "evidence" ? t.record : t[p]}</a>`,
       )
       .join("");
     const body = `<div class="wrap lab tools"><nav class="toolNav" aria-label="${t.tools}">${links}</nav>

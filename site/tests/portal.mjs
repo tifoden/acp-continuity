@@ -287,9 +287,19 @@ async function visit(page, { path, lang }, width) {
   const url = new URL(path, base);
   const full = width === 1280 && lang === "en";
   await page.goto(url.href);
+  assert.equal(
+    await page.locator(".evidence-note a").getAttribute("href"),
+    "evidence/",
+  );
   if (width === 390) await page.locator(".menubtn").click();
   await page.locator('header nav:visible a[href$="/interop/"]:visible').click();
-  for (const section of ["interop", "registry", "sdks", "process"]) {
+  for (const section of [
+    "interop",
+    "registry",
+    "sdks",
+    "process",
+    "evidence",
+  ]) {
     const link = page.locator('.toolNav a[href$="/' + section + '/"]');
     if (section !== "interop") await link.click();
     await page.waitForURL(new URL(section + "/", url).href);
@@ -322,6 +332,20 @@ async function visit(page, { path, lang }, width) {
       await checkRegistry(page);
     } else if (section === "sdks") {
       await checkEvidence(page, full);
+    } else if (section === "evidence") {
+      assert.equal(await page.locator(".bench").count(), 3);
+      assert.equal(
+        await page.locator('.bench a[href$="/pull/2662"]').count(),
+        1,
+      );
+      assert.equal(
+        await page.locator('.tools a[href$="/docs/TRUST.md"]').count(),
+        1,
+      );
+      assert.equal(
+        await page.locator('.tools a[href$="/discussions/1"]').count(),
+        2,
+      );
     } else {
       assert.ok(await page.locator(".proposal").count());
     }

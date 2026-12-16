@@ -107,6 +107,7 @@ export function home(locale, steps) {
 <h1>${t.hero1}<br><em>${t.hero2}</em></h1>
 <p>${t.intro}</p>
 <div class="actions"><a class="button primary" href="docs/">${t.start} ${icon("arrow")}</a><a class="button" href="playground/">${icon("play", 16)} ${t.try}</a></div>
+<div class="evidence-note"><span>${t.recordNotice}</span><a href="evidence/">${t.recordLink} ${icon("arrow", 14)}</a></div>
 </div>
 <figure class="network">${drawing(t)}</figure>
 </section>
