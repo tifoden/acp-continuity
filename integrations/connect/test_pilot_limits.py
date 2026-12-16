@@ -4,6 +4,7 @@ import io
 import os
 import queue
 import signal
+import socket
 import subprocess
 import sys
 import tempfile
@@ -121,7 +122,16 @@ class PilotPolicyTests(unittest.TestCase):
 
 class TemporarySessionTests(unittest.TestCase):
     def setUp(self):
-        self.enterContext(redirect_stdout(io.StringIO()))
+        self.output = self.enterContext(redirect_stdout(io.StringIO()))
+        self.browser = self.enterContext(patch.object(connect.webbrowser, "open"))
+        self.https = self.enterContext(patch.object(tunnel, "HTTPSConnection"))
+        self.connection = self.https.return_value
+        self.challenge = self.connection.getresponse.return_value.__enter__.return_value
+        self.challenge.status = 401
+        self.challenge.getheader.return_value = "Bearer"
+        self.probe_clock = self.enterContext(patch.object(tunnel, "time"))
+        self.probe_clock.monotonic.return_value = 0
+        self.probe_clock.sleep.side_effect = self.advance
         self.enterContext(patch.object(backend, "Relay", autospec=True))
         self.start = self.enterContext(patch.object(tunnel.subprocess, "Popen"))
         self.binary = self.enterContext(
@@ -139,6 +149,10 @@ class TemporarySessionTests(unittest.TestCase):
         self.console = self.enterContext(patch.object(connect, "console"))
         self.enterContext(patch.object(connect, "serve", self.listener))
         self.ports = []
+        self.listening = []
+
+    def advance(self, seconds):
+        self.probe_clock.monotonic.return_value += seconds
 
     @contextmanager
     def listener(self, factory, port):
@@ -146,6 +160,7 @@ class TemporarySessionTests(unittest.TestCase):
         assigned = 50400 + len(self.ports)
         self.ports.append(assigned)
         factory(assigned)
+        self.listening.append(assigned)
         try:
             yield assigned, Mock(is_alive=lambda: True)
         finally:
@@ -219,12 +234,96 @@ class TemporarySessionTests(unittest.TestCase):
         self.mcp.assert_called_once_with(app, public_host=None)
         self.binary.assert_not_called()
         self.start.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_dedicated_proxy_is_not_probed(self):
+        self.clock.sleep.side_effect = KeyboardInterrupt
+        self.run_session(quick_tunnel=False, public_url="https://relay.example/mcp")
+        self.start.assert_not_called()
+        self.https.assert_not_called()
+
+    def test_listener_ready_before_anonymous_check_and_url_publication(self):
+        def probe(*args, **kwargs):
+            self.assertEqual(self.listening, [50400, 50401])
+            self.assertIsNone(self.console.call_args.args[0].public_url)
+            self.browser.assert_not_called()
+            self.assertNotIn("#key=", self.output.getvalue())
+
+        self.connection.request.side_effect = probe
+        self.run_session(open=True)
+        self.https.assert_called_once_with(PUBLIC_HOST, timeout=5)
+        self.connection.request.assert_called_once_with("GET", "/mcp")
+        self.challenge.getheader.assert_called_once_with("WWW-Authenticate", "")
+        self.connection.close.assert_called_once()
+        self.probe_clock.sleep.assert_not_called()
+        self.browser.assert_called_once()
+        self.assertEqual(
+            self.console.call_args.args[0].public_url, f"https://{PUBLIC_HOST}/mcp"
+        )
+
+    def test_retry_transient_dns_and_timeout(self):
+        self.connection.request.side_effect = [socket.gaierror(), TimeoutError(), None]
+        self.run_session()
+        self.assertEqual(self.https.call_args_list, [call(PUBLIC_HOST, timeout=5)] * 3)
+        self.assertEqual(
+            self.connection.request.call_args_list, [call("GET", "/mcp")] * 3
+        )
+        self.assertEqual(self.connection.close.call_count, 3)
+        self.assertEqual(self.probe_clock.sleep.call_count, 2)
+
+    def test_only_bearer_challenge_qualifies_and_never_follow_redirects(self):
+        for status, auth in (
+            (200, "Bearer"),
+            (307, "Bearer"),
+            (401, "Basic"),
+            (401, ""),
+            (401, "BearerXYZ"),
+        ):
+            with self.subTest(status=status, auth=auth):
+                self.https.reset_mock()
+                self.challenge.status = status
+                self.challenge.getheader.return_value = auth
+                self.assertFalse(tunnel._challenge(PUBLIC_HOST, 3))
+                self.https.assert_called_once_with(PUBLIC_HOST, timeout=3)
+                self.connection.request.assert_called_once_with("GET", "/mcp")
+                self.connection.close.assert_called_once()
+
+    def test_persistent_dns_failure_never_publishes_a_session(self):
+        self.connection.request.side_effect = socket.gaierror("unresolvable")
+        with self.assertRaisesRegex(SystemExit, "--public-url"):
+            self.run_session(open=True)
+        self.assertEqual(self.probe_clock.monotonic(), 35)
+        self.assertGreater(self.https.call_count, 1)
+        self.assertEqual(self.https.call_args.kwargs["timeout"], 1)
+        self.assertEqual(self.connection.close.call_count, self.https.call_count)
+        self.assertIsNone(self.console.call_args.args[0].public_url)
+        self.browser.assert_not_called()
+        self.assertNotIn("#key=", self.output.getvalue())
+        self.assertNotIn("MCP listener", self.output.getvalue())
+        self.assertEqual(self.closed, ["tunnel", 50401, 50400])
+        self.process.wait.assert_called_once()
+        self.console.call_args.args[0].relay.close.assert_called_once()
+        self.assertFalse(self.start.call_args.kwargs["cwd"].exists())
+
+    def test_child_exit_during_challenge_prevents_publication(self):
+        def disconnected(*args):
+            self.process.poll.return_value = 1
+
+        self.connection.request.side_effect = disconnected
+        with self.assertRaisesRegex(SystemExit, "--public-url"):
+            self.run_session(open=True)
+        self.browser.assert_not_called()
+        self.assertIsNone(self.console.call_args.args[0].public_url)
+        self.process.terminate.assert_not_called()
+        self.assertTrue(self.process.stdout.closed)
 
     def test_proxy_exit_closes_the_whole_session(self):
-        self.process.poll.side_effect = [None, 1, 1]
+        self.clock.sleep.side_effect = lambda _: setattr(
+            self.process.poll, "return_value", 1
+        )
         with self.assertRaisesRegex(SystemExit, "Session closed"):
             self.run_session()
-        self.clock.sleep.assert_not_called()
+        self.clock.sleep.assert_called_once()
         self.process.terminate.assert_not_called()
         self.assertTrue(self.process.stdout.closed)
         self.console.call_args.args[0].relay.close.assert_called_once()

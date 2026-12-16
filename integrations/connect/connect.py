@@ -28,7 +28,7 @@ from starlette.responses import JSONResponse, Response
 from backend import HERE, Backend, fields
 from bridge import make_app
 from relay import RelayError
-from tunnel import temporary_proxy
+from tunnel import require_ready, temporary_proxy
 
 SITE = HERE.parents[1] / "site"
 ASSETS = {
@@ -260,7 +260,6 @@ def run(options):
                     public_host, tunnel = proxies.enter_context(
                         temporary_proxy(mcp_port, data)
                     )
-                    backend.public_url = "https://" + public_host + "/mcp"
                 return make_app(backend, public_host=public_host)
 
             bound, tools = stack.enter_context(serve(endpoint, options.mcp_port))
@@ -268,6 +267,9 @@ def run(options):
             # The earlier ExitStack also covers a listener that failed to start.
             stack.callback(proxies.close)
             threads.append(tools)
+            if options.quick_tunnel:
+                require_ready(public_host, tunnel)
+                backend.public_url = "https://" + public_host + "/mcp"
             print(f"MCP listener: http://127.0.0.1:{bound}/mcp (bearer required)")
         link = base + "/#key=" + backend.owner
         print(f"ACP Connect · {'Local demo' if options.demo else 'Personal relay'}")
