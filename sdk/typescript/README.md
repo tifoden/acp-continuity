@@ -1,6 +1,10 @@
 # ACP Continuity for TypeScript
 
-This Node.js 22+ ESM package implements both a home router and a read-only provider for the ACP Continuity 0.1 wire draft. Both work without Python or runtime dependencies. The package name below refers to the local build.
+This Node.js 22+ ESM package implements both a home router and a read-only provider for the ACP Continuity 0.1 wire draft. Both work without Python or runtime dependencies.
+
+```sh
+npm install acp-continuity-client@0.2.0-draft.1
+```
 
 ## Try a real exchange
 
@@ -16,7 +20,7 @@ The last command starts a Python provider on a loopback port with a temporary to
 
 ## Use in an application
 
-Run `npm pack` after `npm ci` and install the resulting tarball in the consuming project. For example, from the consuming project run `npm install /path/to/acp-continuity-client-0.1.1-draft.1.tgz`. Configure a canonical HTTPS origin with no trailing slash or path and a distinct provider-issued bearer token for each peer. The example assumes that the provider implements the lookup skill used by the interoperability test.
+Run `npm pack` after `npm ci` and install the resulting tarball in the consuming project. For example, from the consuming project run `npm install /path/to/acp-continuity-client-0.2.0-draft.1.tgz`. Configure a canonical HTTPS origin with no trailing slash or path and a distinct provider-issued bearer token for each peer. The example assumes that the provider implements the lookup skill used by the interoperability test.
 
 ```ts
 import { Router } from "acp-continuity-client";

@@ -1,3 +1,4 @@
+import { assets, portal } from "./portal/pages.mjs";
 import { languages } from "./languages.mjs";
 import assert from "node:assert/strict";
 import {
@@ -125,6 +126,7 @@ const parse = (src) =>
   marked.parse(src.replace(/^# .+\n/, ""), { async: false });
 const headings = (html) => [...html.matchAll(/<h([23])>(.*?)<\/h\1>/g)];
 const english = JSON.parse(read("locales/en/ui.json"));
+assets(write);
 const pages = [];
 let indexSize = 0;
 for (const language of languages) {
@@ -333,6 +335,7 @@ for (const language of languages) {
       JSON.stringify(strings) +
       ";",
   );
+  pages.push(...portal(locale, write));
   write(prefix + "index.html", home(locale, steps));
   write(prefix + "playground/index.html", playground(locale));
   pages.push(

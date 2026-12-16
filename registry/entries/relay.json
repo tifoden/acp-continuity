@@ -1,0 +1,53 @@
+{
+  "id": "relay",
+  "kind": "sandbox",
+  "name": "Relay",
+  "origin": "https://relay.example",
+  "skills": [
+    {
+      "id": "org.example.places.search.v1",
+      "locales": [
+        "en",
+        "ko",
+        "ja",
+        "zh-CN"
+      ],
+      "effect": "read",
+      "context": [
+        "district"
+      ],
+      "priceMicros": 2000,
+      "etaMs": 80
+    },
+    {
+      "id": "org.example.code.review.v1",
+      "locales": [
+        "en",
+        "ko",
+        "ja",
+        "zh-CN"
+      ],
+      "effect": "read",
+      "context": [
+        "repository"
+      ],
+      "priceMicros": 2000,
+      "etaMs": 80
+    },
+    {
+      "id": "org.example.research.find.v1",
+      "locales": [
+        "en",
+        "ko",
+        "ja",
+        "zh-CN"
+      ],
+      "effect": "read",
+      "context": [
+        "subject"
+      ],
+      "priceMicros": 2000,
+      "etaMs": 80
+    }
+  ]
+}

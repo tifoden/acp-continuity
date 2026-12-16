@@ -1,6 +1,6 @@
 # ACP Continuity
 
-**Agent Continuity Protocol · 0.1 wire draft · 0.1.1 adoption kit**
+**Agent Continuity Protocol · 0.1 wire draft · 0.2.0 developer preview**
 [Website](https://tifoden.github.io/acp-continuity/) · [Documentation](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Protocol](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
 
 Read the developer guides in [English](https://tifoden.github.io/acp-continuity/docs/), [한국어](https://tifoden.github.io/acp-continuity/ko/docs/), [日本語](https://tifoden.github.io/acp-continuity/ja/docs/) or [简体中文](https://tifoden.github.io/acp-continuity/zh-hans/docs/). The [English specification](spec/PROTOCOL.md) is authoritative.
@@ -19,6 +19,13 @@ Home agent                Map service           Local guide
     ├── accept (task + district)►                     │
     │◄── result ────────────────┤                     │
 ```
+
+## Evaluate the developer preview
+
+1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install Node.js support with `npm install acp-continuity-client@0.2.0-draft.1`. Download the Python wheel, npm archive, Java JAR and checksums from the [tagged release](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1).
+2. Follow the [45-minute pilot](docs/PILOT.md) to test your own implementation. [Inspect JSON messages and reports locally](https://tifoden.github.io/acp-continuity/interop/). Compare results with the [12 project-maintained pairings](spec/evidence/six-clients.json). These are reference results with synthetic input. Independent deployments remain open.
+3. [Search the registry](https://tifoden.github.io/acp-continuity/registry/), [submit a provider with domain proof](registry/README.md) or [try account linking with OAuth](integrations/oauth/README.md). You control which origins and credentials your home agent can use.
+4. [Propose a change](https://tifoden.github.io/acp-continuity/process/) and [review the decision rules](proposals/README.md). The wire profile is an independent A2A extension draft.
 
 ## Run in one minute
 
@@ -43,7 +50,7 @@ The second example delegates a search and then asks permission to save the valid
 
 Run `make pilot` with uv and Python 3.11+. It starts an MCP host, invokes one specialist tool, compares ACP offers and calls a plain HTTP bot. All endpoints and credentials are temporary. Replace the trusted [HTTP mapping](integrations/http/README.md) and [peer directory](integrations/consult/README.md) to evaluate your own authorized services. No MCP host or native bot code changes are required for compatible endpoints.
 
-Building from scratch? Start with the [minimum implementation guide](spec/BASELINE.md). Read the [release notes](CHANGELOG.md), [governance proposal](GOVERNANCE.md) and [A2A discussion draft](docs/A2A-PROPOSAL.md). These proposals have not been submitted to a standards body.
+Building from scratch? Start with the [minimum implementation guide](spec/BASELINE.md). Read the [release notes](CHANGELOG.md), [governance rules](GOVERNANCE.md) and [A2A discussion draft](docs/A2A-PROPOSAL.md). These proposals have not been submitted to a standards body.
 
 ## Integrate
 

@@ -1,0 +1,8 @@
+{
+  "issuer": "https://accounts.example.org",
+  "provider": "https://library.example.org",
+  "client_id": "registered-native-client",
+  "authorize_path": "/oauth2/authorize",
+  "token_path": "/oauth2/token",
+  "revoke_path": "/oauth2/revoke"
+}

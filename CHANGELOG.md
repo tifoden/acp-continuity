@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.2.0 Developer preview · 2026-12-16
+
+Six home SDKs now run against two providers. Inspect local reports in the browser, filter the optional registry, try OAuth account linking and submit changes through the public register. The wire remains at 0.1. All twelve pairings come from this project.
+
 ## 0.1.1 adoption kit · 2026-12-16
 
 * Protocol version, extension URI, five payload shapes, price units and explicit disclosure rules remain at 0.1. No client migration is required for existing skills.

@@ -144,7 +144,7 @@ class Provider:
         """Build from trusted deployment configuration, never a request Host header."""
         return {
             "name": self.name,
-            "version": "0.1.1",
+            "version": "0.2.0-draft.1",
             "description": "Delegation through ACP Continuity",
             "supportedInterfaces": [
                 {

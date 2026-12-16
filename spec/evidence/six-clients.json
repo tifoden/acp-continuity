@@ -1,0 +1,84 @@
+{
+  "suite": "acp-continuity-matrix",
+  "wire": "0.1",
+  "skill": "org.example.lookup.v1",
+  "transport": "loopback HTTP",
+  "providerProbeWithTwoAccounts": [
+    "python",
+    "typescript"
+  ],
+  "cases": [
+    {
+      "home": "python",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "typescript",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "go",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "rust",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "java",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "swift",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "python",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "typescript",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "go",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "rust",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "java",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "swift",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    }
+  ]
+}

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "node check.mjs",
-    "test": "node tests/engine.mjs && node tests/interface.mjs",
+    "test": "node tests/engine.mjs && node tests/interface.mjs && node tests/portal.mjs",
     "dev": "npm run build && python3 -m http.server 4321 --bind 127.0.0.1 --directory dist"
   },
   "dependencies": {
@@ -16,6 +16,8 @@
     "marked": "18.4.2"
   },
   "devDependencies": {
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
     "playwright-core": "1.66.0"
   }
 }

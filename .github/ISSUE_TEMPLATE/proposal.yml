@@ -5,7 +5,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Start with a real workflow and synthetic examples. Keep security reports private.
+        Start with a real workflow and synthetic examples in [Discussions](https://github.com/tifoden/acp-continuity/discussions).
+        Follow the [review process](https://github.com/tifoden/acp-continuity/blob/main/proposals/README.md) and [proposal template](https://github.com/tifoden/acp-continuity/blob/main/proposals/TEMPLATE.md).
+        Use this issue to track implementation. Keep security reports private.
   - type: dropdown
     id: scope
     attributes:
@@ -36,3 +38,15 @@ body:
     attributes:
       label: Interoperability and trust
       description: Describe affected roles, disclosure, consent, cost, migration and how to test the change.
+    validations:
+      required: true
+  - type: input
+    id: discussion
+    attributes:
+      label: Public discussion or proposal ID
+      description: Link an existing discussion or open one for review.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence and affiliations
+      description: Include reproducible synthetic tests, reviewer roles, affiliations and relevant conflicts. Identify any missing evidence.

@@ -14,3 +14,8 @@ build/
 *.log
 *.tgz
 *.whl
+.build/
+.swiftpm/
+target/
+*.class
+*.jar

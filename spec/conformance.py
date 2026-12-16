@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["jsonschema==4.25.1"]
+# ///
 """ACP Continuity 0.1 interoperability checks. Use only an isolated test provider."""
 
 from __future__ import annotations
@@ -230,6 +234,7 @@ class Probe:
         self.validators, self.trace = validators, trace
         self.step = "setup"
         self.requests = 0
+        self.steps = []
 
     def exchange(
         self,
@@ -243,6 +248,7 @@ class Probe:
         reject=False,
     ):
         self.step = label
+        self.steps.append(label)
         card = body is None
         headers = {
             "Accept": "application/json" if card else MIME,
@@ -301,11 +307,12 @@ class Probe:
         payload(body).update(fields)
         return body
 
-    def quote(self, *, other=False):
+    def quote(self, *, other=False, context_test=False):
         proposal = self.fresh("propose")
-        label = "second principal proposal" if other else "proposal"
+        label = "context test proposal" if context_test else "proposal"
         offer = self.exchange(label, proposal, other=other)
         check_offer(proposal, offer, int(time.time()))
+        require(payload(offer)["etaMs"] == 100, "expected fixture estimate of 100 ms")
         acceptance = self.fresh("accept", offerId=payload(offer)["offerId"])
         check_accept(offer, acceptance)
         return offer, acceptance
@@ -339,7 +346,7 @@ class Probe:
             )
 
         # Also prove the second credential works before counting a denial as isolation.
-        _, invalid = self.quote(other=bool(self.other))
+        _, invalid = self.quote(other=bool(self.other), context_test=True)
         payload(invalid)["context"] = {"unexpected": "fixture"}
         self.exchange("excess context", invalid, other=bool(self.other), reject=True)
         offer, acceptance = self.quote()
@@ -373,6 +380,7 @@ def run_live(origin, allow_loopback, token, other, validators, trace):
 
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--json", action="store_true", help="emit a sanitized HTTP test report")
     group = cli.add_mutually_exclusive_group()
     group.add_argument(
         "--reference", action="store_true", help="start the local Python provider"
@@ -386,8 +394,39 @@ def main():
         help="permit HTTP on 127.0.0.1 or [::1]",
     )
     args = cli.parse_args()
+    if args.json and not (args.reference or args.origin):
+        cli.error("--json requires --reference or --origin")
     validators = load_schema()
-    trace = check_fixtures(validators)
+    if args.json:
+        import contextlib
+        import io
+        with contextlib.redirect_stdout(io.StringIO()):
+            trace = check_fixtures(validators)
+    else:
+        trace = check_fixtures(validators)
+
+    def inspect(origin, loopback, token, other, validators, trace):
+        if not args.json:
+            return run_live(origin, loopback, token, other, validators, trace)
+        probe = Probe(origin, loopback, token, other, validators, trace)
+        failed = False
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                probe.run()
+        except Exception:
+            failed = True  # Never include network data or exceptions in a report.
+        rows = [
+            {"case": label, "assertion": "exchange", "passed": not failed or n < len(probe.steps) - 1}
+            for n, label in enumerate(probe.steps)
+        ]
+        print(json.dumps({
+            "suite": "acp-continuity-provider", "version": "0.1",
+            "driver": "python" if args.reference else "custom",
+            "passed": sum(r["passed"] for r in rows), "failed": int(failed),
+            "assertions": rows,
+        }, indent=2))
+        if failed:
+            raise SystemExit(1)
     if args.reference:
         # Only the local launcher imports the provider under test.
         sys.path.insert(0, str(ROOT.parent / "src"))
@@ -403,9 +442,9 @@ def main():
             name="Fixture", skills=[skill], tokens={token: "alice", other: "bob"}
         )
         with serve(provider) as origin:
-            run_live(origin, True, token, other, validators, trace)
+            inspect(origin, True, token, other, validators, trace)
     elif args.origin:
-        run_live(
+        inspect(
             args.origin,
             args.allow_loopback,
             os.getenv("ACP_TEST_TOKEN"),

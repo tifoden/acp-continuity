@@ -1,0 +1,86 @@
+name: Publish reviewed packages
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        type: choice
+        required: true
+        description: Registry to publish the selected release tag to
+        options: [verify, pypi, npm-stage]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}-${{ inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Require an existing tag and verify release hashes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          set -euo pipefail
+          test "$REF_TYPE" = tag
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-draft\.[0-9]+)?$ ]]
+          gh release download "$TAG" --repo "$REPOSITORY" --pattern 'SHA256SUMS' --pattern '*.whl' --pattern '*.tgz'
+          grep -E '^[0-9a-f]{64}  (acp_continuity-[0-9a-z.]+-py3-none-any.whl|acp-continuity-client-[0-9a-z.-]+.tgz)$' SHA256SUMS > packages.sha256
+          test "$(wc -l < packages.sha256)" -eq 2
+          sha256sum -c packages.sha256
+          grep -Fq -- "  acp-continuity-client-${TAG#v}.tgz" packages.sha256
+          python - <<'PY'
+          import os, pathlib
+          assert list(pathlib.Path().glob("*.tgz")) == [pathlib.Path(f"acp-continuity-client-{os.environ['TAG'][1:]}.tgz")]
+          version = os.environ["TAG"][1:].replace("-draft.", "a")
+          assert list(pathlib.Path().glob("*.whl")) == [pathlib.Path(f"acp_continuity-{version}-py3-none-any.whl")]
+          PY
+      - name: Upload checked artifacts
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: checked-packages
+          path: |
+            *.whl
+            *.tgz
+          if-no-files-found: error
+  pypi:
+    needs: verify
+    if: inputs.target == 'pypi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: checked-packages
+          path: packages
+      - run: mkdir dist && mv packages/*.whl dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086
+  npm:
+    needs: verify
+    if: inputs.target == 'npm-stage'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131
+        with:
+          name: checked-packages
+          path: packages
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - run: npm install --global --ignore-scripts npm@11.21.3
+      - run: npm stage publish packages/*.tgz --access public --tag next --ignore-scripts

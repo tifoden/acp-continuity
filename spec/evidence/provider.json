@@ -1,0 +1,84 @@
+{
+  "suite": "acp-continuity-provider",
+  "version": "0.1",
+  "driver": "python",
+  "passed": 15,
+  "failed": 0,
+  "assertions": [
+    {
+      "case": "discovery",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "unauthenticated",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "unsupported version",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "missing extension",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "premature input",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "mixed part",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "invalid amount",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "decline skill",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "decline latency",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "context test proposal",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "excess context",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "proposal",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "wrong principal",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "accept",
+      "assertion": "exchange",
+      "passed": true
+    },
+    {
+      "case": "spent offer with fresh message ID",
+      "assertion": "exchange",
+      "passed": true
+    }
+  ]
+}

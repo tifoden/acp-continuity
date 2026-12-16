@@ -59,11 +59,12 @@ export function layout({
     ["docs/", t.documentation],
     ["specification/", t.spec],
     ["playground/", t.play],
+    ["interop/", t.tools],
   ];
   const links = nav
     .map(
       ([s, label]) =>
-        `<a ${slug.startsWith(s) ? 'aria-current="page"' : ""} href="${p}${s}">${label}</a>`,
+        `<a ${slug.startsWith(s) || (s === "interop/" && ["registry/", "process/", "sdks/"].includes(slug)) ? 'aria-current="page"' : ""} href="${p}${s}">${label}</a>`,
     )
     .join("");
   return `<!doctype html>

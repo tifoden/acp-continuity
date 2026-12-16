@@ -1,4 +1,4 @@
-.PHONY: test interop typescript check lab matrix pilot
+.PHONY: test interop typescript check lab matrix pilot adoption
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=src
 PYTHON ?= python3
@@ -28,7 +28,14 @@ pilot:
 	$(UV) --with mcp==2.3.0 python -B integrations/consult/test_consult.py
 	$(UV) --with mcp==2.3.0 python -B integrations/http/pilot.py
 
-check: test interop matrix pilot
+adoption:
+	$(PYTHON) -B registry/manage.py --check
+	$(PYTHON) -B registry/test_registry.py
+	$(PYTHON) -B proposals/check.py
+	$(PYTHON) -B proposals/test_check.py
+	$(UV) --with-requirements integrations/oauth/requirements.txt python -B integrations/oauth/test_oauth.py
+
+check: test interop matrix pilot adoption
 
 lab:
 	$(PYTHON) -B examples/lab/server.py --open

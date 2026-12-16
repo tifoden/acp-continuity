@@ -1,0 +1,110 @@
+name: Home SDKs against both providers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: clients-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Go, Rust and Java
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version: stable
+          cache: false
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Prepare schema checks and TypeScript provider
+        run: |
+          python -m pip install --only-binary=:all: jsonschema==4.25.1
+          npm --prefix sdk/typescript ci --ignore-scripts
+          npm --prefix sdk/typescript run build
+      - name: Test and build Go client
+        working-directory: sdk/go
+        run: |
+          go test -race ./...
+          go vet ./...
+          mkdir -p ../../build
+          go build -o ../../build/go-driver ./cmd/home-driver
+      - name: Test and build Rust client with the runner's stable toolchain
+        working-directory: sdk/rust
+        run: |
+          rustc --version
+          cargo test --locked
+          cargo build --locked --bin home-driver
+      - name: Build and test Java client
+        run: sh sdk/java/test.sh
+      - name: Verify Go home behavior
+        run: python -B spec/home/check.py --json -- ./build/go-driver
+      - name: Verify Rust home behavior
+        run: python -B spec/home/check.py --json -- "${CARGO_TARGET_DIR:-sdk/rust/target}/debug/home-driver"
+      - name: Verify Java home behavior
+        run: python -B spec/home/check.py --json -- java -cp sdk/java/build/classes:sdk/java/build/tests dev.acpcontinuity.HomeDriver
+      - name: Run all three homes against Python and TypeScript providers
+        run: python -B spec/matrix.py --homes go rust java
+
+  swift:
+    name: Swift
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.13"
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Prepare schema checks and TypeScript provider
+        run: |
+          python -m pip install --only-binary=:all: jsonschema==4.25.1
+          npm --prefix sdk/typescript ci --ignore-scripts
+          npm --prefix sdk/typescript run build
+      - name: Build the root SwiftPM library with the runner's Xcode
+        run: |
+          swift --version
+          swift build --package-path .
+      - name: Build Swift client and driver and run unit tests
+        run: |
+          swift build --package-path sdk/swift
+          swift test --package-path sdk/swift
+      - name: Verify Swift home behavior
+        run: python -B spec/home/check.py --json -- ./sdk/swift/.build/debug/acp-home-driver
+      - name: Run Swift against Python and TypeScript providers
+        run: python -B spec/matrix.py --homes swift

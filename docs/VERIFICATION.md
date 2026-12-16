@@ -1,5 +1,7 @@
 # Verification record · kit 0.1.1 · wire 0.1
 
+For the 0.2.0 preview, see the [six-client matrix](../spec/evidence/six-clients.json) and [independent pilot guide](../docs/PILOT.md). The following record covers the previous kit.
+
 Local run on macOS arm64, 2026-12-16. The tests used ephemeral HTTP origins, local subprocesses, synthetic data and disposable credentials. All examples use deterministic handlers. No external agent service, real payment, model account or personal history was accessed.
 
 | Check | Result | Reproduce |

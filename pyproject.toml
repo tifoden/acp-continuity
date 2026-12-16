@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "acp-continuity"
-version = "0.1.1a1"
+version = "0.2.0a1"
 description = "Home-agent delegation and negotiation over A2A 1.0 HTTP+JSON"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -19,3 +19,10 @@ acp_continuity = ["py.typed"]
 
 [project.scripts]
 acp-adapt = "acp_continuity.adapt:main"
+acp-registry = "acp_continuity.registry:main"
+
+[project.urls]
+Homepage = "https://tifoden.github.io/acp-continuity/"
+Documentation = "https://tifoden.github.io/acp-continuity/docs/"
+Source = "https://github.com/tifoden/acp-continuity"
+Issues = "https://github.com/tifoden/acp-continuity/issues"

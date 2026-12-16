@@ -1,4 +1,4 @@
-"""Prove interoperability in all four directions using disposable processes on loopback."""
+"""Prove interoperability between independently built clients and two providers using disposable processes on loopback."""
 
 from __future__ import annotations
 
@@ -60,14 +60,21 @@ def launch(language, env):
                 proc.wait()
 
 
+DRIVERS = {
+    "python": PYTHON + [str(HERE / "home/python_driver.py")],
+    "typescript": ["node", str(HERE / "home/typescript_driver.mjs")],
+    "go": [str(ROOT / "build/go-driver")],
+    "rust": [str(Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "sdk/rust/target")) / "debug/home-driver")],
+    "java": ["java", "-cp", os.pathsep.join(str(ROOT / "sdk/java/build" / d) for d in ("classes", "tests")), "dev.acpcontinuity.HomeDriver"],
+    "swift": [str(ROOT / "sdk/swift/.build/debug/acp-home-driver")],
+}
+
+
 def client(language, origin, token, locale):
-    cmd = (
-        PYTHON + [str(HERE / "home/python_driver.py")]
-        if language == "python"
-        else ["node", str(HERE / "home/typescript_driver.mjs")]
-    )
+    cmd = DRIVERS[language]
     question = "Cedar Park · 🌳"
     task = {
+        "version": "0.1",
         "peers": [
             {"origin": origin, "token": token, "skills": [SKILL], "contextKeys": []}
         ],
@@ -105,7 +112,7 @@ def client(language, origin, token, locale):
         raise RuntimeError("Unexpected locale acceptance")
 
 
-def matrix():
+def matrix(homes=LANGUAGES):
     rows = []
     for provider in LANGUAGES:
         env = dict(
@@ -127,7 +134,7 @@ def matrix():
                 timeout=30,
                 stdout=subprocess.DEVNULL,
             )
-            for home in LANGUAGES:
+            for home in homes:
                 for locale in ("en-US", "en"):
                     client(home, origin, env["ACP_TEST_TOKEN"], locale)
                 rows.append(
@@ -151,8 +158,9 @@ def matrix():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--json", action="store_true")
+    cli.add_argument("--homes", nargs="+", choices=list(DRIVERS), default=LANGUAGES)
     args = cli.parse_args()
-    report = matrix()
+    report = matrix(args.homes)
     if args.json:
         print(json.dumps(report, indent=2))
     else:

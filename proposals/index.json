@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "reviewDays": 14,
+  "proposals": [
+    {
+      "id": "0001",
+      "title": "Negotiate disclosure before direct-message delegation",
+      "kind": "wire",
+      "status": "Draft",
+      "authors": ["ACP Continuity contributors"],
+      "discussion": null,
+      "history": [
+        {
+          "date": "2026-12-16",
+          "status": "Draft",
+          "reason": "Record the implemented wire 0.1 profile for independent review. No review window or external approval has been recorded.",
+          "record": null
+        }
+      ],
+      "reviews": [],
+      "objections": [],
+      "appeals": []
+    }
+  ]
+}

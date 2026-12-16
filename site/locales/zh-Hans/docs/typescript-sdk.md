@@ -1,6 +1,10 @@
 # TypeScript 版 ACP Continuity
 
-这个适用于 Node.js 22 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。两者均无需 Python 或其他运行时依赖。下文中的软件包名称指本地构建产物。
+这个适用于 Node.js 22 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。两者均无需 Python 或其他运行时依赖。
+
+```sh
+npm install acp-continuity-client@0.2.0-draft.1
+```
 
 ## 尝试一次真实交互
 
@@ -16,7 +20,7 @@ npm run test:interop
 
 ## 在应用中使用
 
-用 `npm pack` 打包前，请先执行 `npm ci`。在需要此软件包的项目中安装生成的 tar 归档。例如，在该项目中运行 `npm install /path/to/acp-continuity-client-0.1.1-draft.1.tgz`。为每个对端配置一个不带末尾斜杠或路径的规范化 HTTPS 源，以及由相应提供方签发的独立 Bearer 令牌。本示例假定提供方已实现互操作性测试所用的查询技能。
+用 `npm pack` 打包前，请先执行 `npm ci`。在需要此软件包的项目中安装生成的 tar 归档。例如，在该项目中运行 `npm install /path/to/acp-continuity-client-0.2.0-draft.1.tgz`。为每个对端配置一个不带末尾斜杠或路径的规范化 HTTPS 源，以及由相应提供方签发的独立 Bearer 令牌。本示例假定提供方已实现互操作性测试所用的查询技能。
 
 ```ts
 import { Router } from "acp-continuity-client";

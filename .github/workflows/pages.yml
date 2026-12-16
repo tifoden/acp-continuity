@@ -30,6 +30,10 @@ jobs:
           npm ci --prefix sdk/typescript
           node site/engine/build.mjs
           git diff --exit-code -- site/engine/router.js site/engine/wire.js
+      - name: Check directory and change register before publishing
+        run: |
+          python3 -B registry/manage.py --check
+          python3 -B proposals/check.py
       - name: Build and check the site
         working-directory: site
         run: |

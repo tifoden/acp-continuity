@@ -1,0 +1,16 @@
+{
+  "id": "library-guide",
+  "kind": "provider",
+  "name": "Example Library Guide",
+  "origin": "https://library.example.org",
+  "skills": [
+    {
+      "id": "acp.continuity.answer.v1",
+      "locales": ["en", "ja", "ko"],
+      "effect": "read",
+      "context": ["regionHint"],
+      "priceMicros": 0,
+      "etaMs": 1000
+    }
+  ]
+}

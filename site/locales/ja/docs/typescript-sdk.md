@@ -1,6 +1,10 @@
 # TypeScript 向け ACP Continuity
 
-この Node.js 22 以降向け ESM パッケージは、ACP Continuity 通信仕様 0.1 ドラフトに対応したホームエージェントのルーターと読み取り専用プロバイダーを実装しています。どちらも Python や追加の実行時依存関係なしで動作します。以下のパッケージ名はローカルのビルドを指します。
+この Node.js 22 以降向け ESM パッケージは、ACP Continuity 通信仕様 0.1 ドラフトに対応したホームエージェントのルーターと読み取り専用プロバイダーを実装しています。どちらも Python や追加の実行時依存関係なしで動作します。
+
+```sh
+npm install acp-continuity-client@0.2.0-draft.1
+```
 
 ## 実際の通信を試す
 
@@ -16,7 +20,7 @@ npm run test:interop
 
 ## アプリケーションで使用する
 
-`npm ci` の後に `npm pack` を実行し、生成された tarball を利用側のプロジェクトにインストールします。たとえば利用側のプロジェクトから `npm install /path/to/acp-continuity-client-0.1.1-draft.1.tgz` を実行します。各接続先に対して、末尾のスラッシュやパスを含まない正規化済みの HTTPS オリジンと、プロバイダーが発行した固有の Bearer トークンを設定します。以下では、相互運用性テストで使う検索スキルをプロバイダーが実装していると仮定します。
+`npm ci` の後に `npm pack` を実行し、生成された tarball を利用側のプロジェクトにインストールします。たとえば利用側のプロジェクトから `npm install /path/to/acp-continuity-client-0.2.0-draft.1.tgz` を実行します。各接続先に対して、末尾のスラッシュやパスを含まない正規化済みの HTTPS オリジンと、プロバイダーが発行した固有の Bearer トークンを設定します。以下では、相互運用性テストで使う検索スキルをプロバイダーが実装していると仮定します。
 
 ```ts
 import { Router } from "acp-continuity-client";
