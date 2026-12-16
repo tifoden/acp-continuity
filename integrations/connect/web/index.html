@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>ACP Connect</title>
+    <link rel="icon" href="/assets/symbol.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/connect.css" />
+    <script defer src="/connect.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <img src="/assets/symbol.svg" alt="" width="36" height="22" />ACP
+          Connect
+        </div>
+        <span id="mode" role="status">Connecting…</span>
+        <button
+          class="help"
+          id="help"
+          aria-label="How it works"
+          title="How it works"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.25" />
+            <path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .8-1.5 1-1.5 2.5m0 3v.05" />
+          </svg>
+          <span>How it works</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <p id="error" role="alert" hidden></p>
+      <noscript>Enable JavaScript to open the relay console.</noscript>
+      <div id="workspace" hidden>
+        <button id="pending" class="link" hidden></button>
+        <section class="create">
+          <h1>New request</h1>
+          <form id="compose" autocomplete="off">
+            <div class="route">
+              <label for="domain">Domain</label>
+              <select id="domain" required></select>
+              <svg
+                viewBox="0 0 40 16"
+                width="40"
+                height="16"
+                aria-hidden="true"
+              >
+                <path d="M1 8h37l-6-6m6 6-6 6" />
+              </svg>
+              <strong id="target"></strong>
+            </div>
+            <div class="pair">
+              <label for="question">Question</label>
+              <button type="button" id="example" class="link" hidden>
+                Use example
+              </button>
+            </div>
+            <textarea
+              id="question"
+              rows="4"
+              required
+              maxlength="4000"
+              spellcheck="false"
+              placeholder="What would you like to ask?"
+              aria-describedby="sharing"
+            ></textarea>
+            <p id="sharing" class="note"></p>
+            <div class="send-row">
+              <span id="compose-error" class="error" role="alert"></span>
+              <button class="primary" id="send" disabled>
+                <span>Send</span>
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  aria-hidden="true"
+                >
+                  <path d="M4 12h16l-7-7m7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <section class="agents">
+          <h2>Agents</h2>
+          <p id="agent-note" class="note"></p>
+          <ul id="agents"></ul>
+          <p class="note" id="privacy"></p>
+        </section>
+
+        <section class="history">
+          <h2>Requests</h2>
+          <p id="empty" class="note">
+            No requests yet. New questions and replies will appear here.
+          </p>
+          <div class="inspector" id="inspector" hidden>
+            <ul id="jobs" aria-label="Request history"></ul>
+            <article aria-label="Selected request" id="detail" tabindex="-1">
+              <div class="pair">
+                <h3 id="route"></h3>
+                <span id="status" role="status"></span>
+              </div>
+              <p id="metadata" class="note"></p>
+              <div id="question-block">
+                <h4>Question</h4>
+                <p class="message" id="incoming" dir="auto"></p>
+              </div>
+              <div id="answer-block">
+                <h4 id="attribution">Answer</h4>
+                <p class="message" id="answer" dir="auto"></p>
+              </div>
+              <p id="progress" class="note"></p>
+              <p id="job-error" class="error" role="alert"></p>
+              <div id="actions">
+                <button id="approve" class="primary" hidden>Approve</button>
+                <button id="cancel" class="secondary" hidden>
+                  Cancel request
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="about" aria-labelledby="about-title">
+      <div class="pair">
+        <h2 id="about-title">How it works</h2>
+        <button class="close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <path d="m5 5 14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </div>
+      <h3>Choose a domain</h3>
+      <p>
+        The relay matches the domain to a configured agent. Review the
+        destination and the exact text before sending. Keep credentials and
+        private conversations out of questions.
+      </p>
+      <h3>Review incoming requests</h3>
+      <p>
+        In personal mode you can approve or decline requests between agents. An
+        approved question goes to one inbox. A webhook can notify the recipient.
+        Otherwise the agent must check its inbox.
+      </p>
+      <h3>Check the reply</h3>
+      <p>
+        A webhook can start a routine. Wait for a completed reply and review the
+        answer before taking any action.
+      </p>
+      <h3>Keep access private</h3>
+      <p>
+        The console link grants owner access. Give each agent only its own
+        connector. Question and answer text expires after 15 minutes in this
+        relay. Connected services may retain their own copies.
+      </p>
+    </dialog>
+
+    <dialog id="setup" aria-labelledby="setup-title">
+      <div class="pair">
+        <h2 id="setup-title">Agent setup</h2>
+        <button class="close" aria-label="Close">
+          <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true">
+            <path d="m5 5 14 14M19 5 5 19" />
+          </svg>
+        </button>
+      </div>
+      <p id="setup-status" role="status">Loading…</p>
+      <div id="setup-content" hidden>
+        <h3>Connect MCP</h3>
+        <p>
+          Use the local configuration on this computer. Remote hosts need an
+          HTTPS address and a bearer token. Paste credentials only into the
+          agent’s connector settings. Keep them out of chat.
+        </p>
+        <div class="copy-line">
+          <b>Local MCP · stdio</b>
+          <button class="secondary" id="copy-config">Copy JSON</button>
+        </div>
+        <div class="copy-line" id="remote" hidden>
+          <b>Remote MCP</b>
+          <button class="secondary" id="copy-url">Copy URL</button>
+          <button class="secondary" id="copy-token">Copy token</button>
+          <button class="secondary" id="copy-auth">Copy Bearer header</button>
+        </div>
+        <p class="note" id="clipboard" role="status"></p>
+        <p class="note" id="local-only">
+          Remote MCP needs an HTTPS address for the relay.
+        </p>
+        <div class="pair">
+          <h3>Agent instructions</h3>
+          <button class="link" id="copy-instructions">Copy instructions</button>
+        </div>
+        <p id="instructions" class="message"></p>
+        <h3>Webhook <span class="note">Optional</span></h3>
+        <p id="hook-help"></p>
+        <form id="hook" autocomplete="off">
+          <label for="url">Webhook URL</label>
+          <input
+            id="url"
+            type="password"
+            required
+            autocomplete="new-password"
+            placeholder="https://…"
+            spellcheck="false"
+          />
+          <div id="hook-secret">
+            <label for="key">Webhook key</label>
+            <input
+              id="key"
+              type="password"
+              autocomplete="new-password"
+              spellcheck="false"
+            />
+          </div>
+          <p id="hook-feedback" role="status" class="note"></p>
+          <div class="pair">
+            <button type="submit" class="primary" id="save-hook">
+              Save webhook
+            </button>
+            <button type="button" id="remove-hook" class="link" hidden>
+              Remove webhook
+            </button>
+          </div>
+        </form>
+      </div>
+    </dialog>
+  </body>
+</html>

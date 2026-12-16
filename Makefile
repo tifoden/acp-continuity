@@ -1,4 +1,4 @@
-.PHONY: test interop typescript check lab matrix pilot adoption spec-only
+.PHONY: test interop typescript check lab matrix pilot adoption spec-only connect-check
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=src
 PYTHON ?= python3
@@ -25,7 +25,11 @@ matrix: typescript
 	$(PYTHON) -B spec/home/check.py --driver typescript
 	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
 
-pilot:
+connect-check:
+	$(UV) --with mcp==2.3.0 python -B -m unittest discover -s integrations/connect -p 'test_*.py'
+	$(UV) --with mcp==2.3.0 python -B integrations/connect/pilot.py
+
+pilot: connect-check
 	$(UV) --with mcp==2.3.0 python -B integrations/consult/test_consult.py
 	$(UV) --with mcp==2.3.0 python -B integrations/http/pilot.py
 

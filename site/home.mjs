@@ -17,6 +17,7 @@ export function overview({ t, wire, path }, icon, copy) {
     .join("");
   const entries = [
     ["sdks/", t.sdks, "Python, TypeScript, Go, Java, Rust, Swift"],
+    ["docs/connect/", t.connect, t.connectDesc],
     ["docs/consult/", t.hosts, t.hostsDesc],
     ["docs/http/", t.services, t.servicesDesc],
     ["docs/a2a/", "A2A", t.implDesc],

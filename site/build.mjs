@@ -92,6 +92,7 @@ const sections = {
     ["typescript-sdk", "sdk/typescript/README.md"],
   ],
   groupIntegrations: [
+    ["connect", "site/guides/connect.md"],
     ["consult", "integrations/consult/README.md"],
     ["http", "integrations/http/README.md"],
     ["mcp", "docs/MCP.md"],
