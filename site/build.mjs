@@ -1,3 +1,5 @@
+import { languages } from "./languages.mjs";
+import assert from "node:assert/strict";
 import {
   mkdirSync,
   readFileSync,
@@ -55,45 +57,45 @@ for (const dir of ["fixtures", "contracts", "evidence"])
 for (const f of ["openapi.json", "profile.schema.json"])
   copyFileSync("../spec/" + f, dist + "wire/" + f);
 const sections = {
-  "Start here": [
-    ["", "Quickstart", "site/guides/quickstart.md"],
-    ["concepts", "Core concepts", "site/guides/concepts.md"],
-    ["python", "Python tutorial", "site/guides/python.md"],
-    ["javascript", "Node.js tutorial", "site/guides/javascript.md"],
+  groupStart: [
+    ["", "site/guides/quickstart.md"],
+    ["concepts", "site/guides/concepts.md"],
+    ["python", "site/guides/python.md"],
+    ["javascript", "site/guides/javascript.md"],
   ],
-  Protocol: [
-    ["specification", "Wire specification", "spec/PROTOCOL.md"],
-    ["baseline", "Minimum implementation", "spec/BASELINE.md"],
-    ["contracts", "Skill contracts", "docs/CONTRACTS.md"],
+  groupProtocol: [
+    ["specification", "spec/PROTOCOL.md"],
+    ["baseline", "spec/BASELINE.md"],
+    ["contracts", "docs/CONTRACTS.md"],
   ],
-  SDKs: [
-    ["python-sdk", "Python", "docs/PYTHON.md"],
-    ["typescript-sdk", "TypeScript", "sdk/typescript/README.md"],
+  groupSDKs: [
+    ["python-sdk", "docs/PYTHON.md"],
+    ["typescript-sdk", "sdk/typescript/README.md"],
   ],
-  Integrations: [
-    ["consult", "MCP host", "integrations/consult/README.md"],
-    ["http", "HTTP adapter", "integrations/http/README.md"],
-    ["mcp", "MCP tools", "docs/MCP.md"],
-    ["a2a", "A2A client", "integrations/a2a/README.md"],
+  groupIntegrations: [
+    ["consult", "integrations/consult/README.md"],
+    ["http", "integrations/http/README.md"],
+    ["mcp", "docs/MCP.md"],
+    ["a2a", "integrations/a2a/README.md"],
   ],
-  "Testing & operations": [
-    ["provider-tests", "Provider tests", "spec/README.md"],
-    ["home-tests", "Home tests", "spec/home/README.md"],
-    ["deployment", "Deployment", "docs/DEPLOYMENT.md"],
-    ["verification", "Test results", "docs/VERIFICATION.md"],
+  groupTesting: [
+    ["provider-tests", "spec/README.md"],
+    ["home-tests", "spec/home/README.md"],
+    ["deployment", "docs/DEPLOYMENT.md"],
+    ["verification", "docs/VERIFICATION.md"],
   ],
-  Project: [
-    ["governance", "Governance", "GOVERNANCE.md"],
-    ["contributing", "Contributing", "CONTRIBUTING.md"],
-    ["releases", "Release notes", "CHANGELOG.md"],
-    ["security", "Security", "SECURITY.md"],
+  groupProject: [
+    ["governance", "GOVERNANCE.md"],
+    ["contributing", "CONTRIBUTING.md"],
+    ["releases", "CHANGELOG.md"],
+    ["security", "SECURITY.md"],
   ],
 };
 const entries = Object.entries(sections).flatMap(([section, rows]) =>
-  rows.map(([id, label, file]) => ({
+  rows.map(([id, file]) => ({
     section,
     id,
-    label,
+    label: id || "quickstart",
     file,
     slug:
       id === "specification"
@@ -118,142 +120,228 @@ const clean = (t) =>
     .replace(/&[a-z0-9#]+;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-const search = [];
-for (const [i, page] of entries.entries()) {
-  const { section, slug, label, file } = page;
-  const root = "../".repeat(slug.split("/").length - 1);
-  const source = read("../" + file).trim();
-  const h1 = source.split("\n")[0].replace(/^# /, "");
-  const toc = [];
-  const html = marked.parse(source.replace(/^# .+\n/, ""), {
-    renderer: undefined,
-    async: false,
-  });
-  const renderer = new marked.Renderer();
-  renderer.code = ({ text, lang }) => {
-    const language = lang || "text";
-    return `<div class="codeblock"><div class="code-label"><span>${esc(language)}</span>${copy}</div><pre tabindex="0"><code>${colors(text, language)}</code></pre></div>`;
-  };
-  let article = marked
-    .parse(source.replace(/^# .+\n/, ""), { renderer, async: false })
-    .replace(/<h([23])>(.*?)<\/h\1>/g, (_, n, t) => {
-      let id = slugify(t);
-      if (toc.some((s) => s.id === id)) id += "-" + toc.length;
-      toc.push({ n, t: clean(t), id });
-      return `<h${n} id="${id}">${t}<a class="anchor" aria-label="Link to section" href="#${id}">#</a></h${n}>`;
-    })
-    .replace(/<table>/g, '<div class="scroll"><table>')
-    .replace(/<\/table>/g, "</table></div>")
-    .replace(/href="([^"]+)"/g, (_, href) => {
-      if (href.startsWith(repo + "/blob/main/")) {
-        let match = entries.find(
-          (e) => e.file === href.slice((repo + "/blob/main/").length),
-        );
-        if (match) return 'href="' + root + match.slug + '"';
-      }
-      if (/^(?:https?:|#|mailto:)/.test(href)) return _;
+// All translations share English section IDs. Deep links survive a language change.
+const parse = (src) =>
+  marked.parse(src.replace(/^# .+\n/, ""), { async: false });
+const headings = (html) => [...html.matchAll(/<h([23])>(.*?)<\/h\1>/g)];
+const english = JSON.parse(read("locales/en/ui.json"));
+const pages = [];
+let indexSize = 0;
+for (const language of languages) {
+  const { lang, path: prefix } = language;
+  const strings = JSON.parse(read(`locales/${lang}/ui.json`));
+  assert.deepEqual(
+    Object.keys(strings).sort(),
+    Object.keys(english).sort(),
+    lang + " UI keys",
+  );
+  const placeholders = (str) => (str.match(/\{\w+\}/g) || []).sort();
+  for (const [k, v] of Object.entries(strings)) {
+    assert(typeof v === "string" && v.trim(), lang + " " + k);
+    assert.deepEqual(placeholders(v), placeholders(english[k]), lang + " " + k);
+  }
+  const t = Object.fromEntries(
+    Object.entries(strings).map(([k, v]) => [k, esc(v)]),
+  );
+  const locale = { ...language, t };
+  const search = [];
+  for (const [i, page] of entries.entries()) {
+    const { slug, file } = page;
+    const section = strings[page.section],
+      label = strings[page.label];
+    const root = "../".repeat(slug.split("/").length - 1);
+    const site = root + (prefix ? "../" : "");
+    const original = read("../" + file).trim();
+    const translated = `site/locales/${lang}/docs/${page.label}.md`;
+    const source = prefix ? read("../" + translated).trim() : original;
+    // Resolve relative Markdown links where the file actually lives on GitHub.
+    // Treat links to sibling translations as the corresponding reference document.
+    const targetOf = (href, from) => {
+      if (/^(?:https?:|#|mailto:)/.test(href)) return href;
       const [name, hash] = href.split("#");
-      const target = path.posix.normalize(
-        path.posix.join(path.dirname(file), decodeURIComponent(name)),
+      let target = path.posix.normalize(
+        path.posix.join(path.posix.dirname(from), decodeURIComponent(name)),
       );
-      const mapped = entries.find((e) => e.file === target);
-      if (mapped)
-        return 'href="' + root + mapped.slug + (hash ? "#" + hash : "") + '"';
-      if (target.startsWith("spec/") && target.endsWith(".json"))
+      const sibling = entries.find(
+        (e) => target === `site/locales/${lang}/docs/${e.label}.md`,
+      );
+      return (sibling?.file || target) + (hash ? "#" + hash : "");
+    };
+    const sourcePath = prefix ? translated : file;
+    assert(/^# .+\n/.test(source), translated + " title");
+    const originalHtml = parse(original);
+    const anchors = headings(originalHtml);
+    const html = parse(source);
+    if (prefix) {
+      const blocks = (s) => s.match(/<pre>[\s\S]*?<\/pre>/g) || [];
+      const targets = (s, from) =>
+        [...s.matchAll(/href="([^"]+)"/g)]
+          .map((m) => targetOf(m[1], from))
+          .sort();
+      assert.deepEqual(
+        blocks(html),
+        blocks(originalHtml),
+        translated + " code differs from source",
+      );
+      // A dropped NOT or a changed field name can invert a protocol requirement.
+      for (const pattern of [
+        /<code>[^<]+<\/code>/g,
+        /\b(?:MUST NOT|MUST|SHOULD|MAY)\b/g,
+      ]) {
+        const tokens = (fragment) => (fragment.match(pattern) || []).sort();
+        assert.deepEqual(
+          tokens(html),
+          tokens(originalHtml),
+          translated + " changed a technical term",
+        );
+      }
+      assert.deepEqual(
+        targets(html, sourcePath),
+        targets(originalHtml, file),
+        translated + " links differ from source",
+      );
+      assert.deepEqual(
+        headings(html).map((h) => h[1]),
+        anchors.map((h) => h[1]),
+        translated + " heading structure",
+      );
+    }
+    const h1 = source.split("\n")[0].replace(/^# /, "");
+    const toc = [];
+    const renderer = new marked.Renderer();
+    renderer.code = ({ text, lang }) => {
+      const language = lang || "text";
+      return `<div class="codeblock"><div class="code-label"><span>${esc(language)}</span>${copy(t)}</div><pre tabindex="0"><code>${colors(text, language)}</code></pre></div>`;
+    };
+    let article = marked
+      .parse(source.replace(/^# .+\n/, ""), { renderer, async: false })
+      .replace(/<h([23])>(.*?)<\/h\1>/g, (_, n, heading) => {
+        let id = slugify(anchors[toc.length][2]);
+        if (toc.some((s) => s.id === id)) id += "-" + toc.length;
+        toc.push({ n, t: clean(heading), id });
+        return `<h${n} id="${id}">${heading}<a class="anchor" aria-label="${t.link}" href="#${id}">#</a></h${n}>`;
+      })
+      .replace(/<table>/g, '<div class="scroll"><table>')
+      .replace(/<\/table>/g, "</table></div>")
+      .replace(/href="([^"]+)"/g, (_, href) => {
+        if (href.startsWith(repo + "/blob/main/")) {
+          let match = entries.find(
+            (e) => e.file === href.slice((repo + "/blob/main/").length),
+          );
+          if (match) return 'href="' + root + match.slug + '"';
+        }
+        if (/^(?:https?:|#|mailto:)/.test(href)) return _;
+        const [target, hash] = targetOf(href, sourcePath).split("#");
+        const mapped = entries.find((e) => e.file === target);
+        if (mapped)
+          return 'href="' + root + mapped.slug + (hash ? "#" + hash : "") + '"';
+        if (target.startsWith("spec/") && target.endsWith(".json"))
+          return (
+            'href="' +
+            site +
+            "wire/" +
+            target.slice(5) +
+            (hash ? "#" + hash : "") +
+            '"'
+          );
+        if (target === "README.md") return 'href="' + root + '"';
+        if (!existsSync("../" + target))
+          throw new Error(
+            "Broken documentation link: " + file + " -> " + target,
+          );
         return (
           'href="' +
-          root +
-          "wire/" +
-          target.slice(5) +
+          repo +
+          (target.endsWith("/") ? "/tree/main/" : "/blob/main/") +
+          target +
           (hash ? "#" + hash : "") +
           '"'
         );
-      if (target === "README.md") return 'href="' + root + '"';
-      if (!existsSync("../" + target))
-        throw new Error("Broken documentation link: " + file + " -> " + target);
-      return (
-        'href="' +
-        repo +
-        (target.endsWith("/") ? "/tree/main/" : "/blob/main/") +
-        target +
-        (hash ? "#" + hash : "") +
-        '"'
-      );
-    });
-  const desc = clean(html.replace(/<pre[\s\S]*?<\/pre>/g, "")).slice(0, 155);
-  search.push({ title: label, slug, section, body: clean(h1 + " " + desc) });
-  for (const s of toc.filter((s) => s.n === "2")) {
-    const segment =
-      article.split('id="' + s.id + '">')[1]?.split("<h2")[0] || "";
+      });
+    const desc = clean(html.replace(/<pre[\s\S]*?<\/pre>/g, "")).slice(0, 155);
     search.push({
-      title: s.t,
-      section: label,
-      slug: slug + "#" + s.id,
-      body: clean(segment).slice(0, 900),
+      title: label,
+      slug,
+      section,
+      body: clean(h1 + " " + html.split("<h2>")[0]),
     });
-  }
-  const side = Object.entries(sections)
-    .map(
-      ([title, list]) =>
-        `<div class="rail-group"><h3>${esc(title)}</h3>${list.map(([key, l]) => `<a href="${root}${entries.find((e) => e.id === key).slug}" ${key === page.id ? 'aria-current="page"' : ""}>${esc(l)}</a>`).join("")}</div>`,
-    )
-    .join("");
-  const bottom = [entries[i - 1], entries[i + 1]]
-    .map((e, k) =>
-      e
-        ? `<a href="${root}${e.slug}"><small>${k ? "Next" : "Previous"}</small>${k ? "" : "← "}${esc(e.label)}${k ? " →" : ""}</a>`
-        : "<span></span>",
-    )
-    .join("");
-  const resources =
-    slug === "specification/"
-      ? `<div class="resources"><a href="${root}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${root}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
+    for (const s of toc.filter((s) => s.n === "2")) {
+      const segment =
+        article.split('id="' + s.id + '">')[1]?.split("<h2")[0] || "";
+      search.push({
+        title: s.t,
+        section: label,
+        slug: slug + "#" + s.id,
+        body: clean(segment),
+      });
+    }
+    const side = Object.entries(sections)
+      .map(
+        ([title, list]) =>
+          `<div class="rail-group"><h3>${t[title]}</h3>${list.map(([key]) => `<a href="${root}${entries.find((e) => e.id === key).slug}" ${key === page.id ? 'aria-current="page"' : ""}>${t[key || "quickstart"]}</a>`).join("")}</div>`,
+      )
+      .join("");
+    const bottom = [entries[i - 1], entries[i + 1]]
+      .map((e, k) =>
+        e
+          ? `<a href="${root}${e.slug}"><small>${k ? t.next : t.previous}</small>${k ? "" : "← "}${t[e.label]}${k ? " →" : ""}</a>`
+          : "<span></span>",
+      )
+      .join("");
+    const resources =
+      slug === "specification/"
+        ? `<div class="resources"><a href="${site}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${site}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
+        : "";
+    const reference = prefix
+      ? `<div class="translation"><span>${page.id === "specification" ? t.canonical : t.translation}</span><a class="original" hreflang="en" href="${site}${slug}">${t.original} ${icon("arrow", 13)}</a></div>`
       : "";
-  const body = `<div class="docwrap">
- <button id="contents" aria-expanded="false" aria-controls="docsnav">${icon("menu", 18)} Browse docs ${icon("chevron", 16)}</button>
- <aside id="docsnav"><nav aria-label="Documentation">${side}</nav></aside>
- <article><div class="crumb">${esc(section)} <span>/</span> ${esc(label)}</div><h1>${esc(h1)}</h1>${resources}${article}<nav class="prevnext">${bottom}</nav></article>
- <div class="toc"><nav aria-label="Section links"><b>On this page</b>${toc
+    const report = ["provider-tests", "home-tests", "verification"].includes(
+      page.id,
+    )
+      ? `<aside class="report"><a class="text-link" href="${repo}/issues/new?template=interop.yml">${t.report} ${icon("next", 15)}</a>${t.reportNote}</aside>`
+      : "";
+    const body = `<div class="docwrap">
+ <button id="contents" aria-expanded="false" aria-controls="docsnav">${icon("menu", 18)} ${t.browse} ${icon("chevron", 16)}</button>
+ <aside id="docsnav"><nav aria-label="${t.documentation}">${side}</nav></aside>
+ <article><div class="crumb">${esc(section)} <span>/</span> ${esc(label)}</div><h1>${esc(h1)}</h1>${reference}${resources}${article}${report}<nav class="prevnext">${bottom}</nav></article>
+ <div class="toc"><nav aria-label="${t.sectionLinks}"><b>${t.toc}</b>${toc
    .filter((s) => s.n === "2")
    .map((s) => `<a href="#${s.id}">${esc(s.t)}</a>`)
    .join(
      "",
-   )}<hr><a class="source" href="${repo}/blob/main/${file}">View source ${icon("next", 14)}</a></nav></div></div>`;
+   )}<hr><a class="source" href="${repo}/blob/main/${sourcePath}">${t.source} ${icon("next", 14)}</a></nav></div></div>`;
+    write(
+      prefix + slug + "index.html",
+      layout({ locale, slug, title: h1, desc, body, mode: "docs" }),
+    );
+  }
+  const steps = ["propose", "offer", "accept", "result"].map((key) => {
+    const payload = JSON.parse(read("../spec/fixtures/" + key + ".json"))
+      .message.parts[0].data;
+    return [
+      t[key],
+      t[key + "Desc"],
+      key + ".json",
+      colors(JSON.stringify(payload, null, 2)),
+    ];
+  });
   write(
-    slug + "index.html",
-    layout({ slug, title: h1, desc, body, mode: "docs" }),
+    "assets/index-" + lang + ".js",
+    "window.acpIndex=" +
+      JSON.stringify(search) +
+      ";window.acpText=" +
+      JSON.stringify(strings) +
+      ";",
   );
+  write(prefix + "index.html", home(locale, steps));
+  write(prefix + "playground/index.html", playground(locale));
+  pages.push(
+    ...["", "playground/", ...entries.map((e) => e.slug)].map(
+      (slug) => prefix + slug,
+    ),
+  );
+  indexSize += search.length;
 }
-const steps = [
-  [
-    "Propose",
-    "Ask for terms without revealing the question or any memory values.",
-    "propose",
-  ],
-  [
-    "Compare offers",
-    "Check the price, time estimate and requested fields against local policy.",
-    "offer",
-  ],
-  [
-    "Delegate",
-    "Send the input and approved fields to one provider using a one-time offer.",
-    "accept",
-  ],
-  [
-    "Return the result",
-    "Verify the response and continue the conversation at home.",
-    "result",
-  ],
-].map(([t, s, key]) => {
-  const payload = JSON.parse(read("../spec/fixtures/" + key + ".json")).message
-    .parts[0].data;
-  return [t, s, key + ".json", colors(JSON.stringify(payload, null, 2))];
-});
-write("assets/index.js", "window.acpIndex=" + JSON.stringify(search) + ";");
-write("index.html", home(steps));
-write("playground/index.html", playground());
-const pages = ["", "playground/", ...entries.map((e) => e.slug)];
 write(
   "sitemap.xml",
   '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
@@ -267,6 +355,7 @@ write(
 write(
   "404.html",
   layout({
+    locale: { ...languages[0], t: english },
     title: "Page not found",
     desc: "Page not found",
     body:
@@ -276,9 +365,5 @@ write(
   }).replace("<head>", '<head><base href="' + base + '/">'),
 );
 console.log(
-  "Generated " +
-    pages.length +
-    " pages with " +
-    search.length +
-    " search entries.",
+  "Generated " + pages.length + " pages with " + indexSize + " search entries.",
 );

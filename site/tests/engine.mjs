@@ -2,34 +2,10 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { existsSync } from "node:fs";
+import { launch } from "./browser.mjs";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-
-const require = createRequire(import.meta.url);
-let chromium;
-try {
-  ({ chromium } = require("playwright-core"));
-} catch {
-  throw new Error(
-    "From site/ run npm install --no-save --package-lock=false playwright-core",
-  );
-}
-const executablePath =
-  process.env.CHROME_BIN ||
-  [
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    process.env.PROGRAMFILES &&
-      process.env.PROGRAMFILES + "/Google/Chrome/Application/chrome.exe",
-  ].find((path) => path && existsSync(path));
-if (!executablePath)
-  throw new Error("Set CHROME_BIN to a local Chrome or Chromium executable.");
 
 // Mount beneath a path prefix to exercise project-site routing. Serve only the demo modules.
 const root = new URL("../engine/", import.meta.url);
@@ -78,6 +54,7 @@ function checkRun({
   selected,
   output,
   observedAt,
+  locale,
 }) {
   assert.equal(selected, share ? (fast ? "Relay" : "Atlas") : null);
   if (share) assert(typeof output.text === "string" && output.text.length > 0);
@@ -91,13 +68,24 @@ function checkRun({
     [
       fast ? "declined-latency" : share ? "selected" : "context-denied",
       !fast ? "declined-price" : share ? "selected" : "context-denied",
-      "context-denied",
+      locale === "en" ? "context-denied" : "declined-locale",
     ],
   );
   assert.equal(proposal.maxEtaMs, fast ? 150 : 30000);
   assert.equal(proposal.maxPriceMicros, fast ? 2000 : 0);
   assert.equal(proposal.op, "propose");
   assert.equal(proposal.effect, "read");
+  assert.equal(proposal.locale, locale);
+  if (share)
+    assert.match(
+      output.text,
+      {
+        en: /[A-Za-z]/,
+        ko: /[\uac00-\ud7a3]/,
+        ja: /[\u3040-\u30ff]/,
+        "zh-CN": /[\u4e00-\u9fff]/,
+      }[locale],
+    );
 
   for (const { name, offer, sent, trace, reason } of candidates) {
     const payload = (i) => trace[i].body.message.parts[0].data;
@@ -125,6 +113,7 @@ function checkRun({
     }
     if (offer) {
       assert.deepEqual(offer, payload(1));
+      assert.equal(offer.locale, locale);
       unique(offer.offerId);
       assert(
         offer.expiresAt > observedAt && offer.expiresAt <= observedAt + 120,
@@ -153,23 +142,25 @@ function checkRun({
 }
 
 async function matrix() {
-  const { scenarios, runExchange } = await import("./engine/exchange.js");
+  const { tasks, runExchange } = await import("./engine/exchange.js");
   const rows = [];
-  for (const [scenario, info] of Object.entries(scenarios)) {
-    for (const share of [true, false]) {
-      for (const fast of [true, false]) {
-        const result = await runExchange({ scenario, share, fast });
-        rows.push({
-          scenario,
-          info,
-          share,
-          fast,
-          ...result,
-          observedAt: Date.now() / 1000,
-        });
+  for (const [locale, scenarios] of Object.entries(tasks))
+    for (const [scenario, info] of Object.entries(scenarios)) {
+      for (const share of [true, false]) {
+        for (const fast of [true, false]) {
+          const result = await runExchange({ scenario, share, fast, locale });
+          rows.push({
+            scenario,
+            locale,
+            info,
+            share,
+            fast,
+            ...result,
+            observedAt: Date.now() / 1000,
+          });
+        }
       }
     }
-  }
   return rows;
 }
 
@@ -202,7 +193,7 @@ async function oneShot() {
 
 async function run() {
   const origin = "http://127.0.0.1:" + server.address().port;
-  const browser = await chromium.launch({ executablePath, headless: true });
+  const browser = await launch();
   try {
     const page = await browser.newPage();
     const problems = [];
@@ -220,19 +211,19 @@ async function run() {
     });
     await page.goto(origin + "/acp/");
     const rows = await page.evaluate(matrix);
-    assert.equal(rows.length, 12);
+    assert.equal(rows.length, 48);
     assert.deepEqual([...new Set(rows.map((r) => r.scenario))].sort(), [
       "code",
       "places",
       "research",
     ]);
     for (const row of rows) checkRun(row);
-    assert.equal(bodies.length, 84);
-    assert.equal(ids.size, 108);
+    assert.equal(bodies.length, 336);
+    assert.equal(ids.size, 396);
     assert.deepEqual(await page.evaluate(oneShot), ["fulfilled", "rejected"]);
     assert.deepEqual(problems, []);
     console.log(
-      "PASS  12 browser combinations, 84 envelopes, 108 unique IDs, one-shot execution",
+      "PASS  48 browser combinations, 336 envelopes, 396 unique IDs, one-shot execution",
     );
   } finally {
     await browser.close();

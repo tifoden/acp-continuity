@@ -26,6 +26,47 @@ export const scenarios = snapshot({
   },
 });
 
+// The wire locale is chosen explicitly, independently of the user interface.
+const questions = {
+  ko: [
+    "호텔 근처에 조용한 카페를 찾아줘.",
+    "최근 변경으로 기존 기능에 문제가 생겼는지 검토해 줘.",
+    "간격 효과를 다룬 연구를 찾아줘.",
+    "장기 기억 인출",
+  ],
+  ja: [
+    "ホテルの近くで静かなカフェを探して。",
+    "直近の変更で不具合が再発していないか確認して。",
+    "分散学習効果を扱った研究を探して。",
+    "長期記憶の想起",
+  ],
+  "zh-CN": [
+    "帮我找一家酒店附近的安静咖啡馆。",
+    "检查最近的改动是否引入了回归问题。",
+    "找一项关于间隔效应的研究。",
+    "长期记忆提取",
+  ],
+};
+export const tasks = snapshot({
+  en: scenarios,
+  ...Object.fromEntries(
+    Object.entries(questions).map(
+      ([lang, [places, code, research, subject]]) => [
+        lang,
+        {
+          places: { ...scenarios.places, question: places },
+          code: { ...scenarios.code, question: code },
+          research: {
+            ...scenarios.research,
+            question: research,
+            value: subject,
+          },
+        },
+      ],
+    ),
+  ),
+});
+
 const identifiers = {
   places: "org.example.places.search.v1",
   code: "org.example.code.review.v1",
@@ -36,15 +77,18 @@ export async function runExchange({
   scenario = "places",
   share = true,
   fast = false,
+  locale = "en",
 } = {}) {
   check(
-    Object.hasOwn(scenarios, scenario) &&
+    Object.hasOwn(tasks, locale) &&
+      Object.hasOwn(scenarios, scenario) &&
       typeof share === "boolean" &&
       typeof fast === "boolean",
   );
-  const { question, key, value, privateKey } = scenarios[scenario];
+  const { question, key, value, privateKey } = tasks[locale][scenario];
   const skill = identifiers[scenario];
   const policy = {
+    locale,
     allowedContext: share ? [key] : [],
     maxPriceMicros: fast ? 2000 : 0,
     maxEtaMs: fast ? 150 : 30000,
@@ -83,6 +127,7 @@ export async function runExchange({
             "eligible",
             "context-denied",
             "declined-price",
+            "declined-locale",
             "declined-latency",
           ].includes(reason),
       );

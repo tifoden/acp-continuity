@@ -23,9 +23,24 @@ Open [localhost on port 4321](http://127.0.0.1:4321/). Run the build again after
 - `layout.mjs` contains the page templates. `art.mjs` generates the protocol diagram and icon as SVG. The build copies the Latin variable fonts [Google Sans](https://fonts.google.com/specimen/Google+Sans) and [Google Sans Code](https://fonts.google.com/specimen/Google+Sans+Code) from Fontsource along with their SIL Open Font Licenses.
 - Set `SITE_URL` to override the public base URL in canonical links, social metadata and the sitemap. The build writes the static site to `site/dist/`. GitHub Actions checks pull requests and deploys successful builds of `main` to GitHub Pages.
 
+## Languages and source documents
+
+English lives at the original URLs. [Korean](https://tifoden.github.io/acp-continuity/ko/), [Japanese](https://tifoden.github.io/acp-continuity/ja/) and [Simplified Chinese](https://tifoden.github.io/acp-continuity/zh-hans/) use their own paths. Each page links to its equivalents. Navigation and search follow the selected path. A shared link opens in its stated language. Fonts for East Asian scripts come from the reader's system.
+
+The English specification and schemas remain authoritative. Translations are provided for reference. Follow these steps when editing or adding a translation.
+
+1. Check the page ID and the English source path in `sections` in [build.mjs](build.mjs). The empty ID maps to `quickstart.md`. Place translated Markdown in `locales/<language>/docs/<id>.md`. Use the same heading levels and order. The English heading IDs work across languages.
+2. Keep code blocks, wire names, examples, units, protocol keywords and link destinations intact. Use sibling Markdown links for other translated documents and relative paths from the actual file for repository assets. The build resolves each destination before comparing it with the English page.
+3. Translate the keys in [the English interface catalog](locales/en/ui.json) into `locales/<language>/ui.json`. Keep placeholders such as `{fields}` and `{name}`. Add the native name, path and supported task locale to [languages.mjs](languages.mjs) for a new language.
+4. Run `npm run build`, `npm run check` and `npm test` from `site/`. Inspect the layout at mobile and desktop widths and compare the meaning with the English text. The structural checks cannot verify linguistic accuracy.
+
 ## Playground
 
 Each exchange runs the home router and three local worker providers. The provider records are fixtures. No API keys, hosted model or billing account are needed. See [browser tests](tests/README.md) for full scenario and wire validation.
+
+The task language is independent of the surrounding page. The Chinese interface uses `zh-Hans` and the sample tasks use `zh-CN` under the wire grammar. Add localized questions in `engine/exchange.js` and provider responses in `engine/specialist.js` together. Atlas and Relay accept all four demo languages. Index declines all non-English proposals. Use the [Korean code review example](https://tifoden.github.io/acp-continuity/ko/playground/?scenario=code&task=ko&share=1&fast=1) to inspect a language decline.
+
+**Copy demo link** includes only the scenario ID, task locale and two switches. Each visit creates a fresh exchange. Questions, response bodies, session IDs and credentials are excluded from the URL.
 
 To refresh the browser router after changing TypeScript, run these commands from the repository root and commit the generated files with the SDK change.
 

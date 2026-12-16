@@ -1,6 +1,38 @@
 const one = (s) => document.querySelector(s);
 const all = (s) => Array.from(document.querySelectorAll(s));
 
+const text = window.acpText;
+const languageMenu = one(".languages");
+function syncSection() {
+  for (const link of all(".languages a, a.original")) {
+    link.hash = location.hash;
+  }
+}
+syncSection();
+languageMenu.addEventListener("toggle", () => {
+  if (!languageMenu.open) return;
+  const headings = all("article h2[id], article h3[id]");
+  if (!headings.length) return;
+  // Scrolling does not change the URL fragment. Prefer the section in view.
+  const visible = headings
+    .filter((h) => h.getBoundingClientRect().top < 150)
+    .at(-1);
+  const anchor = headings.find((h) => "#" + h.id === location.hash);
+  const inView =
+    anchor &&
+    anchor.getBoundingClientRect().top >= 0 &&
+    anchor.getBoundingClientRect().top < innerHeight;
+  for (const link of all(".languages a"))
+    link.hash = inView ? location.hash : visible?.id || "";
+});
+window.addEventListener("hashchange", syncSection);
+document.addEventListener("click", (e) => {
+  if (!e.target.closest(".languages")) languageMenu.open = false;
+});
+document.addEventListener("focusin", (e) => {
+  if (!languageMenu.contains(e.target)) languageMenu.open = false;
+});
+
 function toggle(button, target, show) {
   if (!button) return;
   button.setAttribute("aria-expanded", String(show));
@@ -39,13 +71,13 @@ for (const button of all("button.copy")) {
     const status = button.querySelector("span");
     try {
       await navigator.clipboard.writeText(source.textContent);
-      status.textContent = "Copied";
+      status.textContent = text.copied;
     } catch {
       const range = document.createRange();
       range.selectNodeContents(source);
       window.getSelection().removeAllRanges();
       window.getSelection().addRange(range);
-      status.textContent = "Selected";
+      status.textContent = text.highlighted;
     }
     status.hidden = false;
     button.setAttribute("aria-live", "polite");
@@ -76,7 +108,7 @@ const dialog = one("#lookup"),
   matches = one("#matches");
 let selected = 0;
 function select(i, scroll = false) {
-  if (!matches.children.length) return;
+  if (!matches.querySelector("a")) return;
   selected = (i + matches.children.length) % matches.children.length;
   Array.from(matches.children).forEach((a, j) =>
     a.toggleAttribute("aria-current", j === selected),
@@ -84,10 +116,15 @@ function select(i, scroll = false) {
   if (scroll) matches.children[selected]?.scrollIntoView({ block: "nearest" });
 }
 function results() {
-  const terms = field.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const terms = field.value
+    .normalize("NFKC")
+    .toLowerCase()
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
   const score = (entry) =>
     terms.reduce((sum, t) => {
-      const title = entry.title.toLowerCase();
+      const title = entry.title.normalize("NFKC").toLowerCase();
       return (
         sum +
         (title === t
@@ -96,7 +133,7 @@ function results() {
             ? 6
             : entry.section.toLowerCase().includes(t)
               ? 3
-              : entry.body.toLowerCase().includes(t)
+              : entry.body.normalize("NFKC").toLowerCase().includes(t)
                 ? 1
                 : -100)
       );
@@ -120,7 +157,7 @@ function results() {
   }
   if (!items.length) {
     const p = document.createElement("p");
-    p.textContent = "No matches. Try “provider”, “MCP” or “offer”.";
+    p.textContent = text.empty;
     matches.append(p);
   }
   matches.scrollTop = 0;
@@ -139,6 +176,7 @@ dialog.onclick = (e) => {
 };
 field.oninput = results;
 document.addEventListener("keydown", (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
   if (dialog.open) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -149,6 +187,10 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Escape") {
+    if (languageMenu.open) {
+      languageMenu.open = false;
+      one(".languages summary").focus();
+    }
     toggle(menu, one("#mobile"), false);
     toggle(drawer, one("#docsnav"), false);
   }

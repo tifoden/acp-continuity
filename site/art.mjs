@@ -67,13 +67,13 @@ function hub() {
  ${rep(3, (i) => light(-14 - 7 * i, 52 - 3.5 * i, white))}
  </g>`;
 }
-export function drawing() {
+export function drawing(t) {
   const paths = [
     "M194 264L276 223Q292 215 292 197V173Q292 154 310 145L437 81",
     "M197 279L298 228Q319 218 339 228L372 244Q389 253 403 246L457 219",
     "M164 314L225 284Q241 276 259 285L373 342Q389 350 406 342L458 316",
   ];
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="plate" viewBox="0 0 600 452" role="img" aria-labelledby="fig-title fig-desc"><title id="fig-title">A home agent negotiating with three providers</title><desc id="fig-desc">The home agent sends terms to three providers. Only the selected top provider receives the task.</desc>
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="plate" viewBox="0 0 600 452" role="img" aria-labelledby="fig-title fig-desc"><title id="fig-title">${t.diagramTitle}</title><desc id="fig-desc">${t.diagramDesc}</desc>
  <defs>
   <pattern id="plate-dots" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".83" fill="#a6aec2"/></pattern>
   <pattern id="shade" patternUnits="userSpaceOnUse" width="4" height="4"><path d="M0 2h4" stroke="#3b4b6d" stroke-width=".85"/></pattern>
@@ -99,10 +99,10 @@ export function drawing() {
  ${hub()}
  <g font-size="11.5" font-weight="500" fill="${ink}" letter-spacing=".7">
  ${line("M34 122H118L139 143V160", ink)}<circle cx="139" cy="160" r="2" fill="${ink}"/>
- <text x="34" y="113">HOME AGENT</text>
+ <text x="34" y="113">${t.homeNode}</text>
  ${line("M288 53H348L397 78", blue)}<circle cx="397" cy="78" r="2.5" fill="${blue}"/>
- <text x="288" y="44" fill="${blue}">SELECTED</text>
+ <text x="288" y="44" fill="${blue}">${t.chosenNode}</text>
  ${line("M277 395H355L396 374", ink)}
- <text x="277" y="412">PROVIDERS</text>
+ <text x="277" y="412">${t.providers}</text>
  </g></g></svg>`;
 }

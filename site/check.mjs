@@ -1,3 +1,5 @@
+import { languages } from "./languages.mjs";
+import { base } from "./layout.mjs";
 // Post-build check. Verify links at a non-root deployment prefix without network access.
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import path from "node:path";
@@ -7,13 +9,52 @@ import { fileURLToPath } from "node:url";
 process.chdir(fileURLToPath(new URL("dist/", import.meta.url)));
 let links = 0,
   pages = 0;
+const sitemap = readFileSync("sitemap.xml", "utf8");
+const englishPages = readdirSync(".", { recursive: true }).filter(
+  (f) =>
+    f.endsWith("index.html") &&
+    !languages.some((l) => l.path && f.startsWith(l.path)),
+);
 const prefix = "https://local.example/project/";
 for (const f of readdirSync(".", { recursive: true })) {
   if (!f.endsWith("index.html")) continue;
   pages++;
   const html = readFileSync(f, "utf8");
   assert.equal((html.match(/<h1[ >]/g) || []).length, 1, f);
-  assert(html.includes('lang="en"') && html.includes('rel="canonical"'), f);
+  const { lang, path: dir } =
+    languages.find((l) => l.path && f.startsWith(l.path)) || languages[0];
+  const route = f.slice(dir.length, -"index.html".length);
+  const canonical = base + "/" + dir + route;
+  assert(html.includes(`<html lang="${lang}"`), f);
+  assert(html.includes(`rel="canonical" href="${canonical}"`), f);
+  assert(sitemap.includes(`<loc>${canonical}</loc>`), f);
+  assert(html.includes("assets/index-" + lang + ".js"), f);
+  assert(!/>undefined<|="undefined"/.test(html), f);
+  for (const other of languages) {
+    assert(
+      html.includes(
+        `rel="alternate" hreflang="${other.lang}" href="${base}/${other.path}${route}"`,
+      ),
+      f,
+    );
+    const a = html.match(
+      new RegExp(
+        `<a lang="${other.lang}" hreflang="${other.lang}" href="([^"]+)"`,
+      ),
+    );
+    assert(a, f + " missing language link for " + other.lang);
+    assert.equal(
+      new URL(a[1], new URL(f, prefix)).href,
+      prefix + other.path + route,
+      f + " language link",
+    );
+  }
+  const ids = (s) => [...s.matchAll(/<h[23] id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(
+    ids(html),
+    ids(readFileSync(route + "index.html", "utf8")),
+    f + " section IDs",
+  );
   assert(!/github\.com\/OWNER|\/Users\//.test(html), f);
   for (const [, href] of html.matchAll(/(?:href|src)="([^"]*)"/g)) {
     if (/^(?:https?:|mailto:)/.test(href)) continue;
@@ -35,6 +76,8 @@ for (const f of readdirSync(".", { recursive: true })) {
     links++;
   }
 }
+assert.equal(pages, englishPages.length * languages.length);
+assert.equal((sitemap.match(/<loc>/g) || []).length, pages);
 for (const f of [
   "assets/GoogleSans.woff2",
   "assets/GoogleSansCode.woff2",

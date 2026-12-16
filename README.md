@@ -3,6 +3,8 @@
 **Agent Continuity Protocol · 0.1 wire draft · 0.1.1 adoption kit**
 [Website](https://tifoden.github.io/acp-continuity/) · [Documentation](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Protocol](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
 
+Read the developer guides in [English](https://tifoden.github.io/acp-continuity/docs/), [한국어](https://tifoden.github.io/acp-continuity/ko/docs/), [日本語](https://tifoden.github.io/acp-continuity/ja/docs/) or [简体中文](https://tifoden.github.io/acp-continuity/zh-hans/docs/). The [English specification](spec/PROTOCOL.md) is authoritative.
+
 Keep one conversation at home. Let separately operated agents offer their own capabilities. Compare terms before exposing the question, send only the necessary context to one selected provider and bring a structured result back to the home agent.
 
 A local map assistant might need a district. A competing provider might also demand a phone number. A notes service needs neither to save the chosen place. This draft gives the home a way to ask all three what they support, reject unnecessary disclosures and ask the user before writing.
