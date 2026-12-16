@@ -1,0 +1,22 @@
+{
+  "message": {
+    "messageId": "7af422d0-f2da-4f68-9c59-e79e3cb95e89",
+    "role": "ROLE_USER",
+    "extensions": [
+      "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+    ],
+    "parts": [
+      {
+        "mediaType": "application/json",
+        "data": {
+          "op": "accept",
+          "offerId": "45f68fdd-4bd7-4743-8cb9-d8be31ef33fd",
+          "input": {
+            "query": "Café Terrace"
+          },
+          "context": {}
+        }
+      }
+    ]
+  }
+}

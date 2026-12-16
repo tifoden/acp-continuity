@@ -1,0 +1,27 @@
+{
+  "message": {
+    "messageId": "8863be95-233a-42ee-9e80-a6fb7983401c",
+    "role": "ROLE_AGENT",
+    "extensions": [
+      "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+    ],
+    "parts": [
+      {
+        "mediaType": "application/json",
+        "data": {
+          "op": "offer",
+          "inReplyTo": "80d9663b-c67f-469e-a6bb-9ed35eebf228",
+          "offerId": "45f68fdd-4bd7-4743-8cb9-d8be31ef33fd",
+          "skill": "org.example.lookup.v1",
+          "locale": "en",
+          "effect": "read",
+          "priceMicros": 0,
+          "retentionSeconds": 0,
+          "etaMs": 100,
+          "requiredContext": [],
+          "expiresAt": 1700000060
+        }
+      }
+    ]
+  }
+}

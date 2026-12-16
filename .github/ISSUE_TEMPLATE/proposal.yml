@@ -1,0 +1,38 @@
+name: Change proposal
+description: Propose an editorial, integration, contract or protocol change.
+title: "[Proposal] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Start with a real workflow and synthetic examples. Keep security reports private.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Primary scope
+      options:
+        - Documentation
+        - SDK or integration
+        - Skill contract
+        - Wire protocol
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow and current limitation
+      description: What should a user be able to do? Which existing mechanisms have you considered?
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed behavior
+      description: Include a small example. For protocol changes show a successful exchange and a refusal path.
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: Interoperability and trust
+      description: Describe affected roles, disclosure, consent, cost, migration and how to test the change.

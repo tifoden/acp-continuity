@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "acp.continuity.answer.v1",
+  "description": "A read-only question for a selected specialist. Validate Input and Context on accept and Output on result. Links are data. Never dereference automatically.",
+  "type": "object",
+  "required": ["input", "context", "output"],
+  "additionalProperties": false,
+  "properties": {
+    "input": {"$ref":"#/$defs/Input"},
+    "context": {"$ref":"#/$defs/Context"},
+    "output": {"$ref":"#/$defs/Output"}
+  },
+  "$defs": {
+    "Input": {
+      "type":"object", "additionalProperties":false, "required":["question"],
+      "properties":{"question":{"type":"string","minLength":1,"maxLength":4000}}
+    },
+    "Context": {
+      "type":"object", "additionalProperties":false,
+      "properties":{
+        "regionHint":{"type":"string","minLength":1,"maxLength":120},
+        "brief":{"type":"string","minLength":1,"maxLength":1000}
+      }
+    },
+    "Source": {
+      "type":"object", "additionalProperties":false, "required":["title","url"],
+      "properties":{
+        "title":{"type":"string","minLength":1,"maxLength":240},
+        "url":{"type":"string","maxLength":2048,"pattern":"^https://[^\\s/?#@]+(?:[/?#][^\\s]*)?$","not":{"pattern":"[\\r\\n]"}}
+      }
+    },
+    "Output": {
+      "type":"object", "additionalProperties":false, "required":["text","sources"],
+      "properties":{
+        "text":{"type":"string","minLength":1,"maxLength":16000},
+        "sources":{"type":"array","maxItems":12,"items":{"$ref":"#/$defs/Source"}}
+      }
+    }
+  }
+}

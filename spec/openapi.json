@@ -1,0 +1,157 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "ACP Continuity",
+    "version": "0.1.0-draft",
+    "description": "A2A 1.0 direct messages. Pin an explicit origin and disable redirects. Bodies are limited to 1 MiB. An offer is valid once and for at most 120 seconds. Examples use a fixed clock."
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "https://provider.example"
+    }
+  ],
+  "paths": {
+    "/.well-known/agent-card.json": {
+      "get": {
+        "operationId": "getAgentCard",
+        "summary": "Discover a public card without sending credentials",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Identity, extension and skills",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./profile.schema.json#/$defs/Card"
+                },
+                "examples": {
+                  "card": {
+                    "externalValue": "./fixtures/card.json"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/acp/message:send": {
+      "post": {
+        "operationId": "sendMessage",
+        "summary": "Propose terms or redeem an offer exactly once",
+        "description": "Send Accept: application/a2a+json. A proposal returns offer or decline. Accept returns result on success. Never retry an accept after a timeout. Examples use a historical expiry.",
+        "security": [
+          {
+            "access": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "A2A-Version",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "1.0"
+            },
+            "example": "1.0"
+          },
+          {
+            "in": "header",
+            "name": "A2A-Extensions",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "const": "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+            },
+            "example": "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/a2a+json": {
+              "schema": {
+                "$ref": "./profile.schema.json#/$defs/Request"
+              },
+              "examples": {
+                "propose": {
+                  "externalValue": "./fixtures/propose.json"
+                },
+                "accept": {
+                  "externalValue": "./fixtures/accept.json"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A correlated direct message",
+            "content": {
+              "application/a2a+json": {
+                "schema": {
+                  "$ref": "./profile.schema.json#/$defs/Reply"
+                },
+                "examples": {
+                  "offer": {
+                    "externalValue": "./fixtures/offer.json"
+                  },
+                  "decline": {
+                    "externalValue": "./fixtures/decline.json"
+                  },
+                  "result": {
+                    "externalValue": "./fixtures/result.json"
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "$ref": "#/components/responses/Failure"
+          },
+          "5XX": {
+            "$ref": "#/components/responses/Failure"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "access": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Separate provider-bound token for each principal."
+      }
+    },
+    "responses": {
+      "Failure": {
+        "description": "Transport, validation, authorization or execution failure. Do not replay accept.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "./profile.schema.json#/$defs/Error"
+            },
+            "examples": {
+              "error": {
+                "externalValue": "./fixtures/error.json"
+              }
+            }
+          },
+          "application/a2a+json": {
+            "schema": {
+              "$ref": "./profile.schema.json#/$defs/Error"
+            },
+            "examples": {
+              "error": {
+                "externalValue": "./fixtures/error.json"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

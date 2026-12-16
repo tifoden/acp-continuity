@@ -1,0 +1,34 @@
+.PHONY: test interop typescript check lab matrix pilot
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONPATH=src
+PYTHON ?= python3
+UV := uv run --no-project --python 3.13
+
+test:
+	$(PYTHON) -B -m unittest discover -s tests
+	$(PYTHON) -B examples/answer.py
+	$(PYTHON) -B examples/handoff.py
+
+interop:
+	$(UV) --with jsonschema==4.25.1 python -B spec/conformance.py --reference
+	$(UV) --with openapi-spec-validator==0.8.5 openapi-spec-validator spec/openapi.json
+	$(UV) --with a2a-sdk==1.4.1 python -B integrations/a2a/check.py
+	$(UV) --with mcp==2.3.0 python -B integrations/mcp/test_bridge.py
+	$(UV) --with mcp==1.30.0 python -B integrations/mcp/legacy_host.py
+
+typescript:
+	cd sdk/typescript && npm ci && npm test && npm run test:interop
+
+matrix: typescript
+	$(PYTHON) -B spec/home/check.py
+	$(PYTHON) -B spec/home/check.py --driver typescript
+	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
+
+pilot:
+	$(UV) --with mcp==2.3.0 python -B integrations/consult/test_consult.py
+	$(UV) --with mcp==2.3.0 python -B integrations/http/pilot.py
+
+check: test interop matrix pilot
+
+lab:
+	$(PYTHON) -B examples/lab/server.py --open

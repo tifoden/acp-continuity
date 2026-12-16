@@ -1,0 +1,17 @@
+{
+  "name": "Internal chat assistant",
+  "origin": "https://assistant.example",
+  "path": "/v1/chat/completions",
+  "auth": "bearer",
+  "locale": "en-US",
+  "readOnly": true,
+  "priceMicros": 0,
+  "retentionSeconds": 0,
+  "etaMs": 3000,
+  "request": {
+    "model":"replace-with-local-read-only-model",
+    "stream":false,
+    "messages":[{"role":"user","content":{"$input":"question"}}]
+  },
+  "textPath": ["choices",0,"message","content"]
+}

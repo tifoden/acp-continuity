@@ -1,0 +1,381 @@
+[
+  {
+    "name": "unsupported extension version",
+    "fixture": "card",
+    "check": "shape",
+    "pointer": "/capabilities/extensions/0/params/version",
+    "value": "0.2"
+  },
+  {
+    "name": "wrong binding",
+    "fixture": "card",
+    "check": "shape",
+    "pointer": "/supportedInterfaces/0/protocolBinding",
+    "value": "JSONRPC"
+  },
+  {
+    "name": "uppercase message id",
+    "fixture": "accept",
+    "check": "shape",
+    "pointer": "/message/messageId",
+    "value": "7AF422D0-F2DA-4F68-9C59-E79E3CB95E89"
+  },
+  {
+    "name": "uuid with non-v4 version",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/offerId",
+    "value": "d63386db-deee-75b6-95fa-495186acd11e"
+  },
+  {
+    "name": "wrong role",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/role",
+    "value": "ROLE_AGENT"
+  },
+  {
+    "name": "missing profile",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/extensions",
+    "value": []
+  },
+  {
+    "name": "two parts",
+    "fixture": "accept",
+    "check": "shape",
+    "pointer": "/message/parts",
+    "value": [
+      {
+        "mediaType": "application/json",
+        "data": {
+          "op": "accept",
+          "offerId": "45f68fdd-4bd7-4743-8cb9-d8be31ef33fd",
+          "input": {
+            "query": "Café Terrace"
+          },
+          "context": {}
+        }
+      },
+      {
+        "mediaType": "application/json",
+        "data": {
+          "op": "accept",
+          "offerId": "45f68fdd-4bd7-4743-8cb9-d8be31ef33fd",
+          "input": {
+            "query": "Café Terrace"
+          },
+          "context": {}
+        }
+      }
+    ]
+  },
+  {
+    "name": "data and text in one part",
+    "fixture": "result",
+    "check": "shape",
+    "pointer": "/message/parts/0/text",
+    "value": "extra"
+  },
+  {
+    "name": "early private input",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/input",
+    "value": {
+      "query": "Café Terrace"
+    }
+  },
+  {
+    "name": "skill without version",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/skill",
+    "value": "org.example.lookup"
+  },
+  {
+    "name": "skill with newline",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/skill",
+    "value": "org.example.lookup.v1\n"
+  },
+  {
+    "name": "invalid locale casing",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/locale",
+    "value": "en-us"
+  },
+  {
+    "name": "boolean is not a price",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/priceMicros",
+    "value": false
+  },
+  {
+    "name": "negative cap",
+    "fixture": "propose",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/maxRetentionSeconds",
+    "value": -1
+  },
+  {
+    "name": "eta overflow",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/etaMs",
+    "value": 2147483648
+  },
+  {
+    "name": "fractional eta",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/etaMs",
+    "value": 0.5
+  },
+  {
+    "name": "missing object",
+    "fixture": "accept",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/input",
+    "value": null
+  },
+  {
+    "name": "unsafe nested integer",
+    "fixture": "accept",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/input",
+    "value": {
+      "arbitrary": [
+        1,
+        {
+          "value": 9007199254740992
+        }
+      ]
+    }
+  },
+  {
+    "name": "invalid context key",
+    "fixture": "accept",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/context",
+    "value": {
+      "bad key": 1
+    }
+  },
+  {
+    "name": "duplicate fields",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/requiredContext",
+    "value": [
+      "district",
+      "district"
+    ]
+  },
+  {
+    "name": "too many fields",
+    "fixture": "offer",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/requiredContext",
+    "value": [
+      "k0",
+      "k1",
+      "k2",
+      "k3",
+      "k4",
+      "k5",
+      "k6",
+      "k7",
+      "k8",
+      "k9",
+      "k10",
+      "k11",
+      "k12",
+      "k13",
+      "k14",
+      "k15",
+      "k16",
+      "k17",
+      "k18",
+      "k19",
+      "k20",
+      "k21",
+      "k22",
+      "k23",
+      "k24",
+      "k25",
+      "k26",
+      "k27",
+      "k28",
+      "k29",
+      "k30",
+      "k31",
+      "k32"
+    ]
+  },
+  {
+    "name": "unknown rejection",
+    "fixture": "decline",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/reason",
+    "value": "error"
+  },
+  {
+    "name": "unexpected result field",
+    "fixture": "result",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/extra",
+    "value": {}
+  },
+  {
+    "name": "array output",
+    "fixture": "result",
+    "check": "shape",
+    "pointer": "/message/parts/0/data/output",
+    "value": []
+  },
+  {
+    "name": "success encoded as error",
+    "fixture": "error",
+    "check": "shape",
+    "pointer": "/error/code",
+    "value": 200
+  },
+  {
+    "name": "interface from another origin",
+    "fixture": "card",
+    "check": "binding",
+    "pointer": "/supportedInterfaces/0/url",
+    "value": "https://untrusted.example/acp"
+  },
+  {
+    "name": "unknown required extension",
+    "fixture": "card",
+    "check": "binding",
+    "pointer": "/capabilities/extensions",
+    "value": [
+      {
+        "uri": "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9",
+        "required": true,
+        "params": {
+          "version": "0.1"
+        }
+      },
+      {
+        "uri": "https://unknown.example/ext",
+        "required": true
+      }
+    ]
+  },
+  {
+    "name": "decline wrong correlation",
+    "fixture": "decline",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/inReplyTo",
+    "value": "6bad97a6-093b-4eba-84d1-86037f2a85f7"
+  },
+  {
+    "name": "offer wrong correlation",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/inReplyTo",
+    "value": "7af422d0-f2da-4f68-9c59-e79e3cb95e89"
+  },
+  {
+    "name": "expired offer",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/expiresAt",
+    "value": 1700000000
+  },
+  {
+    "name": "excess ttl",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/expiresAt",
+    "value": 1700000121
+  },
+  {
+    "name": "price exceeds cap",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/priceMicros",
+    "value": 1
+  },
+  {
+    "name": "retention exceeds cap",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/retentionSeconds",
+    "value": 1
+  },
+  {
+    "name": "eta exceeds cap",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/etaMs",
+    "value": 30001
+  },
+  {
+    "name": "effect escalated",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/effect",
+    "value": "write"
+  },
+  {
+    "name": "locale switched",
+    "fixture": "offer",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/locale",
+    "value": "en-US"
+  },
+  {
+    "name": "unrequested context",
+    "fixture": "accept",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/context",
+    "value": {
+      "district": "Old Town"
+    }
+  },
+  {
+    "name": "accept references other offer",
+    "fixture": "accept",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/offerId",
+    "value": "6bad97a6-093b-4eba-84d1-86037f2a85f7"
+  },
+  {
+    "name": "result wrong correlation",
+    "fixture": "result",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/inReplyTo",
+    "value": "80d9663b-c67f-469e-a6bb-9ed35eebf228"
+  },
+  {
+    "name": "result wrong skill",
+    "fixture": "result",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/skill",
+    "value": "org.example.other.v1"
+  },
+  {
+    "name": "result wrong offer id",
+    "fixture": "result",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/offerId",
+    "value": "6bad97a6-093b-4eba-84d1-86037f2a85f7"
+  },
+  {
+    "name": "result wrong price",
+    "fixture": "result",
+    "check": "binding",
+    "pointer": "/message/parts/0/data/priceMicros",
+    "value": 1
+  }
+]

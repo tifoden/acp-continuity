@@ -1,0 +1,55 @@
+{
+  "name": "Example Lookup",
+  "description": "Read-only interoperability fixture",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://provider.example/acp",
+      "protocolBinding": "HTTP+JSON",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "extensions": [
+      {
+        "uri": "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9",
+        "required": true,
+        "params": {
+          "version": "0.1"
+        }
+      }
+    ]
+  },
+  "securitySchemes": {
+    "access": {
+      "httpAuthSecurityScheme": {
+        "scheme": "Bearer"
+      }
+    }
+  },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "access": {
+          "list": []
+        }
+      }
+    }
+  ],
+  "defaultInputModes": [
+    "application/json"
+  ],
+  "defaultOutputModes": [
+    "application/json"
+  ],
+  "skills": [
+    {
+      "id": "org.example.lookup.v1",
+      "name": "Lookup",
+      "description": "Return query as value",
+      "tags": [
+        "fixture"
+      ]
+    }
+  ]
+}

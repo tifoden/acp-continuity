@@ -1,0 +1,24 @@
+{
+  "message": {
+    "messageId": "6bad97a6-093b-4eba-84d1-86037f2a85f7",
+    "role": "ROLE_AGENT",
+    "extensions": [
+      "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+    ],
+    "parts": [
+      {
+        "mediaType": "application/json",
+        "data": {
+          "op": "result",
+          "inReplyTo": "7af422d0-f2da-4f68-9c59-e79e3cb95e89",
+          "offerId": "45f68fdd-4bd7-4743-8cb9-d8be31ef33fd",
+          "skill": "org.example.lookup.v1",
+          "priceMicros": 0,
+          "output": {
+            "value": "Café Terrace"
+          }
+        }
+      }
+    ]
+  }
+}

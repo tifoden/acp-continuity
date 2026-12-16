@@ -1,0 +1,729 @@
+{
+  "suite": "acp-continuity-home",
+  "version": "0.1",
+  "driver": "python",
+  "passed": 144,
+  "failed": 0,
+  "assertions": [
+    {
+      "case": "discovery",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-version",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-mandatory",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-other-skill",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-other-url",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-redirect",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-duplicate",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "exclude-forbidden",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "discovery",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "decline",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "context-denied",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "invalid-offers",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "baseline-order",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "write-no-approval",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "write-no-approval",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "write-no-approval",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "write-no-approval",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "write-no-approval",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "write-denied",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "write-approved",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "lost-reply",
+      "assertion": "receipt",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "driver",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "discovery",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "terms",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "message-ids",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "public-card",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "destination",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "credential",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "headers",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "framing",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "privacy",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "one-accept",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "outcome",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "minimal-disclosure",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "approval-view",
+      "passed": true
+    },
+    {
+      "case": "mismatched-result",
+      "assertion": "receipt",
+      "passed": true
+    }
+  ]
+}

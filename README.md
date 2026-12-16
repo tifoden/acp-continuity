@@ -1,0 +1,92 @@
+# ACP Continuity
+
+**Agent Continuity Protocol · 0.1 wire draft · 0.1.1 adoption kit**
+[Documentation](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Protocol](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
+
+Keep one conversation at home. Let separately operated agents offer their own capabilities. Compare terms before exposing the question, send only the necessary context to one selected provider and bring a structured result back to the home agent.
+
+A local map assistant might need a district. A competing provider might also demand a phone number. A notes service needs neither to save the chosen place. This draft gives the home a way to ask all three what they support, reject unnecessary disclosures and ask the user before writing.
+
+```text
+Home agent                Map service           Local guide
+    ├── propose ───────────────►│                     │
+    ├── propose ─────────────────────────────────────►│
+    │◄── offer (district) ──────┤                     │
+    │◄── offer (district + email) ────────────────────┤
+    │   local policy allows the district only         │
+    ├── accept (task + district)►                     │
+    │◄── result ────────────────┤                     │
+```
+
+## Run in one minute
+
+Python 3.11+ is enough for the examples. Run from the checkout root.
+
+```sh
+python3 -B examples/lab/server.py --open
+```
+
+The lab starts three local HTTP providers per request. Disable district sharing or select the faster paid quote and inspect the received messages. The records, delays and prices are illustrative. No network accounts, model keys or actual charges are involved. Ctrl+C stops the lab.
+
+```sh
+python3 -B examples/answer.py
+python3 -B examples/handoff.py --interactive
+```
+
+The second example delegates a search and then asks permission to save the validated place through a different provider. It uses two independent credentials and an in-memory notebook.
+
+## Try a first deployment
+
+Run `make pilot` with uv and Python 3.11+. It starts an MCP host, invokes one specialist tool, compares ACP offers and calls a plain HTTP bot. All endpoints and credentials are temporary. Replace the trusted [HTTP mapping](integrations/http/README.md) and [peer directory](integrations/consult/README.md) to evaluate your own authorized services. No MCP host or native bot code changes are required for compatible endpoints.
+
+Building from scratch? Start with the [minimum implementation guide](spec/BASELINE.md). Read the [release notes](CHANGELOG.md), [governance proposal](GOVERNANCE.md) and [A2A discussion draft](docs/A2A-PROPOSAL.md). These proposals have not been submitted to a standards body.
+
+## Integrate
+
+| Starting point | Path |
+| --- | --- |
+| Python home or specialist | Install this checkout with `python3 -m pip install .` in a virtual environment. No runtime dependencies. See [Python SDK](docs/PYTHON.md). |
+| Node.js 22+ home or read-only specialist | Build or install the [TypeScript SDK](sdk/typescript/README.md). |
+| A bot with a native read-only answer API | Bind [the shared question contract](docs/CONTRACTS.md) to a local function. |
+| An existing MCP host or server | Use the [two-way stdio bridge](docs/MCP.md) for explicitly mapped read-only tools. |
+| An existing A2A implementation | See the [official SDK client example](integrations/a2a/README.md). |
+| Any other runtime | Implement the [direct-message profile](spec/PROTOCOL.md) and run the [independent conformance probe](spec/README.md). |
+| Hosting a provider | Read [deployment boundaries](docs/DEPLOYMENT.md) before connecting real users. |
+
+## Smallest complete Python exchange
+
+```python
+import secrets
+from acp_continuity import Peer, Provider, Router, Skill, serve
+
+key = secrets.token_urlsafe(32)
+skill = Skill("org.example.lookup.v1", "Test lookup",
+              lambda data, context: {"value": data["query"]})
+with serve(Provider("Example", [skill], {key: "owner"})) as origin:
+    home = Router([Peer(origin, key)], allow_loopback=True)
+    print(home.discover())
+    reply = home.delegate(skill.id, {"query": "Cedar Park"})
+    print(reply.output["value"])
+```
+
+## What is automatic
+
+1. A home application selects a versioned capability and a pool of linked, trusted accounts. It owns intent classification, voice, memory, credentials and workflow budgets.
+2. The SDK fetches public A2A cards in parallel, matches the exact contract and negotiates locale, effect, cost, retention and estimated latency. Proposal metadata is visible to candidates.
+3. The home rejects excess context requirements and ranks remaining offers by disclosure count, price, retention, latency and configured order. It filters remembered context. **The explicit input object goes to the winner in full.**
+4. Writes require a local approval callback and a provider-side grant. A one-use offer is consumed atomically. The home verifies the returned terms. Applications validate domain output and choose any next step.
+
+There is no open internet scan, automatic vendor sign-in, general intent model, central broker, settlement system, background task stream or verified remote deletion. A provider must support the profile or have an authorized adapter. The SDK does not equalize model quality. This release makes no integration claim for any named consumer service.
+
+## Why this profile
+
+[A2A](https://a2a-protocol.org/latest/specification/) supplies cards and message transport. [MCP](https://modelcontextprotocol.io/specification/2026-07-28) connects hosts and tools. This draft adds a specific pre-disclosure negotiation and one-use execution contract that keeps the home responsible for continuity. Its URI identifies the draft independently of its provisional name. IBM's [Agent Communication Protocol](https://research.ibm.com/projects/agent-communication-protocol) joined A2A. Zed's [Agent Client Protocol](https://zed.dev/acp) serves editors. Other projects have also used [Agent Continuity Protocol](https://github.com/suhitanantula/acp-toolkit). This proposal has no affiliation with them or official standards-body status.
+
+## Verify or contribute
+
+```sh
+make test
+make check
+```
+
+`make test` uses Python alone. `make check` adds npm, Node.js 22+, [uv](https://docs.astral.sh/uv/), optional official SDKs, OpenAPI checks and the cross-language test. It installs locked Node development dependencies and isolated Python test dependencies. See [verification results](docs/VERIFICATION.md) and [how to propose a contract](docs/CONTRACTS.md). No package registry publication is required.

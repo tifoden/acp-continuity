@@ -1,0 +1,13 @@
+{
+  "name": "Local specialist",
+  "origin": "https://assistant.example",
+  "path": "/v1/answer",
+  "auth": "bearer",
+  "locale": "en-US",
+  "readOnly": true,
+  "priceMicros": 0,
+  "retentionSeconds": 0,
+  "etaMs": 2000,
+  "request": {"question": {"$input":"question"}},
+  "textPath": ["answer"]
+}

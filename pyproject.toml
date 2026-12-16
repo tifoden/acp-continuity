@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "acp-continuity"
+version = "0.1.1a1"
+description = "Home-agent delegation and negotiation over A2A 1.0 HTTP+JSON"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+acp_continuity = ["py.typed"]
+
+[project.scripts]
+acp-adapt = "acp_continuity.adapt:main"

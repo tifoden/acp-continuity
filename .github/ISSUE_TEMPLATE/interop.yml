@@ -1,0 +1,40 @@
+name: Interoperability report or bug
+description: Document a successful pairing, mismatch or reproducible implementation issue.
+title: "[Interop] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use synthetic examples. Remove credentials, real hostnames and user data.
+        For a suspected vulnerability, use the private reporting link in the issue chooser.
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Observed outcome
+      options:
+        - Incompatible behavior
+        - Successful pairing
+        - SDK or tooling bug
+    validations:
+      required: true
+  - type: textarea
+    id: implementations
+    attributes:
+      label: Implementations and versions
+      description: Include home and provider versions where relevant, wire version, skill ID, runtime and platform.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Give the minimal local steps or probe command and a sanitized exchange.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Identify the first divergence or summarize what passed. Link the relevant specification section.
+    validations:
+      required: true

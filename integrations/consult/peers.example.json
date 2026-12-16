@@ -1,0 +1,8 @@
+{
+  "locale": "en-US",
+  "peers": [
+    {"domain": "places", "alias": "map", "origin": "https://map.example.org"},
+    {"domain": "places", "alias": "guide", "origin": "https://guide.example.org"},
+    {"domain": "coding", "alias": "dev", "origin": "https://dev.example.org"}
+  ]
+}

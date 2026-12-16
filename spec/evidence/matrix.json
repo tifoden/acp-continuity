@@ -1,0 +1,36 @@
+{
+  "suite": "acp-continuity-matrix",
+  "wire": "0.1",
+  "skill": "org.example.lookup.v1",
+  "transport": "loopback HTTP",
+  "providerProbeWithTwoAccounts": [
+    "python",
+    "typescript"
+  ],
+  "cases": [
+    {
+      "home": "python",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "typescript",
+      "provider": "python",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "python",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    },
+    {
+      "home": "typescript",
+      "provider": "typescript",
+      "lookup": "pass",
+      "localeRefusal": "pass"
+    }
+  ]
+}

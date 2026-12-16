@@ -1,0 +1,29 @@
+{
+  "name": "acp-continuity-client",
+  "version": "0.1.1-draft.1",
+  "description": "ACP Continuity 0.1 router and read provider for Node.js",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "prepack": "npm run build",
+    "test": "npm run build && node --test test/client.test.mjs test/provider.test.mjs",
+    "test:interop": "npm run build && python3 -B test/interop.py"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3"
+  }
+}

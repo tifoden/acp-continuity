@@ -1,0 +1,660 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ACP Continuity 0.1 · HTTP body",
+  "description": "A2A 1.0 HTTP+JSON direct messages. Select Card, Request, Reply or Error for a known direction. Cross-message and trust checks require runtime enforcement.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Card"
+    },
+    {
+      "$ref": "#/$defs/Request"
+    },
+    {
+      "$ref": "#/$defs/Reply"
+    },
+    {
+      "$ref": "#/$defs/Error"
+    }
+  ],
+  "$defs": {
+    "Extension": {
+      "const": "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
+    },
+    "Id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    },
+    "SkillId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*(?:\\.[a-z][a-z0-9_-]*)+\\.v[1-9][0-9]*$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      },
+      "maxLength": 128
+    },
+    "Locale": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    },
+    "Key": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+      "not": {
+        "pattern": "[\\r\\n]"
+      }
+    },
+    "Effect": {
+      "enum": [
+        "read",
+        "write"
+      ]
+    },
+    "Amount": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2147483647
+    },
+    "Value": {
+      "description": "For any JSON type, apply numeric constraints recursively. The parser must also reject duplicate object keys and non-finite numbers.",
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        },
+        {
+          "type": "number",
+          "minimum": -9007199254740991,
+          "maximum": 9007199254740991
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Value"
+          }
+        },
+        {
+          "$ref": "#/$defs/Object"
+        }
+      ]
+    },
+    "Object": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Value"
+      }
+    },
+    "Propose": {
+      "type": "object",
+      "required": [
+        "op",
+        "skill",
+        "locale",
+        "effect",
+        "maxPriceMicros",
+        "maxRetentionSeconds",
+        "maxEtaMs"
+      ],
+      "properties": {
+        "op": {
+          "const": "propose"
+        },
+        "skill": {
+          "$ref": "#/$defs/SkillId"
+        },
+        "locale": {
+          "$ref": "#/$defs/Locale"
+        },
+        "effect": {
+          "$ref": "#/$defs/Effect"
+        },
+        "maxPriceMicros": {
+          "$ref": "#/$defs/Amount"
+        },
+        "maxRetentionSeconds": {
+          "$ref": "#/$defs/Amount"
+        },
+        "maxEtaMs": {
+          "$ref": "#/$defs/Amount"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Decline": {
+      "type": "object",
+      "required": [
+        "op",
+        "inReplyTo",
+        "reason"
+      ],
+      "properties": {
+        "op": {
+          "const": "decline"
+        },
+        "inReplyTo": {
+          "$ref": "#/$defs/Id"
+        },
+        "reason": {
+          "enum": [
+            "skill",
+            "locale",
+            "effect",
+            "price",
+            "retention",
+            "latency",
+            "busy"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "Offer": {
+      "type": "object",
+      "required": [
+        "op",
+        "inReplyTo",
+        "offerId",
+        "skill",
+        "locale",
+        "effect",
+        "priceMicros",
+        "retentionSeconds",
+        "etaMs",
+        "requiredContext",
+        "expiresAt"
+      ],
+      "properties": {
+        "op": {
+          "const": "offer"
+        },
+        "inReplyTo": {
+          "$ref": "#/$defs/Id"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Id"
+        },
+        "skill": {
+          "$ref": "#/$defs/SkillId"
+        },
+        "locale": {
+          "$ref": "#/$defs/Locale"
+        },
+        "effect": {
+          "$ref": "#/$defs/Effect"
+        },
+        "priceMicros": {
+          "$ref": "#/$defs/Amount"
+        },
+        "retentionSeconds": {
+          "$ref": "#/$defs/Amount"
+        },
+        "etaMs": {
+          "$ref": "#/$defs/Amount"
+        },
+        "requiredContext": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 32,
+          "items": {
+            "$ref": "#/$defs/Key"
+          }
+        },
+        "expiresAt": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "Unix time in seconds. Enforce the 120 s window at runtime."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Accept": {
+      "type": "object",
+      "required": [
+        "op",
+        "offerId",
+        "input",
+        "context"
+      ],
+      "properties": {
+        "op": {
+          "const": "accept"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Id"
+        },
+        "input": {
+          "$ref": "#/$defs/Object"
+        },
+        "context": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "$ref": "#/$defs/Key"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/Value"
+          },
+          "description": "Exactly the keys requested by the accepted offer, all authorized locally."
+        }
+      },
+      "additionalProperties": false
+    },
+    "Result": {
+      "type": "object",
+      "required": [
+        "op",
+        "inReplyTo",
+        "offerId",
+        "skill",
+        "priceMicros",
+        "output"
+      ],
+      "properties": {
+        "op": {
+          "const": "result"
+        },
+        "inReplyTo": {
+          "$ref": "#/$defs/Id"
+        },
+        "offerId": {
+          "$ref": "#/$defs/Id"
+        },
+        "skill": {
+          "$ref": "#/$defs/SkillId"
+        },
+        "priceMicros": {
+          "$ref": "#/$defs/Amount"
+        },
+        "output": {
+          "$ref": "#/$defs/Object"
+        }
+      },
+      "additionalProperties": false
+    },
+    "Request": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "object",
+          "required": [
+            "messageId",
+            "role",
+            "extensions",
+            "parts"
+          ],
+          "properties": {
+            "messageId": {
+              "$ref": "#/$defs/Id"
+            },
+            "role": {
+              "const": "ROLE_USER"
+            },
+            "extensions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "$ref": "#/$defs/Extension"
+              }
+            },
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "mediaType",
+                  "data"
+                ],
+                "properties": {
+                  "mediaType": {
+                    "const": "application/json"
+                  },
+                  "data": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/Propose"
+                      },
+                      {
+                        "$ref": "#/$defs/Accept"
+                      }
+                    ]
+                  },
+                  "text": false,
+                  "raw": false,
+                  "url": false
+                }
+              }
+            }
+          }
+        },
+        "task": false
+      }
+    },
+    "Reply": {
+      "type": "object",
+      "required": [
+        "message"
+      ],
+      "properties": {
+        "message": {
+          "type": "object",
+          "required": [
+            "messageId",
+            "role",
+            "extensions",
+            "parts"
+          ],
+          "properties": {
+            "messageId": {
+              "$ref": "#/$defs/Id"
+            },
+            "role": {
+              "const": "ROLE_AGENT"
+            },
+            "extensions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "$ref": "#/$defs/Extension"
+              }
+            },
+            "parts": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 1,
+              "items": {
+                "type": "object",
+                "required": [
+                  "mediaType",
+                  "data"
+                ],
+                "properties": {
+                  "mediaType": {
+                    "const": "application/json"
+                  },
+                  "data": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/$defs/Offer"
+                      },
+                      {
+                        "$ref": "#/$defs/Decline"
+                      },
+                      {
+                        "$ref": "#/$defs/Result"
+                      }
+                    ]
+                  },
+                  "text": false,
+                  "raw": false,
+                  "url": false
+                }
+              }
+            }
+          }
+        },
+        "task": false
+      }
+    },
+    "Card": {
+      "type": "object",
+      "required": [
+        "name",
+        "description",
+        "version",
+        "supportedInterfaces",
+        "capabilities",
+        "defaultInputModes",
+        "defaultOutputModes",
+        "skills"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "supportedInterfaces": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": [
+              "url",
+              "protocolBinding",
+              "protocolVersion"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "pattern": "^https?://[^/?#@]+/acp$"
+              },
+              "protocolBinding": {
+                "const": "HTTP+JSON"
+              },
+              "protocolVersion": {
+                "const": "1.0"
+              }
+            }
+          },
+          "items": {
+            "type": "object",
+            "required": [
+              "url",
+              "protocolBinding",
+              "protocolVersion"
+            ],
+            "properties": {
+              "url": {
+                "type": "string",
+                "minLength": 1
+              },
+              "protocolBinding": {
+                "type": "string",
+                "minLength": 1
+              },
+              "protocolVersion": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        },
+        "capabilities": {
+          "type": "object",
+          "required": [
+            "extensions"
+          ],
+          "properties": {
+            "extensions": {
+              "type": "array",
+              "contains": {
+                "type": "object",
+                "required": [
+                  "uri",
+                  "required",
+                  "params"
+                ],
+                "properties": {
+                  "uri": {
+                    "$ref": "#/$defs/Extension"
+                  },
+                  "required": {
+                    "const": true
+                  },
+                  "params": {
+                    "type": "object",
+                    "required": [
+                      "version"
+                    ],
+                    "properties": {
+                      "version": {
+                        "const": "0.1"
+                      }
+                    }
+                  }
+                }
+              },
+              "items": {
+                "type": "object",
+                "required": [
+                  "uri"
+                ],
+                "properties": {
+                  "uri": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "defaultInputModes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "defaultOutputModes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "skills": {
+          "type": "array",
+          "contains": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/SkillId"
+              }
+            }
+          },
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "description",
+              "tags"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "details"
+          ],
+          "properties": {
+            "code": {
+              "type": "integer",
+              "minimum": 400,
+              "maximum": 599
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1
+            },
+            "details": {
+              "type": "array",
+              "contains": {
+                "type": "object",
+                "required": [
+                  "@type",
+                  "reason",
+                  "domain"
+                ],
+                "properties": {
+                  "@type": {
+                    "const": "type.googleapis.com/google.rpc.ErrorInfo"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "domain": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "items": {
+                "type": "object",
+                "required": [
+                  "@type"
+                ],
+                "properties": {
+                  "@type": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
