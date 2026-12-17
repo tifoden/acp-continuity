@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import http.client
 import re
+import socket
 import threading
+import time
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
@@ -31,8 +33,71 @@ def verify_origin(origin: str, allow_loopback: bool = False) -> None:
     )
 
 
+def _media_type(value: str, expected: str) -> bool:
+    # HTTPResponse.getheader joins repeated fields with a comma, which fails here.
+    return (
+        re.fullmatch(
+            r"[ \t]*"
+            + re.escape(expected)
+            + r'(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*',
+            value,
+            re.ASCII | re.IGNORECASE,
+        )
+        is not None
+    )
+
+
+class RequestWindow:
+    """Interrupt outstanding sockets together, including trickling response bodies."""
+
+    def __init__(self, deadline: float | None):
+        self.deadline = deadline
+        self._lock = threading.Lock()
+        self._closed = False
+        self._sockets: set[socket.socket] = set()
+
+    def remaining(self) -> float | None:
+        if self.deadline is None:
+            return None
+        return max(0.0, self.deadline - time.monotonic())
+
+    def close(self) -> None:
+        with self._lock:
+            self._closed = True
+            for sock in self._sockets:
+                with suppress(OSError):
+                    sock.shutdown(socket.SHUT_RDWR)
+
+    def request(
+        self, origin: str, timeout: float, body: bytes | None = None, token: str = ""
+    ) -> Json:
+        with self._lock:
+            remaining = self.remaining()
+            if self._closed or remaining == 0:
+                raise TimeoutError
+            if remaining is not None:
+                timeout = min(timeout, remaining)
+        return request(origin, timeout, body, token, _window=self)
+
+    def track(self, sock: socket.socket) -> None:
+        with self._lock:
+            # A connect or DNS lookup may finish after the caller stopped waiting.
+            if self._closed or self.remaining() == 0:
+                raise TimeoutError
+            self._sockets.add(sock)
+
+    def release(self, sock: socket.socket) -> None:
+        with self._lock:
+            self._sockets.discard(sock)
+
+
 def request(
-    origin: str, timeout: float, body: bytes | None = None, token: str = ""
+    origin: str,
+    timeout: float,
+    body: bytes | None = None,
+    token: str = "",
+    *,
+    _window: RequestWindow | None = None,
 ) -> Json:
     """No redirects, proxies, cookies, host rewriting or ambient credentials."""
     url = urlsplit(origin)
@@ -42,7 +107,13 @@ def request(
         else http.client.HTTPConnection
     )
     conn = conn_type(url.netloc, timeout=timeout)
+    sock = None
     try:
+        if _window is not None:
+            conn.connect()
+            sock = conn.sock
+            assert sock is not None
+            _window.track(sock)
         if body is None:
             conn.request("GET", w.CARD, headers={"Accept": "application/json"})
         else:
@@ -60,8 +131,8 @@ def request(
             )
         with conn.getresponse() as res:
             w.check(res.status == 200)
-            mime = res.getheader("Content-Type", "").split(";")[0].lower().strip()
-            w.check(mime == ("application/json" if body is None else w.MIME))
+            expected = "application/json" if body is None else w.MIME
+            w.check(_media_type(res.getheader("Content-Type", ""), expected))
             w.check(res.getheader("Content-Encoding", "identity") == "identity")
             declared = res.length
             w.check(declared is None or declared <= w.LIMIT)
@@ -69,6 +140,8 @@ def request(
             w.check(declared is None or len(raw) == declared)
             return w.decode(raw)
     finally:
+        if _window is not None and sock is not None:
+            _window.release(sock)
         conn.close()
 
 
@@ -125,9 +198,8 @@ def respond(
             return error(400, "VERSION_NOT_SUPPORTED")
         if header("a2a-extensions") != w.EXT:
             return error(400, "EXTENSION_SUPPORT_REQUIRED")
-        if (
-            header("content-encoding")
-            or header("content-type").split(";")[0].strip().lower() != w.MIME
+        if header("content-encoding") or not _media_type(
+            header("content-type"), w.MIME
         ):
             return error(415, "UNSUPPORTED_MEDIA_TYPE")
         if len(body) > w.LIMIT:

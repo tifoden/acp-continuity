@@ -1,6 +1,18 @@
 # ACP Connect
 
-ACP Connect 是运行在你电脑上的个人中继服务。它按领域将问题转给相应的客户端。接收方读取问题前，你可以先审核并批准请求。
+借助 ACP，智能体可以在调用连接器之前商定委托条件。选择公开代码仓库或 Threads 公开账号，即可在浏览器中体验。
+
+## 使用公开信息体验
+
+<div id="connect-example"></div>
+
+浏览器会发现两个本地适配器。接受报价后，只有选中的适配器会收到输入。展开消息，查看适用于本地请求准备阶段的条件。外部服务各自执行自己的政策。
+
+仓库查询会直接调用 [DeepWiki MCP](https://docs.devin.ai/work-with-devin/deepwiki-mcp)。选择 Threads 后，网页将生成可发送到已登录 Muse 对话的消息。在转交其他机器人前，请先核对回复。网页无法访问你的登录会话。
+
+## 连接现有机器人
+
+如果机器人可以向外发送 HTTPS 请求，[参考实现](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect) 支持将结果返回原始对话。用户负责发送准备好的消息并核对公开回复。适配器和审批界面都在用户设备上运行。该示例为可选实现。
 
 ## 在本机试用
 

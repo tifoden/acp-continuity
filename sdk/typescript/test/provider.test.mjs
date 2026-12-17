@@ -1,11 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { request } from 'node:http';
 import { Provider, serve, Router, EXTENSION } from '../dist/index.js';
 import { encode, proposal } from '../dist/wire.js';
 
 const id = 'org.example.lookup.v1';
 const alice = randomUUID(), bob = randomUUID(), unlinked = randomUUID();
+
+test('accepts only bare media types or a single UTF-8 charset on requests', async t => {
+  const {origin} = await fixture(t);
+  const mime = 'application/a2a+json';
+  for (const [type, status] of [
+    [mime.toUpperCase() + '; Charset="UTF-8"', 200],
+    [mime + '; charset=utf-8', 200],
+    [mime + '; charset=iso-8859-1', 415],
+    [mime + '; charset=UTF-8; charset=UTF-8', 415],
+    [mime + '; profile=anything', 415],
+    [[mime,mime], 400],
+  ]) {
+    const code = await new Promise((resolve, reject) => {
+      const req = request(origin + '/acp/message:send', {
+        method:'POST', agent:false,
+        headers:{'Authorization':'Bearer ' + alice, 'A2A-Version':'1.0',
+          'A2A-Extensions':EXTENSION, 'Content-Type':type},
+      }, res => {
+        res.resume();
+        resolve(res.statusCode);
+      });
+      req.on('error', reject);
+      req.end(encode(proposal(id,{})).body);
+    });
+    assert.equal(code, status);
+  }
+});
 function provider(skill = {}, opts = {}) {
   return new Provider({
     name:'Lookup',

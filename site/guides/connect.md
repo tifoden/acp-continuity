@@ -1,6 +1,18 @@
 # ACP Connect
 
-ACP Connect runs on your computer. It routes a question to the client you choose by domain. You review requests between agents before the recipient can read them.
+ACP lets an agent agree on the scope of a request before it calls a connector. Try it in the browser with a public repository or a public Threads account.
+
+## Try a public request
+
+<div id="connect-example"></div>
+
+The browser discovers two local adapters. Only the selected adapter receives the input after an offer is accepted. Inspect the messages to see which terms apply to the local preparation step. External services have their own policies.
+
+The repository route calls [DeepWiki MCP](https://docs.devin.ai/work-with-devin/deepwiki-mcp) directly. The Threads route prepares a message for your signed-in Muse chat. Review the result before sharing it with another bot. The page has no access to your sessions.
+
+## Connect existing bots
+
+For bots that can make outbound HTTPS requests, the optional [reference bridge](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect) supports a return path to the original chat. A user sends the prepared messages and reviews the public reply. Both adapters and the approval screen run on the owner’s device. The protocol works independently of this example.
 
 ## Try a local exchange
 

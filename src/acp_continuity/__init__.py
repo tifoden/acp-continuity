@@ -4,6 +4,7 @@ from .asgi import asgi_app
 from .client import (
     Approval,
     ApprovalRequired,
+    DeadlineExceeded,
     Decision,
     NoMatch,
     OutcomeUnknown,
@@ -21,6 +22,7 @@ __all__ = [
     "Approval",
     "ApprovalRequired",
     "Call",
+    "DeadlineExceeded",
     "Decision",
     "NoMatch",
     "OutcomeUnknown",

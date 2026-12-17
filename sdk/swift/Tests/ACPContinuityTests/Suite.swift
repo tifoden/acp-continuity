@@ -8,6 +8,22 @@ final class Suite: XCTestCase {
         try Peer(origin: origin, token: "temporary-test-credential", skills: [skill], contextKeys: ["district"])
     }
 
+    func testResponseContentType() {
+        for mime in ["application/json", "application/a2a+json"] {
+            for value in [mime, mime + ";charset=utf-8",
+                          " \t" + mime.uppercased() + " ; Charset\t= \"UTF-8\" "] {
+                XCTAssertTrue(validContentType(value, expected: mime), value)
+            }
+            XCTAssertFalse(validContentType(nil, expected: mime))
+            for value in ["", "text/plain", mime + ", " + mime, mime + ";",
+                          mime + "; charset=iso-8859-1", mime + "; charset=UTF-8; charset=UTF-8",
+                          mime + "; charset=\"utf-8", mime + "; profile=x", mime + "; charset=utf-8; x=y",
+                          mime + "; charſet=UTF-8", mime + "\n"] {
+                XCTAssertFalse(validContentType(value, expected: mime), value)
+            }
+        }
+    }
+
     func testRoundTrip() throws {
         let value = JSON.object(["α": "公园 · 🌳", "more": .array([.null,.bool(true),.number(0.5)])])
         XCTAssertEqual(try JSON.parse(value.encoded()), value)

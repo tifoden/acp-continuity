@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createServer, type IncomingMessage, type RequestListener } from 'node:http';
 import { once } from 'node:events';
-import { checkOrigin, validToken } from './transport.js';
+import { checkOrigin, mediaType, validToken } from './transport.js';
 import { bounded, check, decode, encode, exact, EXTENSION, keyList, LIMIT, parseRequest,
   proposal, snapshot, type JsonObject } from './wire.js';
 
@@ -135,7 +135,7 @@ export class Provider {
     if (!account) throw new Refusal(401, 'UNAUTHENTICATED');
     if (header(req,'a2a-version') !== '1.0') throw new Refusal(400, 'VERSION_NOT_SUPPORTED');
     if (header(req,'a2a-extensions') !== EXTENSION) throw new Refusal(400, 'EXTENSION_SUPPORT_REQUIRED');
-    if (header(req,'content-type').split(';')[0]?.trim().toLowerCase() !== MIME ||
+    if (!mediaType(header(req,'content-type'), MIME) ||
       header(req,'content-encoding')) throw new Refusal(415, 'UNSUPPORTED_MEDIA_TYPE');
 
     const data = await read(req);

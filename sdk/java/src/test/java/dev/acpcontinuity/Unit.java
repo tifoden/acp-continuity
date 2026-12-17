@@ -18,6 +18,23 @@ public final class Unit {
     }
 
     public static void main(String[] args) throws Exception {
+        for (String mime : List.of("application/json", "application/a2a+json")) {
+            for (String value : List.of(mime, mime + ";charset=utf-8",
+                    " \t" + mime.toUpperCase(Locale.ROOT) + " ; Charset\t= \"UTF-8\" ")) {
+                if (!Transport.validContentType(List.of(value), mime)) throw new AssertionError(value);
+                checks++;
+            }
+            for (String value : List.of("", "text/plain", mime + ", " + mime, mime + ";",
+                    mime + "; charset=iso-8859-1", mime + "; charset=UTF-8; charset=UTF-8",
+                    mime + "; charset=\"utf-8", mime + "; profile=x", mime + "; charset=utf-8; x=y",
+                    mime + "; charſet=UTF-8", mime + "\n")) {
+                if (Transport.validContentType(List.of(value), mime)) throw new AssertionError(value);
+                checks++;
+            }
+            if (Transport.validContentType(List.of(), mime)
+                    || Transport.validContentType(List.of(mime, mime), mime)) throw new AssertionError(mime);
+            checks += 2;
+        }
         var sample = Map.of("words","🌳 공원\nαβ", "nested",Arrays.asList(true, null, Map.of("n",1L)));
         if (!Json.freeze(sample).equals(sample)) throw new AssertionError();
         checks++;

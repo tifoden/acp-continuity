@@ -52,7 +52,7 @@
   "security": "Security",
   "summary": "An open protocol for delegating work across agent services. Compare offers, control context sharing and bring results back to your home agent.",
   "intro": "ACP is an open protocol for delegating work across AI services. Your agent compares offers before sending your request to one provider.",
-  "connectDesc": "Route a question between your MCP clients.",
+  "connectDesc": "Try a public lookup and inspect the ACP messages.",
   "hosts": "MCP hosts",
   "hostsDesc": "Connect multiple services through one tool.",
   "services": "HTTP services",

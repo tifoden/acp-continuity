@@ -57,6 +57,7 @@ jobs:
         run: |
           npm ci --prefix site --ignore-scripts
           node integrations/connect/test_console.mjs
+          node integrations/connect/test_personal.mjs
       - name: Check ADK request headers and FastMCP stdio behavior
         if: matrix.python == '3.13'
         run: |

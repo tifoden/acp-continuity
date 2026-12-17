@@ -11,7 +11,7 @@ test:
 
 interop:
 	$(UV) --with jsonschema==4.25.1 python -B spec/test_conformance.py
-	$(UV) --with jsonschema==4.25.1 python -B spec/conformance.py --reference
+	$(UV) --with jsonschema==4.25.1 python -B spec/conformance.py --reference --check-charset
 	$(UV) --with openapi-spec-validator==0.8.5 openapi-spec-validator spec/openapi.json
 	$(UV) --with a2a-sdk==1.4.1 python -B integrations/a2a/check.py
 	$(UV) --with mcp==2.3.0 python -B integrations/mcp/test_bridge.py
@@ -26,7 +26,7 @@ matrix: typescript
 	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
 
 connect-check:
-	$(UV) --with mcp==2.3.0 python -B -m unittest discover -s integrations/connect -p 'test_*.py'
+	$(UV) --with mcp==2.3.0 --with certifi==2026.11.20 python -B -m unittest discover -s integrations/connect -p 'test_*.py'
 	$(UV) --with mcp==2.3.0 python -B integrations/connect/pilot.py
 
 pilot: connect-check

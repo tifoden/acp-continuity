@@ -14,7 +14,7 @@ from urllib.parse import urlsplit
 from . import wire as w
 from .answer import ANSWER, answer_skill
 from .provider import Provider
-from .transport import serve, verify_origin
+from .transport import _media_type, serve, verify_origin
 
 _FIELDS = {
     "name",
@@ -60,8 +60,7 @@ def _post(origin: str, path: str, payload: bytes, key: str | None) -> w.Json:
         with conn.getresponse() as res:
             w.check(res.status == 200)
             w.check(
-                res.getheader("Content-Type", "").split(";")[0].lower().strip()
-                == "application/json"
+                _media_type(res.getheader("Content-Type", ""), "application/json")
             )
             w.check(res.getheader("Content-Encoding", "identity") == "identity")
             n = res.length

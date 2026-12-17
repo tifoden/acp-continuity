@@ -10,6 +10,12 @@ export type Peer = Readonly<{
 }>;
 const MIME = 'application/a2a+json';
 
+export function mediaType(value: string | undefined, expected: string) {
+  if (value === undefined) return false;
+  const match = /^[ \t]*([^ \t;]+)(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*$/i.exec(value);
+  return match?.[1]?.toLowerCase() === expected;
+}
+
 export function checkOrigin(origin: string, allowLoopback: boolean) {
   const url = new URL(origin);
   check(typeof origin === 'string' && url.origin === origin && url.port !== '0');
@@ -42,7 +48,7 @@ export function pin(peers: readonly Peer[], allowLoopback: boolean): Peer[] {
 }
 
 // One request per socket. No redirects, transparent retries or card-specified URLs.
-function request(peer: Peer, timeoutMs: number, body?: Buffer): Promise<JsonObject> {
+function request(peer: Peer, timeoutMs: number, body?: Buffer, signal?: AbortSignal): Promise<JsonObject> {
   const url = new URL(peer.origin + (body ? '/acp/message:send' : '/.well-known/agent-card.json'));
   const client = url.protocol === 'https:' ? https : http;
   const mime = body ? MIME : 'application/json';
@@ -52,15 +58,16 @@ function request(peer: Peer, timeoutMs: number, body?: Buffer): Promise<JsonObje
     'Content-Type': mime, 'Content-Length': body.length,
   });
   return new Promise((resolve, reject) => {
+    const timeout = AbortSignal.timeout(timeoutMs);
     const req = client.request(url, {
       method: body ? 'POST' : 'GET', headers, agent: false, rejectUnauthorized: true,
-      maxHeaderSize: 16 * 1024, signal: AbortSignal.timeout(timeoutMs),
+      maxHeaderSize: 16 * 1024, signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });
     req.on('error', reject);
     req.once('response', async res => {
       try {
-        const type = res.headers['content-type']?.split(';')[0]?.trim().toLowerCase();
-        check(res.statusCode === 200 && type === mime);
+        const types = res.headersDistinct['content-type'];
+        check(res.statusCode === 200 && types?.length === 1 && mediaType(types[0], mime));
         check(!res.headers['content-encoding'] || res.headers['content-encoding'] === 'identity');
         check(Number(res.headers['content-length'] ?? 0) <= LIMIT);
         const chunks: Buffer[] = [];
@@ -81,11 +88,11 @@ function request(peer: Peer, timeoutMs: number, body?: Buffer): Promise<JsonObje
   });
 }
 
-export async function discover(peer: Peer, timeoutMs: number) {
-  const ids = skills(await request(peer, timeoutMs), peer.origin);
+export async function discover(peer: Peer, timeoutMs: number, signal?: AbortSignal) {
+  const ids = skills(await request(peer, timeoutMs, undefined, signal), peer.origin);
   return ids.filter(id => peer.skills === undefined || peer.skills.includes(id));
 }
 
-export async function send(peer: Peer, timeoutMs: number, message: {body: Buffer, id: string}) {
-  return reply(await request(peer, timeoutMs, message.body), message.id);
+export async function send(peer: Peer, timeoutMs: number, message: {body: Buffer, id: string}, signal?: AbortSignal) {
+  return reply(await request(peer, timeoutMs, message.body, signal), message.id);
 }

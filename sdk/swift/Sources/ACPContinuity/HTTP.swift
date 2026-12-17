@@ -3,6 +3,14 @@ import Foundation
 import FoundationNetworking
 #endif
 
+// Foundation's mimeType strips parameters and can hide comma-joined duplicates.
+func validContentType(_ value: String?, expected: String) -> Bool {
+    guard let value, value.utf8.allSatisfy({ $0 < 128 }) else { return false }
+    let pattern = #"[ \t]*"# + NSRegularExpression.escapedPattern(for: expected)
+        + #"(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*"#
+    return matches(value.lowercased(), pattern)
+}
+
 /// Per-exchange ephemeral session. Delegate state is confined to its serial callback queue.
 private final class Exchange: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     let mime: String
@@ -25,7 +33,8 @@ private final class Exchange: NSObject, URLSessionDataDelegate, @unchecked Senda
     func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
                     completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void) {
         guard let http = response as? HTTPURLResponse, http.statusCode == 200,
-              http.mimeType?.lowercased() == mime, http.expectedContentLength <= JSON.limit,
+              validContentType(http.value(forHTTPHeaderField: "Content-Type"), expected: mime),
+              http.expectedContentLength <= JSON.limit,
               http.value(forHTTPHeaderField: "Content-Encoding") == nil else {
             completionHandler(.cancel)
             return

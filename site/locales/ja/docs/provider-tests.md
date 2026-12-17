@@ -25,6 +25,8 @@ PASS  7 golden bodies and 42 negative vectors
 PASS  15 HTTP exchanges, account isolation checked
 ```
 
+`--reference` または `--origin` と一緒に `--check-charset` を指定すると、UTF-8 の本文に別の文字コードを宣言した提案を 1 件追加します。この任意の検査では HTTP 415 を期待します。すべての実行で応答のメディア型全体を検証します。[時間制限](../../../../spec/ROUTING.md)、[操作の復旧](../../../../spec/OPERATIONS.md)、[スキル契約の例](../../../../examples/contracts/)も参照してください。
+
 新規に実装する場合は、[仕様のみを収めた ZIP ファイル](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip)と [SHA-256 チェックサム](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip.sha256)をダウンロードしてください。ZIP ファイルには通信規則、OpenAPI 文書、スキーマ、7 件の本文例、ローカルテスト用の契約が含まれます。実装者には展開した資料だけを共有してください。実行可能なテストを渡す前に、実装者のソースコードの版を固定します。ローカルで同じパッケージを作成するには `python3 -B spec/bundle.py` を実行します。
 
 ## 別のプロバイダーをテストする

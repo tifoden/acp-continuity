@@ -17,6 +17,48 @@ import (
 const testSkill = "org.example.lookup.v1"
 const testToken = "only-for-unit-tests-1234567890"
 
+func TestResponseContentType(t *testing.T) {
+	for _, typ := range []string{"application/json", media} {
+		for _, tc := range []struct {
+			headers []string
+			valid   bool
+		}{
+			{[]string{typ}, true},
+			{[]string{typ + ";charset=UTF-8"}, true},
+			{[]string{strings.ToUpper(typ) + " ;\tCharset = \"utf-8\""}, true},
+			{[]string{typ + "; charset=iso-8859-1"}, false},
+			{[]string{strings.Replace(typ, "i", "İ", 1)}, false},
+			{[]string{typ + "; charset=utf-8; charset=utf-8"}, false},
+			{[]string{typ + "; charset=utf-8; charset=utf-16"}, false},
+			{[]string{typ + "; charset*=utf-8''utf-8"}, false},
+			{[]string{typ + "; profile=other"}, false},
+			{[]string{typ + ";"}, false},
+			{[]string{typ, typ}, false},
+		} {
+			svc := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				for _, value := range tc.headers {
+					w.Header().Add("Content-Type", value)
+				}
+				fmt.Fprint(w, "{}")
+			}))
+			p := Peer{Origin: svc.URL, Token: testToken}
+			home, err := NewRouter([]Peer{p}, Options{AllowLoopback: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			var body []byte
+			if typ == media {
+				body = []byte("{}")
+			}
+			got := home.exchange(context.Background(), p, body)
+			svc.Close()
+			if (got != nil) != tc.valid {
+				t.Errorf("Content-Type %q, accepted = %t", tc.headers, got != nil)
+			}
+		}
+	}
+}
+
 func TestPinnedOrigin(t *testing.T) {
 	for _, raw := range []string{"https://example.com", "https://x.example:8001", "https://[2001:db8::1]"} {
 		if !validOrigin(raw, false) {

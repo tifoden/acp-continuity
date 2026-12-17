@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"mime"
 	"net/http"
 	"net/netip"
 	"net/url"
@@ -17,6 +16,22 @@ import (
 const media = "application/a2a+json"
 
 var dnsLabel = regexp.MustCompile("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")
+var utf8Parameter = regexp.MustCompile("^[ \t]*charset[ \t]*=[ \t]*(utf-8|\"utf-8\")[ \t]*$")
+
+// Parse the single permitted parameter directly. A parameter map can collapse
+// repeated charset declarations with identical values.
+func validContentType(values []string, expected string) bool {
+	if len(values) != 1 {
+		return false
+	}
+	for _, c := range values[0] {
+		if c > 127 {
+			return false
+		}
+	}
+	typ, param, present := strings.Cut(strings.ToLower(values[0]), ";")
+	return strings.Trim(typ, " \t") == expected && (!present || utf8Parameter.MatchString(param))
+}
 
 func validOrigin(raw string, local bool) bool {
 	u, err := url.Parse(raw)
@@ -84,8 +99,7 @@ func (r *Router) exchange(ctx context.Context, p Peer, body []byte) Object {
 		return nil
 	}
 	defer res.Body.Close()
-	ct, _, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
-	if err != nil || ct != typ || res.StatusCode != 200 || len(res.Header.Values("Content-Type")) != 1 ||
+	if res.StatusCode != 200 || !validContentType(res.Header.Values("Content-Type"), typ) ||
 		len(res.Header.Values("Content-Encoding")) > 0 || res.ContentLength > limit {
 		return nil
 	}

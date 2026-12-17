@@ -25,6 +25,8 @@ PASS  7 golden bodies and 42 negative vectors
 PASS  15 HTTP exchanges, account isolation checked
 ```
 
+Pass `--check-charset` with `--reference` or `--origin` to add one proposal whose UTF-8 bytes declare a different encoding. This optional check expects HTTP 415. All runs validate the full response media type. See [timing controls](ROUTING.md), [operation recovery](OPERATIONS.md) and the [skill contract example](../examples/contracts/).
+
 For a fresh implementation, download the [specification-only ZIP](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip) and [SHA-256](https://tifoden.github.io/acp-continuity/wire/acp-spec-0.1.zip.sha256). It includes the wire rules, OpenAPI, schemas, seven example bodies and local test contracts. Share only the extracted packet with the implementer. Freeze their source before giving them the executable tests. Use `python3 -B spec/bundle.py` to build the same packet locally.
 
 ## Test another provider

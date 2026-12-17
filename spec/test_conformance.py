@@ -85,6 +85,13 @@ class ProbeTests(unittest.TestCase):
                 probe.run()
         return probe, requests
 
+    def test_charset_policy(self):
+        for mime in (c.MIME, "application/json"):
+            self.assertEqual(c.media_type(mime.upper() + '; CHARSET="UTF-8"'), mime)
+            self.assertEqual(c.media_type(mime + "; charset=utf-8"), mime)
+            for suffix in ("; charset=iso-8859-1", "; charset=utf-8; charset=utf-8", ", " + mime):
+                self.assertIsNone(c.media_type(mime + suffix))
+
     def test_replay_preserves_the_fresh_query(self):
         for second in (True, False):
             with self.subTest(second=second):

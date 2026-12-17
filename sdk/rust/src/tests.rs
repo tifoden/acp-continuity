@@ -8,6 +8,51 @@ fn peer(origin: &str) -> Peer {
     Peer::new(origin, "disposable-local-fixture-only")
 }
 
+#[test]
+fn response_content_type() {
+    use std::io::{BufRead, BufReader, Write};
+    use std::net::TcpListener;
+
+    let client = transport::client(Duration::from_secs(3)).unwrap();
+    for mime in ["application/json", "application/a2a+json"] {
+        for (value, valid) in [
+            (mime.to_owned(), true),
+            (format!("{mime};charset=UTF-8"), true),
+            (
+                format!("{} ;\tCharset = \"utf-8\"", mime.to_ascii_uppercase()),
+                true,
+            ),
+            (format!("{mime}; charset=iso-8859-1"), false),
+            (mime.replacen('i', "İ", 1), false),
+            (format!("{mime}; charset=utf-8; charset=utf-8"), false),
+            (format!("{mime}; charset=utf-8; charset=utf-16"), false),
+            (format!("{mime}; charset*=utf-8''utf-8"), false),
+            (format!("{mime}; profile=other"), false),
+            (format!("{mime};"), false),
+            (format!("{mime}\r\nContent-Type: {mime}"), false),
+        ] {
+            let server = TcpListener::bind("127.0.0.1:0").unwrap();
+            let p = peer(&format!("http://{}", server.local_addr().unwrap()));
+            let reply = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: {value}\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{{}}"
+            );
+            let worker = std::thread::spawn(move || {
+                let (mut stream, _) = server.accept().unwrap();
+                for line in BufReader::new(&stream).lines() {
+                    if line.unwrap().is_empty() {
+                        break;
+                    }
+                }
+                stream.write_all(reply.as_bytes()).unwrap();
+            });
+            let body = (mime != "application/json").then(Vec::new);
+            let got = transport::exchange(&client, &p, body);
+            worker.join().unwrap();
+            assert_eq!(got.is_some(), valid, "Content-Type {value:?}");
+        }
+    }
+}
+
 fn offer() -> Value {
     json!({"op":"offer","inReplyTo":Uuid::new_v4().to_string(),"offerId":Uuid::new_v4().to_string(),
            "skill":SKILL,"locale":"en","effect":"read","priceMicros":0.0,

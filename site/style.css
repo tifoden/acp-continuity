@@ -1863,3 +1863,140 @@ html:lang(ko) .crumb {
 .bench div > p:first-child {
   margin-top: 0;
 }
+
+/* In-page request inspector */
+#connect-example {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: clamp(15px, 3vw, 25px);
+  margin: 1rem 0 1.6rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+#connect-example label {
+  font-weight: 550;
+  color: var(--ink);
+  font-size: 15px;
+}
+#connect-example .lookup-row {
+  display: flex;
+  gap: 10px;
+  margin: 10px 0;
+}
+#connect-example input {
+  padding: 9px 12px;
+  font: 15px/1.5 var(--mono);
+  color: var(--ink);
+  border-radius: 7px;
+  border: 1px solid #c5c8cf;
+  min-width: 0;
+  flex: 1;
+}
+#connect-example .lookup-examples {
+  display: flex;
+  gap: 4px 16px;
+  flex-wrap: wrap;
+}
+#connect-example .lookup-examples button {
+  background: none;
+  cursor: pointer;
+  color: var(--accent);
+  font: 13px/1.7 var(--mono);
+  padding: 0;
+  border: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#connect-example .lookup-examples button:hover {
+  text-decoration: underline;
+}
+#connect-example .lookup-note {
+  font-size: 14px;
+  color: var(--soft);
+  margin-top: 14px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+#connect-example .button {
+  cursor: pointer;
+  min-height: 42px;
+  font-size: 15px;
+}
+#connect-example button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+#connect-example .lookup-result:not(:empty) {
+  margin-top: 19px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+#connect-example .lookup-result a {
+  font-size: 14px;
+  margin-left: 14px;
+  display: inline-block;
+}
+#connect-example ul {
+  padding-left: 20px;
+  list-style: none;
+}
+#connect-example summary {
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--body);
+  font-size: 14px;
+}
+#connect-example details {
+  margin-top: 18px;
+}
+#connect-example .lookup-result details {
+  margin: 15px 0;
+}
+#connect-example pre {
+  background: #f7f8fa;
+  padding: 14px;
+  font: 13px/1.6 var(--mono);
+  white-space: pre-wrap;
+  overflow: auto;
+  max-height: 310px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 660px) {
+  #connect-example .lookup-row {
+    flex-direction: column;
+  }
+  #connect-example input {
+    font-size: 16px;
+  }
+  #connect-example .lookup-result a {
+    margin: 8px 0 0 10px;
+  }
+}
+#connect-example .button {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+#connect-example .lookup-return {
+  margin-top: 21px;
+}
+#connect-example .lookup-return input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+#connect-example .lookup-return .lookup-note {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+#connect-example .lookup-return a {
+  margin: 0;
+}
+#connect-example .lookup-row input {
+  font:
+    16px/1.5 Inter,
+    sans-serif;
+}

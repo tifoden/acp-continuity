@@ -28,6 +28,15 @@ FIXTURES = ROOT / "fixtures"
 EXT = "urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9"
 SKILL = "org.example.lookup.v1"
 MIME = "application/a2a+json"
+
+def media_type(value):
+    # The probe stays independent of both SDKs. Duplicate headers are comma-joined.
+    match = re.fullmatch(
+        r'[ \t]*(application/(?:a2a\+)?json)(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?[ \t]*',
+        value, re.ASCII | re.IGNORECASE,
+    )
+    return match[1].lower() if match else None
+
 CAP = 1 << 20
 GOLDEN = {
     "card": "Card",
@@ -264,6 +273,7 @@ class Probe:
         version="1.0",
         extension=EXT,
         expected_status=200,
+        content_type=MIME,
         offer=None,
     ):
         self.step = label
@@ -281,7 +291,7 @@ class Probe:
         }
         if not card:
             self.seen_ids.add(body["message"]["messageId"])
-            headers["Content-Type"] = MIME
+            headers["Content-Type"] = content_type
             if auth:
                 headers["Authorization"] = "Bearer " + (
                     self.other if other else self.token
@@ -304,7 +314,7 @@ class Probe:
                 client.request("POST", "/acp/message:send", raw, headers)
             response = client.getresponse()
             status = response.status
-            mime = response.getheader("Content-Type", "").split(";")[0].strip().lower()
+            mime = media_type(response.getheader("Content-Type", ""))
             require(
                 response.getheader("Content-Encoding", "identity").lower()
                 == "identity",
@@ -357,8 +367,15 @@ class Probe:
         check_accept(offer, acceptance)
         return offer, acceptance
 
-    def run(self):
+    def run(self, *, check_charset=False):
         check_card(self.exchange("discovery"), self.origin)
+        if check_charset:
+            self.exchange(
+                "unsupported charset",
+                self.fresh("propose"),
+                content_type=MIME + "; charset=ISO-8859-1",
+                expected_status=415,
+            )
         self.exchange(
             "unauthenticated", self.fresh("propose"), auth=False, expected_status=401
         )
@@ -427,10 +444,10 @@ class Probe:
         print(f"PASS  {self.requests} HTTP exchanges, account isolation {isolation}")
 
 
-def run_live(origin, allow_loopback, token, other, validators, trace):
+def run_live(origin, allow_loopback, token, other, validators, trace, *, check_charset=False):
     probe = Probe(origin, allow_loopback, token, other, validators, trace)
     try:
-        probe.run()
+        probe.run(check_charset=check_charset)
     except CheckFailure as exc:
         raise CheckFailure(f"{probe.step} — {exc}") from None
     except Exception as exc:  # noqa: BLE001
@@ -453,7 +470,10 @@ def main():
         action="store_true",
         help="permit HTTP on 127.0.0.1 or [::1]",
     )
+    cli.add_argument("--check-charset", action="store_true", help="also check for 415 on a non-UTF-8 proposal declaration")
     args = cli.parse_args()
+    if args.check_charset and not (args.reference or args.origin):
+        cli.error("--check-charset requires --reference or --origin")
     if args.json and not (args.reference or args.origin):
         cli.error("--json requires --reference or --origin")
     validators = load_schema()
@@ -467,12 +487,12 @@ def main():
 
     def inspect(origin, loopback, token, other, validators, trace):
         if not args.json:
-            return run_live(origin, loopback, token, other, validators, trace)
+            return run_live(origin, loopback, token, other, validators, trace, check_charset=args.check_charset)
         probe = Probe(origin, loopback, token, other, validators, trace)
         failed = False
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                probe.run()
+                probe.run(check_charset=args.check_charset)
         except Exception:  # noqa: BLE001
             failed = True  # Never include network data or exceptions in a report.
         rows = [

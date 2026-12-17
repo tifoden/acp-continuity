@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
+import { setTimeout as delay } from 'node:timers/promises';
 import { inspect } from 'node:util';
 import test from 'node:test';
 import { EXTENSION, Router } from '../dist/index.js';
@@ -10,7 +11,7 @@ const SKILL = 'org.example.lookup.v1';
 const MIME = 'application/a2a+json';
 const now = () => Math.floor(Date.now() / 1000);
 
-async function fake(t, {terms = {}, changeCard, changeReply, intercept} = {}) {
+async function fake(t, {terms = {}, changeCard, changeReply, intercept, types = {}} = {}) {
   const seen = [];
   const peer = {origin: '', token: randomUUID()};
   const server = createServer(async (req, res) => {
@@ -21,7 +22,7 @@ async function fake(t, {terms = {}, changeCard, changeReply, intercept} = {}) {
     const data = message && message.parts[0].data;
     const op = data?.op || 'card';
     seen.push({headers: req.headers, path: req.url, body, message, data, op});
-    if (intercept?.(op, res)) return;
+    if (await intercept?.(op, res)) return;
     if (op === 'card') {
       const card = {
         name: 'Lookup', version: '0.1.0', description: 'Test provider',
@@ -31,7 +32,7 @@ async function fake(t, {terms = {}, changeCard, changeReply, intercept} = {}) {
         skills: [{id: SKILL, name: 'Lookup', description: 'Example', tags: ['read']}],
       };
       changeCard?.(card);
-      res.writeHead(200, {'Content-Type': 'application/json'}).end(JSON.stringify(card));
+      res.writeHead(200, {'Content-Type': types.card ?? 'application/json'}).end(JSON.stringify(card));
       return;
     }
     const payload = op === 'propose' ? {
@@ -47,7 +48,7 @@ async function fake(t, {terms = {}, changeCard, changeReply, intercept} = {}) {
       parts: [{mediaType: 'application/json', data: payload}],
     }};
     changeReply?.(op, reply, payload);
-    res.writeHead(200, {'Content-Type': MIME}).end(JSON.stringify(reply));
+    res.writeHead(200, {'Content-Type': types[op] ?? MIME}).end(JSON.stringify(reply));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
@@ -60,6 +61,103 @@ async function fake(t, {terms = {}, changeCard, changeReply, intercept} = {}) {
 }
 
 const client = (...servers) => new Router(servers.map(s => s.peer), {allowLoopback: true, timeoutMs: 2000});
+
+test('ranks responses within a shared window and stops waiting for a slow proposal', async t => {
+  const late = await fake(t, {terms:{etaMs:1}, intercept:op => op === 'propose'});
+  const other = await fake(t, {terms:{etaMs:20}});
+  const fast = await fake(t, {terms:{etaMs:10}});
+  const start = performance.now();
+  const result = await client(late, other, fast).delegate(SKILL, {}, {
+    quoteTimeoutMs:200, totalTimeoutMs:1000,
+  });
+  assert.ok(performance.now() - start < 1000);
+  assert.equal(result.provider, fast.peer.origin);
+  assert.deepEqual(result.decisions.map(d => d.reason), ['quote-timeout','eligible','selected']);
+  assert.deepEqual(late.seen.map(r => r.op), ['card','propose']);
+});
+
+test('first acceptable still enforces context policy and cancels outstanding discovery', async t => {
+  const denied = await fake(t, {terms:{requiredContext:['secret']}});
+  const slow = await fake(t, {intercept:op => op === 'card'});
+  const valid = await fake(t);
+  const result = await client(denied, slow, valid).delegate(SKILL, {}, {
+    firstAcceptable:true, totalTimeoutMs:1000,
+  });
+  assert.equal(result.provider, valid.peer.origin);
+  assert.equal(result.decisions[1].reason, 'not-awaited');
+  assert.equal(denied.accepted().length, 0);
+  assert.deepEqual(slow.seen.map(r => r.op), ['card']);
+});
+
+test('separate quote and total cutoffs do not authorize an acceptance', async t => {
+  const slow = await fake(t, {intercept:op => op === 'card'});
+  const router = client(slow);
+  await assert.rejects(router.delegate(SKILL, {}, {quoteTimeoutMs:100}),
+    e => e.code === 'no-route' && e.decisions[0].reason === 'quote-timeout');
+  await assert.rejects(router.delegate(SKILL, {}, {quoteTimeoutMs:1000,totalTimeoutMs:100}),
+    {code:'deadline'});
+  assert.equal(slow.accepted().length, 0);
+});
+
+test('late approval can never release the input', async t => {
+  const valid = await fake(t);
+  let approve;
+  const decision = new Promise(resolve => { approve = resolve; });
+  await assert.rejects(client(valid).delegate(SKILL, {private:1}, {
+    totalTimeoutMs:200, approve:() => decision,
+  }), {code:'deadline'});
+  approve(true);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(valid.seen.map(r => r.op), ['card','propose']);
+});
+
+test('total timeout after acceptance is uncertain with no retry or second provider', async t => {
+  const selected = await fake(t, {intercept:op => op === 'accept'});
+  const other = await fake(t);
+  await assert.rejects(client(selected, other).delegate(SKILL, {}, {totalTimeoutMs:250}), e =>
+    e.code === 'uncertain' && e.provider === selected.peer.origin &&
+    e.messageId === selected.accepted()[0].message.messageId &&
+    e.offerId === selected.accepted()[0].data.offerId);
+  assert.equal(selected.accepted().length, 1);
+  assert.equal(other.accepted().length, 0);
+});
+
+test('rejects invalid timing options before contacting peers', async t => {
+  const valid = await fake(t);
+  for (const options of [{quoteTimeoutMs:0}, {quoteTimeoutMs:true}, {totalTimeoutMs:NaN},
+    {totalTimeoutMs:1.5}, {totalTimeoutMs:120001}, {firstAcceptable:'true'}]) {
+    await assert.rejects(client(valid).delegate(SKILL, {}, options), {code:'invalid-request'});
+  }
+  assert.equal(valid.seen.length, 0);
+});
+
+test('total budget does not reset between requests', async t => {
+  const peer = await fake(t, {async intercept(op) {
+    if (op === 'propose') await delay(200);
+    if (op === 'accept') await delay(250);
+  }});
+  await assert.rejects(client(peer).delegate(SKILL, {}, {totalTimeoutMs:350}), {code:'uncertain'});
+  assert.deepEqual(peer.seen.map(r => r.op), ['card','propose','accept']);
+});
+
+test('validates media type and duplicate headers on cards, proposals and results', async t => {
+  for (const op of ['card','propose','accept']) {
+    const type = op === 'card' ? 'application/json' : MIME;
+    for (const bad of [type + '; charset=iso-8859-1', type + ';charset=utf-8;charset=utf-8',
+      [type, type]]) {
+      const invalid = await fake(t, {types:{[op]:bad}});
+      await assert.rejects(client(invalid).delegate(SKILL, {}), {
+        code:op === 'accept' ? 'uncertain' : 'no-route',
+      });
+      assert.equal(invalid.seen.at(-1).op, op);
+    }
+  }
+  const valid = await fake(t, {types:{
+    card:'Application/JSON; charset="UTF-8"', propose:MIME + ';charset=utf-8',
+    accept:MIME.toUpperCase() + '; CHARSET="utf-8"',
+  }});
+  assert.deepEqual((await client(valid).delegate(SKILL, {})).output, {value:'ok'});
+});
 
 test('pinned origins and per-origin credentials, secure by default', async t => {
   const {peer} = await fake(t);

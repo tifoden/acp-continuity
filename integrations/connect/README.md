@@ -1,5 +1,7 @@
 # ACP Connect
 
+[Try the browser example](https://tifoden.github.io/acp-continuity/docs/connect/#try-a-public-request) or [reproduce a public lookup across two chats](PUBLIC-READS.md). The bridge is an optional reference integration. ACP peers do not require it.
+
 Route a question to one of the MCP clients you control. A personal relay handles ACP on their behalf. You approve each question between agents in a local console.
 
 **Grok Bot** and **Orca Bot** are the default profile names. Connecting an account requires a compatible MCP client and permission to add a connector.

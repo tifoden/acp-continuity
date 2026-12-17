@@ -8,6 +8,7 @@ import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.*;
 import java.util.concurrent.*;
+import java.util.regex.Pattern;
 import static dev.acpcontinuity.Json.check;
 
 /** A per-client HTTP binding without redirects, cookies, ambient auth or environment proxies. */
@@ -21,6 +22,12 @@ final class Transport {
         this.http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
             .followRedirects(HttpClient.Redirect.NEVER).connectTimeout(timeout)
             .proxy(ProxySelector.of(null)).build();
+    }
+
+    static boolean validContentType(List<String> values, String expected) {
+        return values.size() == 1 && values.get(0).matches(
+            "(?i)[ \t]*" + Pattern.quote(expected)
+            + "(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|\"utf-8\"))?[ \t]*");
     }
 
     Map<String,Object> exchange(String origin, String token, byte[] body) throws Exception {
@@ -37,7 +44,7 @@ final class Transport {
             var types = headers.allValues("Content-Type");
             check(info.statusCode() == 200 && headers.allValues("Content-Encoding").isEmpty()
                 && headers.firstValueAsLong("Content-Length").orElse(0) <= Json.LIMIT
-                && types.size() == 1 && types.get(0).split(";", 2)[0].trim().equalsIgnoreCase(mime));
+                && validContentType(types, mime));
             return new LimitedBody();
         });
         try {

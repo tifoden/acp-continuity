@@ -4,12 +4,17 @@ import { check, decode, LIMIT, reply, skills } from "./wire.js";
 export const providers = Object.freeze(["Atlas", "Relay", "Index"]);
 export const originOf = (name) => "https://" + name.toLowerCase() + ".example";
 
+export const adapters = Object.freeze(["Repository", "Threads"]);
 export function connect(name) {
-  check(providers.includes(name));
-  const worker = new Worker(new URL("./specialist.js", import.meta.url), {
-    name,
-    type: "module",
-  });
+  const live = adapters.includes(name);
+  check(live || providers.includes(name));
+  const worker = new Worker(
+    new URL(live ? "./prepare.js" : "./specialist.js", import.meta.url),
+    {
+      name,
+      type: "module",
+    },
+  );
   const origin = originOf(name);
   const token = crypto.randomUUID();
   const trace = [];
@@ -52,10 +57,11 @@ export function connect(name) {
 }
 
 export function pin(peers) {
-  check(peers.length === providers.length);
+  const expected = peers.length === adapters.length ? adapters : providers;
+  check(peers.length === expected.length);
   check(new Set(peers.map((p) => p.token)).size === peers.length);
   return peers.map((peer, i) => {
-    check(peer.origin === originOf(providers[i]) && peer.name === providers[i]);
+    check(peer.origin === originOf(expected[i]) && peer.name === expected[i]);
     return Object.freeze({ ...peer });
   });
 }

@@ -55,6 +55,8 @@ for (const file of [
   "ui.js",
   "demo.js",
   "overview.js",
+  "connect-example.js",
+  "deepwiki.js",
   "share.png",
 ])
   if (existsSync(file)) copyFileSync(file, dist + "assets/" + file);
@@ -287,6 +289,9 @@ for (const language of languages) {
           '"'
         );
       });
+    if (page.id === "connect") {
+      article += `<script type="module" src="${site}assets/connect-example.js"></script>`;
+    }
     const desc = clean(html.replace(/<pre[\s\S]*?<\/pre>/g, "")).slice(0, 155);
     search.push({
       title: label,

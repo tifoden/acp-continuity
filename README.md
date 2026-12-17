@@ -18,6 +18,8 @@ Home agent                  Local guide           City index
     │◄── result ──────────────────┤                     │
 ```
 
+[Try a public request in your browser](https://tifoden.github.io/acp-continuity/docs/connect/#try-a-public-request) to inspect discovery, the offer and the exact disclosure. The adapters are examples. Any service can implement the profile.
+
 ## Run in one minute
 
 Open the [browser playground](https://tifoden.github.io/acp-continuity/playground/) or run the example locally with Python 3.11+.
@@ -95,6 +97,10 @@ example="$PWD/examples/installed.py"
   .venv/bin/python -I "$example"
 )
 ```
+
+## Control negotiation and recover a write
+
+The current source adds [time budgets and first acceptable selection](spec/ROUTING.md) in Python and TypeScript. Python providers can [guard business operations across offers](spec/OPERATIONS.md) using a shared SQLite file. The [contract example](examples/contracts/) validates both sides of a lookup and discloses a coarse workload range only with consent. These are optional implementation choices. The published 0.1 wire format stays unchanged.
 
 ## Try a first deployment
 

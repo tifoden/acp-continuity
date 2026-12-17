@@ -5,9 +5,12 @@ from __future__ import annotations
 import threading
 import time
 from collections.abc import Callable, Iterable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
+from contextvars import copy_context
 from copy import deepcopy
 from dataclasses import dataclass, field
+from queue import Empty, Queue
+from typing import TypeVar
 
 from . import transport
 from . import wire as w
@@ -90,12 +93,49 @@ class ApprovalRequired(PermissionError):
     """The selected action has not been approved. No input was sent."""
 
 
+class DeadlineExceeded(TimeoutError):
+    """The delegation deadline elapsed before acceptance. No input was sent."""
+
+
 class OutcomeUnknown(RuntimeError):
     """A request was attempted. Reconcile with the provider before another action."""
 
     def __init__(self, provider: str, offer_id: str, message_id: str):
         super().__init__("Unconfirmed execution. Do not retry automatically.")
         self.provider, self.offer_id, self.message_id = provider, offer_id, message_id
+
+
+_T = TypeVar("_T")
+_Quote = tuple[str, Json | None]
+
+
+def _until(deadline: float | None, action: Callable[[], _T]) -> _T:
+    """A blocked approval or DNS resolver must not hold the caller indefinitely."""
+    if deadline is None:
+        return action()
+    if time.monotonic() >= deadline:
+        raise DeadlineExceeded
+    result: Future[_T] = Future()
+    context = copy_context()
+
+    def run():
+        try:
+            if time.monotonic() >= deadline:
+                raise DeadlineExceeded
+            result.set_result(context.run(action))
+        except BaseException as exc:
+            result.set_exception(exc)
+
+    threading.Thread(target=run, daemon=True).start()
+    try:
+        value = result.result(timeout=max(0.0, deadline - time.monotonic()))
+    except TimeoutError:
+        if time.monotonic() < deadline:
+            raise
+        raise DeadlineExceeded from None
+    if time.monotonic() >= deadline:
+        raise DeadlineExceeded
+    return value
 
 
 def _skills(card: Json, origin: str) -> tuple[str, ...]:
@@ -167,9 +207,12 @@ class Router:
             w.check(len(self._spent) < 4096 and self._spent.get(key, 0) <= now)
             self._spent[key] = now + 120
 
-    def _discover(self, peer: Peer) -> tuple[str, ...]:
+    def _discover(
+        self, peer: Peer, window: transport.RequestWindow | None = None
+    ) -> tuple[str, ...]:
         try:
-            skills = _skills(transport.request(peer.origin, self._timeout), peer.origin)
+            request = window.request if window else transport.request
+            skills = _skills(request(peer.origin, self._timeout), peer.origin)
             return tuple(s for s in skills if peer.skills is None or s in peer.skills)
         except Exception:
             return ()
@@ -185,17 +228,20 @@ class Router:
             }
 
     def _quote(
-        self, peer: Peer, proposal: Json, available: set[str]
-    ) -> tuple[str, Json | None]:
+        self,
+        peer: Peer,
+        proposal: Json,
+        available: set[str],
+        window: transport.RequestWindow | None,
+    ) -> _Quote:
         if peer.skills is not None and proposal["skill"] not in peer.skills:
             return "peer-policy", None
-        if proposal["skill"] not in self._discover(peer):
+        if proposal["skill"] not in self._discover(peer, window):
             return "unavailable-or-unsupported", None
         try:
             msg = w.envelope(proposal)
-            res = transport.request(
-                peer.origin, self._timeout, w.encode(msg), peer.token
-            )
+            request = window.request if window else transport.request
+            res = request(peer.origin, self._timeout, w.encode(msg), peer.token)
             _, offer = w.unpack(res, reply_to=msg["message"]["messageId"])
             if offer["op"] == "decline":
                 return "declined-" + offer["reason"], None
@@ -211,6 +257,44 @@ class Router:
         except Exception:
             return "invalid-or-unreachable", None
 
+    def _collect(
+        self,
+        proposal: Json,
+        available: set[str],
+        deadline: float | None,
+        first_acceptable: bool,
+    ) -> list[_Quote]:
+        window = (
+            transport.RequestWindow(deadline) if deadline or first_acceptable else None
+        )
+        completed: Queue[Future[_Quote]] = Queue()
+        indexes: dict[Future[_Quote], int] = {}
+        quotes: list[_Quote | None] = [None] * len(self._peers)
+        skipped = "quote-timeout"
+        pool = ThreadPoolExecutor(max_workers=self._concurrency)
+        try:
+            for i, peer in enumerate(self._peers):
+                future = pool.submit(self._quote, peer, proposal, available, window)
+                indexes[future] = i
+                future.add_done_callback(completed.put)
+            for _ in self._peers:
+                try:
+                    done = completed.get(timeout=window.remaining() if window else None)
+                except Empty:
+                    break
+                if window and window.remaining() == 0:
+                    break
+                quotes[indexes[done]] = quote = done.result()
+                offer = quote[1]
+                if first_acceptable and offer and time.time() < offer["expiresAt"]:
+                    skipped = "not-awaited"
+                    break
+        finally:
+            if window:
+                window.close()
+            pool.shutdown(wait=False, cancel_futures=True)
+        return [q if q is not None else (skipped, None) for q in quotes]
+
     def delegate(
         self,
         skill: str,
@@ -219,8 +303,19 @@ class Router:
         memory: Json | None = None,
         policy: Policy = Policy(),
         approve: Callable[[Approval], bool] | None = None,
+        quote_timeout: float | None = None,
+        total_timeout: float | None = None,
+        first_acceptable: bool = False,
     ) -> Result:
         """Negotiate without values, commit to exactly one provider, never auto-failover."""
+        start = time.monotonic()
+        for limit in (quote_timeout, total_timeout):
+            w.check(limit is None or (type(limit) in (int, float) and 0 < limit <= 120))
+        w.check(type(first_acceptable) is bool)
+        deadline = start + total_timeout if total_timeout is not None else None
+        quote_end = deadline
+        if quote_timeout is not None:
+            quote_end = min(start + quote_timeout, deadline or float("inf"))
         proposal = policy.propose(skill)
         data = w.decode(w.encode(data))
         if memory is None:
@@ -229,10 +324,9 @@ class Router:
             raise ApprovalRequired("Explicit approval required")
         available = set(policy.allowed_context).intersection(memory)
         memory = w.decode(w.encode({key: memory[key] for key in available}))
-        with ThreadPoolExecutor(max_workers=self._concurrency) as pool:
-            quotes = list(
-                pool.map(lambda p: self._quote(p, proposal, available), self._peers)
-            )
+        quotes = self._collect(proposal, available, quote_end, first_acceptable)
+        if deadline is not None and time.monotonic() >= deadline:
+            raise DeadlineExceeded
         decisions = []
         ranked = []
         for i, (reason, offer) in enumerate(quotes):
@@ -273,12 +367,17 @@ class Router:
             review = Approval(
                 peer.origin, deepcopy(offer), snapshot["input"], snapshot["context"]
             )
-            if approve is None or approve(review) is not True:
+            if approve is None or _until(deadline, lambda: approve(review)) is not True:
                 raise ApprovalRequired("Explicit approval missing or denied")
+        if deadline is not None and time.monotonic() >= deadline:
+            raise DeadlineExceeded
         self._claim(peer, proposal, offer)
         mid = msg["message"]["messageId"]
-        try:
-            response = transport.request(peer.origin, self._timeout, frozen, peer.token)
+        window = transport.RequestWindow(deadline) if deadline is not None else None
+
+        def accept() -> Result:
+            request = window.request if window else transport.request
+            response = request(peer.origin, self._timeout, frozen, peer.token)
             _, reply = w.unpack(response, reply_to=mid)
             w.check(
                 reply["op"] == "result"
@@ -287,5 +386,11 @@ class Router:
                 )
             )
             return Result(reply["output"], peer.origin, offer, mid, tuple(decisions))
+
+        try:
+            return _until(deadline, accept)
         except Exception:
             raise OutcomeUnknown(peer.origin, offer["offerId"], mid) from None
+        finally:
+            if window:
+                window.close()

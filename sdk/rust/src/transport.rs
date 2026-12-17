@@ -55,6 +55,31 @@ pub(crate) fn client(timeout: Duration) -> Option<Client> {
         .ok()
 }
 
+fn valid_content_type(headers: &header::HeaderMap, expected: &str) -> bool {
+    let mut values = headers.get_all(header::CONTENT_TYPE).iter();
+    let Some(value) = values.next().and_then(|v| v.to_str().ok()) else {
+        return false;
+    };
+    let mut parts = value.split(';').map(str::trim_ascii);
+    if values.next().is_some()
+        || !parts
+            .next()
+            .is_some_and(|s| s.eq_ignore_ascii_case(expected))
+    {
+        return false;
+    }
+    let Some(param) = parts.next() else {
+        return true;
+    };
+    let Some((name, charset)) = param.split_once('=') else {
+        return false;
+    };
+    let charset = charset.trim_ascii();
+    parts.next().is_none()
+        && name.trim_ascii().eq_ignore_ascii_case("charset")
+        && (charset.eq_ignore_ascii_case("utf-8") || charset.eq_ignore_ascii_case("\"utf-8\""))
+}
+
 pub(crate) fn exchange(client: &Client, peer: &Peer, body: Option<Vec<u8>>) -> Option<Value> {
     let (request, mime) = match body {
         None => (
@@ -75,16 +100,8 @@ pub(crate) fn exchange(client: &Client, peer: &Peer, body: Option<Vec<u8>>) -> O
     };
     let res = request.header(header::ACCEPT, mime).send().ok()?;
     let h = res.headers();
-    let content = h
-        .get(header::CONTENT_TYPE)?
-        .to_str()
-        .ok()?
-        .split(';')
-        .next()?
-        .trim();
     if res.status() != reqwest::StatusCode::OK
-        || !content.eq_ignore_ascii_case(mime)
-        || h.get_all(header::CONTENT_TYPE).iter().count() != 1
+        || !valid_content_type(h, mime)
         || h.contains_key(header::CONTENT_ENCODING)
         || res.content_length().is_some_and(|n| n > wire::LIMIT as u64)
     {
