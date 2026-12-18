@@ -1,3 +1,4 @@
+import { metadata } from "./poppy/metadata.mjs";
 import { gateway } from "./gateway.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { transition } from "./inbox.mjs";
@@ -41,6 +42,8 @@ export class Inbox extends DurableObject {
 
 export default {
   fetch(request, env, ctx) {
+    const document = metadata(request, env);
+    if (document) return document;
     const response = gateway(request, env, ctx, grants);
     if (response) return response;
     return serve(request, env, grants, (channel, op, data) =>

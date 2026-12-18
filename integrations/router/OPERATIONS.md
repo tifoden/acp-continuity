@@ -71,7 +71,7 @@ The reference ledger bounds each receiver to 32 registered actions, 12 operation
 
 [Poppy Operations 1.0](https://personalagentprotocol.org/docs/1.0/extensions/operations) defines the company's operation ID, revision, terms and expiry. The [HTTP bridge](poppy.mjs) parses an approval challenge, checks the company's current terms and creates a user approval header with an opaque reference. The host must authenticate the company and keep the original request pinned to the same user, method, URL and body. Never send approval headers across redirects. Do not send the first request if it could commit without a challenge.
 
-The bridge accepts a subset of HTTP challenges whose terms fit the selected ACP effect. It does not implement Poppy session establishment, website control, conversation events or device signatures. Its tests use fixtures. No external Poppy server certification is claimed.
+The bridge accepts a subset of HTTP challenges whose terms fit the selected ACP effect. The [Node client](POPPY.md) binds HTTP execution to a signed Poppy session and the original JSON request. See the verification table for the distinction between external checks and local operation fixtures.
 
 Before choosing a company, `shortlist` filters public quotes by currency, maximum price, retention and latency. Unknown limits are excluded. Keep user data local until a provider has been chosen. The host is responsible for checking offer freshness and accuracy.
 

@@ -1,6 +1,6 @@
 # ACP Router
 
-[Connect an OAuth client](GATEWAY.md) · [Approve structured operations](OPERATIONS.md)
+[Connect an OAuth client](GATEWAY.md) · [Approve structured operations](OPERATIONS.md) · [Use Poppy services](POPPY.md)
 
 Give your usual bot one tool per approved capability. A named request like “Ask Muse to find a public Threads post by @nasa” pins the destination. “Find a public Threads post by @nasa” lets the router select an authorized provider. The host interprets the language and calls the typed tool. The router enforces the grant and validates its input.
 

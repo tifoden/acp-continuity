@@ -20,6 +20,8 @@ Home agent                  Local guide           City index
 
 [Try a public request in your browser](https://tifoden.github.io/acp-continuity/docs/connect/#try-a-public-request) to inspect discovery, the offer and the exact disclosure. The adapters are examples. Any service can implement the profile.
 
+[Connect to Poppy companies](integrations/router/POPPY.md) with a signed session, a scoped browser and resumable conversation events. The Node adapter includes an opt-in external round trip.
+
 ## Run in one minute
 
 Open the [browser playground](https://tifoden.github.io/acp-continuity/playground/) or run the example locally with Python 3.11+.

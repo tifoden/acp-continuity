@@ -86,7 +86,7 @@ python3 integrations/router/verify_openclaw.py
 | Muse | Metadata refresh and a preconfigured public search tested separately. No new observed read exercised. |
 | Hermes Agent 0.19.0 | Actual tool registry dispatch with synthetic data through report, discovery, approval, claim, completion and retrieval. No model or personal connector. |
 | OpenClaw 2026.12.14 | CLI probes listed both sets of MCP tools. No model or job execution tested. |
-| Dots and Duet | Dots returned public documentation over OAuth. The Claude account accepted the connector. Duet execution remains a separate check. |
+| Dots and Duet | Dots returned public documentation over OAuth. Duet returned matching public headings via ACP Public in an [interactive session](GATEWAY.md#project-checks). |
 | Orca Bot | Public documentation read returned via a dedicated bot and OAuth. Inspect connection status with `orca bot connectors --json` inside the dedicated bot chat. Keep identity fields local. Bind a supported trigger and recheck tool access there. |
 
 These are project-run checks. An MCP client is not necessarily an unattended receiver. This read adapter has no write authority. See [approved operations](OPERATIONS.md) for a separate receiver contract.
