@@ -58,14 +58,14 @@ export POPPY_CLIENT_ID=https://YOUR-HOST/poppy/agent.json
 node poppy/live.mjs
 ```
 
-This opt-in run uses a random account at the [Cliffside community demo](https://www.cliffside-retail.com/developers), a public policy question and synthetic sizes. It revokes the refresh token on exit. It also reads Stays discovery metadata. Never point the automated consent steps at a real account.
+This opt-in run uses a random account at the [Cliffside community demo](https://www.cliffside-retail.com/developers), a public policy question and synthetic sizes. It revokes the refresh token on exit. It also performs a signed, anonymous room search on Stays. Never point the automated consent steps at a real account.
 
 | Check | Evidence on 2026-12-18 |
 | --- | --- |
 | [Cliffside Retail](https://www.cliffside-retail.com/.well-known/poppy.json) | Signed inventory request, same session and user before and after Direct Sign-In, refresh, revocation request and signed-out identity |
 | Cliffside browser join | Saved sizes absent in an anonymous context and visible after a scoped join in a separate context |
 | Cliffside conversations | Public return-policy question, user and company message events, cursor resume and confirmed closure |
-| [Stays](https://stays.poppysandbox.dev/.well-known/poppy.json) | Discovery and separate OAuth issuer only |
+| [Stays](https://stays.poppysandbox.dev/.well-known/poppy.json) | Discovery, separate OAuth issuer and a signed anonymous room search returning two rooms |
 | Local Chromium | Controller changes, reload during user control, marked fields, external form controls and submission restrictions |
 | Local protocol fixtures | Delegation, replay, callbacks, device polling, event recovery, SSE, direct threads and signed JSON approval dispatch |
 

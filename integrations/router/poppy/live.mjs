@@ -1,4 +1,4 @@
-import { connect, discover } from "./client.mjs";
+import { connect } from "./client.mjs";
 import { checkEvents } from "./events.mjs";
 import fs from "node:fs";
 import assert from "node:assert/strict";
@@ -78,9 +78,15 @@ try {
 assert.ok(!(await identity()).signed_in);
 console.log("Signed out");
 const stays = "https://stays.poppysandbox.dev";
-const { doc } = await discover(stays, [
-  stays,
-  "https://auth.stays.poppysandbox.dev",
-]);
-assert.ok(doc.apis.some((api) => api.type === "openapi"));
-console.log("Stays discovery OK");
+const rooms = stays + "/rooms";
+const hotel = await connect({
+  origin: stays,
+  origins: [stays, "https://auth.stays.poppysandbox.dev"],
+  clientId,
+  key: fs.readFileSync(".private/poppy.pem"),
+  apis: [rooms],
+});
+assert.ok(hotel.capabilities.apis.some((api) => api.type === "openapi"));
+const result = await (await hotel.api(rooms)).json();
+assert.ok(Array.isArray(result.rooms));
+console.log("Stays discovery and signed room search OK");
