@@ -28,3 +28,5 @@ All authenticated operations require a bearer header. Send JSON with application
 ## Use MCP on the receiving end
 
 If the receiver supports remote MCP, it can use the same workflow without constructing HTTP messages. Add a second connector at `/receiver/mcp` with its own secure bearer header. It sees exactly two tools. Use `acp_claim({"event":"<watch event>"})` on wake or `acp_claim({})` on a schedule. Complete the returned job with `acp_complete({"job":"<job ID>","answer":"<public answer>"})`. The response and validation rules are identical to the HTTPS operations. A connector alone does not wake an idle agent.
+
+A receiver with secure preflight can use authenticated `GET /pending` to check its own queue. It returns only an event ID or null. Pass the observed event to `POST /claim` to avoid claiming a different request.

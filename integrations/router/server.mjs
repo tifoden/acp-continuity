@@ -411,6 +411,8 @@ export async function serve(request, env, config, store, wait = 6) {
       if (new Set(names).size !== names.length) return invalid();
       return json(await exchange(target, "advertise", { names }));
     }
+    if (path === "/pending" && request.method === "GET")
+      return json(await exchange(target, "watch", {}));
     if (path === "/ready" && request.method === "GET")
       return json({ provider: target.provider, capability: target.capability });
     if (request.method !== "POST" || !["/claim", "/complete"].includes(path))

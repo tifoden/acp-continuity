@@ -581,3 +581,14 @@ test("two unnamed calls use independent inboxes and a changing receiver catalog"
   assert.equal((await call(poll, { job: b.job })).answer, "readme");
   assert.equal((await call(poll, { job: a.job })).answer, post("@example"));
 });
+
+test("a credentialed preflight only sees an event and does not claim it", async (t) => {
+  const { request, call } = setup(t);
+  await request("/pending", home, undefined, 401);
+  assert.deepEqual(await request("/pending", muse), { event: null });
+  const { job } = await call(lookup, { subject: "@public" });
+  const event = await request("/pending", muse);
+  assert.deepEqual(Object.keys(event), ["event"]);
+  assert.equal((await request("/claim", muse, event)).job, job);
+  assert.deepEqual(await request("/pending", muse), { event: null });
+});
