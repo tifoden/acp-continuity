@@ -63,6 +63,33 @@ async function body(request) {
   }
 }
 
+const indexTools = [
+  {
+    name: "acp_discover",
+    description:
+      "List currently authorized private reads before any personal request. No data access.",
+    inputSchema: {
+      type: "object",
+      properties: {},
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true },
+  },
+  {
+    name: "acp_request",
+    description:
+      "Request one private read from acp_discover. Requires owner review. Never use public alternatives. Poll acp_result with the returned job.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        tool: { type: "string" },
+        subject: { type: "string", maxLength: 100 },
+      },
+      required: ["tool", "subject"],
+      additionalProperties: false,
+    },
+  },
+];
 const pollTool = {
   name: "acp_result",
   description:
@@ -319,7 +346,11 @@ async function router(request, env, routes, exchange, wait, target) {
   routes = routes.filter(
     (r) => !r.capability || !toolName(r).startsWith("acp_private_"),
   );
-  if (method === "tools/list" || params.name?.startsWith?.("acp_private_")) {
+  if (
+    method === "tools/list" ||
+    params.name?.startsWith?.("acp_private_") ||
+    indexTools.some((t) => t.name === params.name)
+  ) {
     const extra = await Promise.all(
       inboxes
         .filter((r) => r.personal)
@@ -353,11 +384,40 @@ async function router(request, env, routes, exchange, wait, target) {
     routes.filter((r) => !r.discover || r.action),
   ).filter((t) => t.name !== pollTool.name);
   if (inboxes.length) tools.push(pollTool);
+  if (inboxes.some((r) => r.personal)) {
+    for (const t of indexTools) {
+      const i = tools.findIndex((x) => x.name === t.name);
+      if (i >= 0) tools.splice(i, 1);
+      tools.push(t);
+    }
+  }
   if (method === "tools/list") return ok({ tools });
   if (method !== "tools/call") return error(-32601, "Method not found");
-  const { name, arguments: args } = params;
+  let { name, arguments: args } = params;
   if (!tools.some((t) => t.name === name) || !object(args))
     return error(-32602, "Invalid tool call");
+  if (inboxes.some((r) => r.personal)) {
+    const available = tools.filter((t) => t.name.startsWith("acp_private_"));
+    if (name === "acp_discover")
+      return keys(args, [])
+        ? tool({
+            status: "completed",
+            tools: available.map(({ name, description }) => ({
+              name,
+              description,
+            })),
+          })
+        : invalid();
+    if (name === "acp_request") {
+      if (
+        !keys(args, ["tool", "subject"]) ||
+        !available.some((t) => t.name === args.tool)
+      )
+        return tool({ status: "unavailable" });
+      name = args.tool;
+      args = { subject: args.subject };
+    }
+  }
   async function result(job, only) {
     if (typeof job !== "string" || !uuid.test(job))
       return tool({ status: "invalid" });

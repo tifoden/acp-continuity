@@ -63,3 +63,7 @@ For native runtimes use `synchronize(agent, {subscribe, intervalMs: 300000})` wi
 ## Background delivery
 
 Prefer an authenticated event notification on insertion or approval. A webhook receives only a pending signal. A cloud watcher can poll the event path without waking a model on empty checks. After 90 seconds without a claim the result reports delayed delivery. Continue polling the same job. Never silently start another provider or duplicate a read. A sleeping provider without an inbound trigger cannot guarantee timely service. This adapter does not keep a VM awake or schedule recurring model calls.
+
+### Hosts that cache tool definitions
+
+Refresh the host once after upgrading to a router with personal tools. Subsequent changes do not require new tool definitions. Call `acp_discover` with an empty object to see the current owner-published private reads. Pass the chosen name as `tool` and one filter as `subject` to `acp_request`. This operation rechecks visibility, refuses public tools and creates an approval request. Never send a private identifier to a public fallback. If the host still sees only legacy tools, reconnect or refresh its MCP session before sending any private request.

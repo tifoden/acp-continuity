@@ -812,3 +812,28 @@ test("automatic metadata refresh coalesces changes and unsubscribes cleanly", as
   assert.equal(passes, 3);
   assert.ok(stopped);
 });
+
+test("a cached host discovers additions and cannot dispatch after withdrawal", async (t) => {
+  const { owner, sync, call, names } = personalSetup(t);
+  assert.ok((await names()).includes("acp_discover"));
+  assert.deepEqual((await call("acp_discover", {})).tools, []);
+  await sync([personalTool]);
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  await owner("publish", { key });
+  const {
+    tools: [{ name: tool }],
+  } = await call("acp_discover", {});
+  const request = { tool, subject: "example" };
+  assert.equal(
+    (await call("acp_request", request)).status,
+    "approval_required",
+  );
+  await sync([]);
+  assert.equal((await call("acp_request", request)).status, "unavailable");
+  assert.equal(
+    (await call("acp_request", { ...request, tool: lookup })).status,
+    "unavailable",
+  );
+});
