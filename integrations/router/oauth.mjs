@@ -124,7 +124,7 @@ export async function oauth(req, env) {
     const call = async (uri, init) => {
       const res = await fetch(uri, {
         ...init,
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(8000),
       });
       if (!res.ok) throw Error();

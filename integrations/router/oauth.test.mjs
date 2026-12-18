@@ -171,3 +171,21 @@ test("session can release only an exact pending read and consumes a single resul
   assert.equal((await invoke("acp_result", { job })).answer, "2");
   assert.equal((await invoke("acp_result", { job })).status, "expired");
 });
+
+test("Workers OAuth requests never follow upstream redirects", async (t) => {
+  const start = await run("/oauth/start");
+  const cookie = start.headers.get("set-cookie").split(";")[0];
+  const state = new URL(start.headers.get("location")).searchParams.get(
+    "state",
+  );
+  const calls = t.mock.method(globalThis, "fetch", async (_, init) => {
+    assert.equal(init.redirect, "manual");
+    return Response.redirect("https://untrusted.example/", 307);
+  });
+  assert.equal(
+    (await run("/oauth/callback?code=example&state=" + state, { cookie }))
+      .status,
+    503,
+  );
+  assert.equal(calls.mock.callCount(), 1);
+});
