@@ -15,3 +15,13 @@ A home can compare two offers, disclose input to one agent and recover the signe
 Use the public packet to implement either side. The local test pairs a Node home with two Python endpoints. The fixture uses synthetic data.
 
 [English specification](https://github.com/tifoden/acp-continuity/blob/main/spec/extensions/README.md) · [Interoperability lab](https://github.com/tifoden/acp-continuity/blob/main/experiments/extensions/README.md)
+
+## Choose a recovery policy
+
+With zero retention, the provider returns the result once and keeps no recovery copy. A lost reply can leave the outcome unknown. With 60 seconds, the home can fetch the result within that window until acknowledgment. The home journal has its own retention policy.
+
+## Connect a signed service
+
+Signed routes verify provider keys and never retry over an unsigned route. A skill can carry nested JSON and expiring references to media. The recipient verifies the scope, size and digest before use.
+
+[SDK and router guide](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/SIGNED.md) · [Trust and attachment bindings](https://github.com/tifoden/acp-continuity/blob/main/spec/extensions/bindings.md)

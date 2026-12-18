@@ -1,5 +1,7 @@
 # ACP Router
 
+[Connect signed providers and verify receipts](SIGNED.md)
+
 [Mixed routes, parallel reads and durable Task hosting](FEDERATION.md) · [Dependent workflows and approvals](WORKFLOWS.md)
 
 [Connect an OAuth client](GATEWAY.md) · [Approve structured operations](OPERATIONS.md) · [Run approved actions in the cloud](HOSTED.md) · [Use Poppy services](POPPY.md)

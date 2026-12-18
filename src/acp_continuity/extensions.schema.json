@@ -1,0 +1,711 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "Manifest": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "issuer": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "negotiation",
+              "policy",
+              "receipt",
+              "delivery",
+              "workflow"
+            ]
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "version",
+        "issuer",
+        "features"
+      ],
+      "additionalProperties": false
+    },
+    "Quote": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "quote"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*(?:[.][a-z][a-z0-9_-]*)+[.]v[1-9][0-9]*$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          },
+          "maxLength": 128
+        },
+        "effect": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "maxPrice": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "maxRetention": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "maxEta": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "id",
+        "skill",
+        "effect",
+        "maxPrice",
+        "maxRetention",
+        "maxEta"
+      ],
+      "additionalProperties": false
+    },
+    "Offer": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "offer"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*(?:[.][a-z][a-z0-9_-]*)+[.]v[1-9][0-9]*$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          },
+          "maxLength": 128
+        },
+        "effect": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "retention": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "eta": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "expires": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "id",
+        "quote",
+        "skill",
+        "effect",
+        "price",
+        "retention",
+        "eta",
+        "keys",
+        "expires"
+      ],
+      "additionalProperties": false
+    },
+    "Decline": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "decline"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "quote": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "quote"
+      ],
+      "additionalProperties": false
+    },
+    "Grant": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "grant"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "offer": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "terms": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "input": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "context": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "expires": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "approved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "id",
+        "step",
+        "offer",
+        "terms",
+        "input",
+        "context",
+        "expires",
+        "revision",
+        "approved"
+      ],
+      "additionalProperties": false
+    },
+    "Receipt": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "receipt"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "grant": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "step": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "request": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "price": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 2147483647
+        },
+        "output": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "completed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 2147483647
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "id",
+        "grant",
+        "step",
+        "request",
+        "price",
+        "revision",
+        "output",
+        "completed"
+      ],
+      "additionalProperties": false
+    },
+    "Fetch": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "fetch"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "grant": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "grant"
+      ],
+      "additionalProperties": false
+    },
+    "Ack": {
+      "type": "object",
+      "properties": {
+        "op": {
+          "const": "ack"
+        },
+        "from": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "to": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "grant": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "receipt": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        }
+      },
+      "required": [
+        "op",
+        "from",
+        "to",
+        "grant",
+        "receipt",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "Step": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        },
+        "skill": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_-]*(?:[.][a-z][a-z0-9_-]*)+[.]v[1-9][0-9]*$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          },
+          "maxLength": 128
+        },
+        "effect": {
+          "enum": [
+            "read",
+            "write"
+          ]
+        },
+        "input": {
+          "type": "object",
+          "maxProperties": 32,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 4096
+          }
+        },
+        "after": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+            "not": {
+              "pattern": "[\\r\\n]"
+            }
+          },
+          "maxItems": 128,
+          "uniqueItems": true
+        },
+        "take": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+                "not": {
+                  "pattern": "[\\r\\n]"
+                }
+              },
+              "field": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+                "not": {
+                  "pattern": "[\\r\\n]"
+                }
+              },
+              "target": {
+                "type": "string",
+                "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,63}$",
+                "not": {
+                  "pattern": "[\\r\\n]"
+                }
+              }
+            },
+            "required": [
+              "source",
+              "field",
+              "target"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 32,
+          "uniqueItems": true
+        },
+        "publish": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "skill",
+        "effect",
+        "input",
+        "after",
+        "take",
+        "publish"
+      ],
+      "additionalProperties": false
+    },
+    "Plan": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "maxItems": 128,
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": [
+        "version",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "Envelope": {
+      "type": "object",
+      "properties": {
+        "body": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/Quote"
+            },
+            {
+              "$ref": "#/$defs/Offer"
+            },
+            {
+              "$ref": "#/$defs/Decline"
+            },
+            {
+              "$ref": "#/$defs/Grant"
+            },
+            {
+              "$ref": "#/$defs/Receipt"
+            },
+            {
+              "$ref": "#/$defs/Fetch"
+            },
+            {
+              "$ref": "#/$defs/Ack"
+            }
+          ]
+        },
+        "sig": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{85}[AQgw]$",
+          "not": {
+            "pattern": "[\\r\\n]"
+          }
+        }
+      },
+      "required": [
+        "body",
+        "sig"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/Manifest"
+    },
+    {
+      "$ref": "#/$defs/Envelope"
+    },
+    {
+      "$ref": "#/$defs/Plan"
+    }
+  ]
+}

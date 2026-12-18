@@ -1,0 +1,32 @@
+{
+  "synthetic": true,
+  "transport": "loopback HTTP, fresh sockets",
+  "runtime": "v24.2.0",
+  "warmups": 5,
+  "runs": {
+    "acp": {
+      "n": 100,
+      "fastestEligible": 100,
+      "requests": 700,
+      "requestBodyBytes": 135700,
+      "p50Ms": 1.255,
+      "p95Ms": 2.32
+    },
+    "fixed": {
+      "n": 100,
+      "fastestEligible": 50,
+      "requests": 100,
+      "requestBodyBytes": 8000,
+      "p50Ms": 0.135,
+      "p95Ms": 0.217
+    },
+    "bilateral": {
+      "n": 100,
+      "fastestEligible": 100,
+      "requests": 700,
+      "requestBodyBytes": 105100,
+      "p50Ms": 0.774,
+      "p95Ms": 1.473
+    }
+  }
+}

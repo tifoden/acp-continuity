@@ -127,7 +127,11 @@ function local<T>(code: ErrorCode, action: () => T) {
   catch { throw new DelegationError(code); }
 }
 
+export * from './signed.js';
+import { SignedRouter } from './signed.js';
+
 export class Router {
+  static signed(...args: ConstructorParameters<typeof SignedRouter>) { return new SignedRouter(...args); }
   readonly #peers: Peer[];
   readonly #timeout: number;
   readonly #spent = new Map<string, number>();

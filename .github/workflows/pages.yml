@@ -29,7 +29,7 @@ jobs:
         run: |
           npm ci --prefix sdk/typescript
           node site/engine/build.mjs
-          git diff --exit-code -- site/engine/router.js site/engine/wire.js
+          git diff --exit-code -- site/engine/router.js site/engine/wire.js site/engine/signed.js
       - name: Check directory and change register before publishing
         run: |
           python3 -B registry/manage.py --check

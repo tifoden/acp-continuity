@@ -64,3 +64,7 @@ Reverse from and to on every response. Enforce sender, audience and key binding 
 A 202 means accepted and pending. Wait at least one second before the first Fetch, then back off to at most 30 seconds between attempts. Stop at the host deadline and reconcile privately. An expired offer does not cancel accepted work. If delivery is absent, require inline completion. A duplicate grant may retrieve the original result after expiry only if it was already committed for the authenticated principal. A fresh grant after expiry always fails. Keep a pending reservation durable across crashes. For non-transactional effects use an idempotency key and reconcile uncertain outcomes before reporting success. Never sign a successful receipt for pending work.
 
 The original owner and thread, signed grant, pinned peer, accepted terms and delivery key belong in the home journal. Save them before dispatch or acknowledgment as applicable. Authorize thread access on every publication. A workflow may choose to publish nothing. The plan is local configuration and MUST NOT be used as proof of a grant. These definitions cover successful execution and retrievable results. They do not define a general cancellation or compensation protocol.
+
+## Optional bindings
+
+[Key distribution, recovery policy and structured data](bindings.md) specify directory proofs, revocation and scoped content references for participating skills.

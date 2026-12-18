@@ -121,12 +121,22 @@ export function planRead(
   const grants = routes.filter(
     (r) => active(r) && r.capability === capability && r.effect === "read",
   );
+  const requireSigned = routes.some(
+    (r) =>
+      r.capability === capability &&
+      (r.signed !== undefined || r.requireSigned === true),
+  );
+  const signed = (r) => r.transport === "acp" && !!r.signed;
   const needsTerms =
     strict ||
     routes.some((r) => r.capability === capability && r.requireOffer === true);
   if (provider !== undefined) {
     const chosen = selectRoute(routes, { capability, provider });
     if (chosen.status !== "selected") return chosen;
+    if (requireSigned)
+      return signed(chosen.route) && validateSubject(chosen.route, subject)
+        ? { status: "signed", routes: [chosen.route] }
+        : { status: "unavailable" };
     if (needsTerms && chosen.route.transport !== "acp")
       return { status: "unavailable" };
     if (
@@ -142,6 +152,12 @@ export function planRead(
   if (!grants.length) return { status: "unavailable" };
   const compatible = grants.filter((r) => validateSubject(r, subject));
   if (!compatible.length) return { status: "invalid" };
+  if (requireSigned) {
+    const candidates = compatible.filter(signed);
+    return candidates.length
+      ? { status: "signed", routes: candidates }
+      : { status: "unavailable" };
+  }
   const eligible = compatible.filter(
     (r) => !needsTerms || r.transport === "acp",
   );

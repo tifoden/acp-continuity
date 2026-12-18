@@ -338,7 +338,7 @@ for (const language of languages) {
       slug === "specification/"
         ? `<div class="resources"><span>${t.draft}</span><a href="${site}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${site}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
         : page.id === "extensions"
-          ? `<div class="resources"><a download href="${site}wire/acp-extensions-v1.zip">ZIP ${icon("download", 14)}</a><a href="${site}wire/acp-extensions-v1.zip.sha256">SHA-256</a><a href="${site}wire/extensions/schema.json">JSON Schema</a><a href="${site}wire/extensions/vectors.json">vectors.json</a></div>`
+          ? `<div class="resources"><a download href="${site}wire/acp-extensions-v1.zip">Spec ZIP ${icon("download", 14)}</a><a download href="${site}wire/acp-interop-v1.zip">Interop ZIP ${icon("download", 14)}</a><a href="${site}wire/acp-extensions-v1.zip.sha256">SHA-256</a><a href="${site}wire/extensions/schema.json">JSON Schema</a><a href="${site}wire/extensions/vectors.json">vectors.json</a></div>`
           : "";
     const reference = prefix
       ? `<div class="translation"><span>${page.id === "specification" ? t.canonical : t.translation}</span><a class="original" hreflang="en" href="${site}${slug}">${t.original} ${icon("arrow", 13)}</a></div>`

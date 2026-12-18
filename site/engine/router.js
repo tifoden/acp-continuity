@@ -92,7 +92,10 @@ function local(code, action) {
         throw new DelegationError(code);
     }
 }
+export * from './signed.js';
+import { SignedRouter } from './signed.js';
 export class Router {
+    static signed(...args) { return new SignedRouter(...args); }
     #peers;
     #timeout;
     #spent = new Map();

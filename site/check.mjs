@@ -99,6 +99,8 @@ for (const f of [
   "wire/acp-spec-0.1.zip",
   "wire/acp-spec-0.1.zip.sha256",
   "wire/profile.schema.json",
+  "wire/acp-interop-v1.zip",
+  "wire/acp-interop-v1.zip.sha256",
   "wire/acp-extensions-v1.zip",
   "wire/acp-extensions-v1.zip.sha256",
 ])

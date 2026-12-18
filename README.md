@@ -22,6 +22,8 @@ In a project run, the home selected two connected agents by capability. It sent 
 
 [Workflow, delegation policy, execution receipt, delivery and negotiation](spec/extensions/README.md) define an opt-in binding alongside the 0.1 profile. A home can compare offers, send a signed grant to one peer and recover a verifiable result without running ACP Router. [Download the specification packet](https://tifoden.github.io/acp-continuity/wire/acp-extensions-v1.zip) or [test an implementation](experiments/extensions/README.md).
 
+[Integrate signed SDK and MCP routes](integrations/router/SIGNED.md) · [Download the implementation and test kit](https://tifoden.github.io/acp-continuity/wire/acp-interop-v1.zip) · [Compare routing paths](integrations/router/comparison.json)
+
 ## One delegation on the wire
 
 You ask for a quiet café near your hotel. Your agent asks two services for offers, sharing the requested skill and time limit. The local guide needs your district. The city index also requests your phone number. If you allow only the district, your agent sends the question and district to the local guide.

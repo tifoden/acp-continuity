@@ -1,3 +1,4 @@
+import { signedRead } from "./signed.mjs";
 import { resolveTerms } from "./hosted.mjs";
 import {
   same,
@@ -628,7 +629,7 @@ export async function router(
         return tool({ status: "invalid" });
       const { tool: name, ...input } = step;
       const selection = plan(name, input);
-      if (!["selected", "negotiate"].includes(selection.status))
+      if (!["selected", "negotiate", "signed"].includes(selection.status))
         return tool({ status: selection.status });
       steps.push({ name, input, selection });
     }
@@ -653,6 +654,8 @@ export async function router(
   return executeRead(plan(name, args), args);
   async function executeRead(selection, args) {
     try {
+      if (selection.status === "signed")
+        return tool(await signedRead(selection.routes, args.subject, env));
       if (selection.status === "negotiate")
         return tool(await compete(selection.routes, args.subject, env));
       if (selection.status !== "selected") return tool(selection);

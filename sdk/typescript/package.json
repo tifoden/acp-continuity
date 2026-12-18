@@ -8,6 +8,7 @@
     "node": ">=22"
   },
   "exports": {
+    "./journal": { "types": "./dist/journal.d.ts", "import": "./dist/journal.js" },
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"

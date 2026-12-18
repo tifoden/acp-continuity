@@ -15,7 +15,10 @@ dependencies = []
 where = ["src"]
 
 [tool.setuptools.package-data]
-acp_continuity = ["py.typed"]
+acp_continuity = ["py.typed", "extensions.schema.json"]
+
+[project.optional-dependencies]
+signed = ["cryptography>=44", "jsonschema>=4.23"]
 
 [project.scripts]
 acp-adapt = "acp_continuity.adapt:main"

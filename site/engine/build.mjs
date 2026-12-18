@@ -40,3 +40,4 @@ generate("index.ts", "router.js", [
     "",
   ],
 ]);
+generate("signed.ts", "signed.js", []);

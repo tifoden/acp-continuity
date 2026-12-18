@@ -52,6 +52,9 @@ jobs:
       - name: Check the five optional extensions without the Router
         if: matrix.python == '3.13'
         run: make extensions
+      - name: Exercise signed SDK and MCP routes
+        if: matrix.python == '3.13'
+        run: make signed-check
       - name: Run both SDKs, protocol checks and adapter pilots
         if: matrix.python == '3.13'
         run: make check

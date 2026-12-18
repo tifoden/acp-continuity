@@ -58,3 +58,10 @@ extensions:
 	cd experiments/extensions && npm ci --ignore-scripts && \
 		$(UV) --with-requirements requirements.txt python -B verify.py && \
 		$(UV) --with-requirements requirements.txt node interop.mjs
+
+.PHONY: signed-check
+signed-check:
+	cmp spec/extensions/schema.json src/acp_continuity/extensions.schema.json
+	npm ci --ignore-scripts --prefix sdk/typescript
+	npm run build --prefix sdk/typescript
+	cd experiments/extensions && PYTHONPATH=../../src $(UV) --with-requirements requirements.txt node sdk.mjs
