@@ -86,7 +86,7 @@ async function before<T>(deadline: number, action: () => Promise<T> | T): Promis
   }
 }
 
-async function collect(peers: readonly Peer[], deadline: number, first: boolean,
+async function collect(peers: readonly Peer[], deadline: number, totalDeadline: number, first: boolean,
     quote: (peer: Peer, signal: AbortSignal) => Promise<Quote>): Promise<Quote[]> {
   const controller = new AbortController();
   const quotes: Array<Quote | undefined> = new Array(peers.length);
@@ -107,7 +107,8 @@ async function collect(peers: readonly Peer[], deadline: number, first: boolean,
       });
     }));
   } catch (error) {
-    if (!(error instanceof DelegationError && error.code === 'deadline')) throw error;
+    // Preserve a total timeout even if the timer fires just before the next clock tick.
+    if (deadline === totalDeadline || !(error instanceof DelegationError && error.code === 'deadline')) throw error;
   } finally {
     controller.abort();
   }
@@ -176,7 +177,7 @@ export class Router {
     });
     if (desired.effect === 'write' && !approve) throw new DelegationError('approval-required');
 
-    const quotes = await collect(this.#peers, quoteEnd, first, async (peer, signal) => {
+    const quotes = await collect(this.#peers, quoteEnd, deadline, first, async (peer, signal) => {
       if (peer.skills && !peer.skills.includes(skill)) return 'peer-policy';
       try {
         if (!(await discover(peer, this.#timeout, signal)).includes(skill)) return 'unavailable-or-unsupported';
