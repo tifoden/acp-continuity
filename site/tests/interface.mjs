@@ -108,6 +108,7 @@ async function visit(browser, width) {
     assert(await find(anchor).count());
     await fits();
     await page.goto(new URL("playground/", url).href);
+    await find("#practice").click();
     await ready();
     assert.equal(await find("#task-language").inputValue(), wire);
     assert.equal(await find("#answer").getAttribute("lang"), wire);

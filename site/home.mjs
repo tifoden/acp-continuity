@@ -1,14 +1,23 @@
-// The diagram and transcript share a live browser exchange.
-export function overview({ t, wire, path }, icon, copy) {
+import { cases } from "./cases.mjs";
+
+function signal(site, c) {
+  const curves = Array.from({ length: 56 }, (_, i) => {
+    const t = i / 55,
+      y = 20 + 300 * t,
+      spread = 230 * Math.sin(t * Math.PI);
+    return `<path opacity="${(0.18 + 0.54 * t).toFixed(2)}" d="M-5 ${y} C180 ${y},208 ${340 - y + spread * 0.75},390 ${340 - y} S562 170,720 170"/>`;
+  }).join("");
+  return `<figure class="signal" aria-hidden="true">
+ <svg viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".85">
+ <defs><g id="filaments">${curves}</g></defs>
+ <use href="#filaments"/><use href="#filaments" transform="rotate(180 720 170)"/>
+ </svg><img alt="" width="84" height="52" src="${site}assets/symbol.svg">
+ <figcaption class="wrap"><span>${c[11]}</span><span>${c[12]}</span></figcaption></figure>`;
+}
+export function overview({ t, lang, path }, icon) {
   const site = path ? "../" : "";
   const arrow = icon("arrow", 17);
-  const routes = ["Atlas", "Relay", "Index"];
-  const providers = routes
-    .map(
-      (name, index) =>
-        `<li data-recipient="${name}"${index === 0 ? ' aria-current="true"' : ""}><i class="glyph g-${name}"></i><b>${name}</b><span class="received">${index ? t.onlyTerms : t.sentFields}</span></li>`,
-    )
-    .join("");
+  const c = cases[lang];
   const entries = [
     ["sdks/", t.sdks, "Python, TypeScript, Go, Java, Rust, Swift"],
     ["docs/connect/", t.connect, t.connectDesc],
@@ -32,43 +41,22 @@ export function overview({ t, wire, path }, icon, copy) {
     <div class="entry"><a href="docs/">${t.quickstart}</a><a href="specification/">${t.specAction}</a></div>
   </div>
 </section>
-<section class="wrap demonstration" id="walkthrough" data-selected="Atlas" data-language="${wire}" aria-label="${t.interactive}">
-  <div class="scenario-strip">
-    <div class="samples">${["places", "code", "research"].map((s, i) => `<button type="button" data-sample="${s}" aria-pressed="${i === 0}">${t[s]}</button>`).join("")}</div>
-    <a id="full-example" href="playground/?scenario=places&amp;task=${wire}&amp;share=1&amp;fast=0">${t.openExample} ${arrow}</a>
-  </div>
-  <div class="stage">
-    <div class="rail">
-      <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
-      <ul class="agents">${providers}</ul>
-      <fieldset class="preferences" disabled>
-        <legend class="visually-hidden">${t.decisions}</legend>
-        <label><input type="checkbox" role="switch" id="give-district" checked><span id="field-label">${t.shareArea}</span></label>
-        <label><input type="checkbox" role="switch" id="prefer-fast"><span>${t.fast}</span></label>
-      </fieldset>
-    </div>
-    <div class="thread">
-      <div class="thread-head"><img src="${site}assets/symbol.svg" width="24" height="15" alt="">${t.mainAgent}<button id="rerun" aria-label="${t.again}" title="${t.again}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div>
-      <div class="transcript" aria-live="polite">
-        <p class="bubble" id="prompt-text">${t.cafe}</p>
-        <div class="hop"><i class="glyph g-Atlas"></i><b id="respondent">Atlas</b><span id="quote"></span></div>
-        <p id="response-text"></p>
-        <p id="handoff">${t.localCaption}</p>
-      </div>
-    </div>
-  </div>
-  <div class="inspect-line"><span class="local-note">${t.localNote}</span>
-      <details id="show-messages" hidden>
-        <summary>${t.wireToggle} ${icon("chevron", 16)}</summary>
-        <div class="wire-view">
-          <div class="wire-menu">
-            <div class="packet-tabs" role="group" aria-label="${t.inspector}"></div>
-            ${copy(t)}
-          </div>
-          <pre tabindex="0"><code></code></pre>
-        </div>
-      </details>
-    </div>
+ ${signal(site, c)}
+<section class="wrap records" id="walkthrough">
+<div><div class="label-line">${c[0]}</div><h2>${c[1]}</h2><p>${c[2]}</p><a class="inline-link" href="playground/">${t.tryPlay} ${arrow}</a></div>
+<div>${c
+    .slice(7, 10)
+    .map(
+      (
+        [title, ...steps],
+        i,
+      ) => `<details class="record" name="cases" ${i === 0 ? "open" : ""}>
+<summary><small>0${i + 1}</small>${title}<i aria-hidden="true"></i></summary>
+<div class="account"><div class="pathline">Grok Bot → ${["Devin → GitHub", "Restful Booker · Sandbox", "PayU · Sandbox"][i]}</div>
+<dl>${steps.map((text, j) => `<dt>${c[3 + j]}</dt><dd>${text}</dd>`).join("")}</dl>
+<a class="inline-link" href="https://github.com/tifoden/acp-continuity/blob/main/integrations/router/${i ? "HOSTED" : "EXECUTION"}.md">${c[10]} ${arrow}</a></div></details>`,
+    )
+    .join("")}</div>
 </section>
 <section class="wrap develop">
   <div>

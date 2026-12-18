@@ -4,13 +4,9 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { extname } from "node:path";
-import Ajv2020 from "ajv/dist/2020.js";
+
 import { languages } from "../languages.mjs";
 import { launch } from "./browser.mjs";
-
-const schema = new URL("../../spec/profile.schema.json", import.meta.url);
-const ajv = new Ajv2020();
-const validate = ajv.compile(JSON.parse(await readFile(schema, "utf8")));
 
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -102,35 +98,6 @@ async function checkBrand(page, cdp, base) {
   );
 }
 
-const ops = ["propose", "offer", "accept", "result"];
-async function checkMessages(page, wire) {
-  const details = page.locator("details#show-messages");
-  await details.locator("summary").click();
-  const code = details.locator(".wire-view pre code");
-  const copy = details.locator(".wire-view button.copy");
-  let requestId, offerId;
-  for (const [i, op] of ops.entries()) {
-    await details.locator(`button[data-step="${op}"]`).click();
-    const source = await code.textContent();
-    const body = JSON.parse(source);
-    assert(validate(body), ajv.errorsText(validate.errors));
-    const { messageId, parts } = body.message;
-    const data = parts[0].data;
-    assert.equal(data.op, op);
-    if (i % 2) assert.equal(data.inReplyTo, requestId);
-    else requestId = messageId;
-    if (op === "propose" || op === "offer") assert.equal(data.locale, wire);
-    if (op === "offer") offerId = data.offerId;
-    if (op === "accept" || op === "result") assert.equal(data.offerId, offerId);
-    if (op === "accept")
-      assert.deepEqual(Object.keys(data.context), ["district"]);
-    await copy.click();
-    assert.equal(await page.evaluate(() => window.copied), source);
-    await fits(page);
-  }
-  await details.locator("summary").click();
-}
-
 async function visit(browser, base, width) {
   const page = await browser.newPage({ viewport: { width, height: 850 } });
   page.setDefaultTimeout(12000);
@@ -158,10 +125,6 @@ async function visit(browser, base, width) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("DOM.enable");
   await cdp.send("CSS.enable");
-  const district = page.locator('input[type="checkbox"]#give-district');
-  const speed = page.locator('input[type="checkbox"]#prefer-fast');
-  const link = page.locator("#full-example");
-  const steps = page.locator("#show-messages button[data-step]");
   for (const { path, lang, wire } of languages) {
     const url = new URL(path, base);
     await page.goto(url.href);
@@ -176,67 +139,26 @@ async function visit(browser, base, width) {
     await toggle.click();
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 
-    async function checkSelection(selected, share, fast) {
-      await page.locator(`#walkthrough[data-selected="${selected}"]`).waitFor();
-      assert.deepEqual(
-        await page
-          .locator("[data-recipient][aria-current]")
-          .evaluateAll((rows) => rows.map((row) => row.dataset.recipient)),
-        share ? [selected] : [],
-      );
-      assert.equal(await district.isChecked(), share);
-      assert.equal(await speed.isChecked(), fast);
-      // Revoking permission must remove the previous accept and result.
-      assert.deepEqual(
-        await steps.allTextContents(),
-        share ? ops : ops.slice(0, 2),
-      );
-      const target = new URL(await link.evaluate((a) => a.href));
-      assert.deepEqual(Object.fromEntries(target.searchParams), {
-        scenario: "places",
-        task: wire,
-        share: share ? "1" : "0",
-        fast: fast ? "1" : "0",
-      });
-      target.search = "";
-      assert.equal(target.href, new URL("playground/", url).href);
+    await fits(page);
+    assert.equal(await page.locator(".record").count(), 3);
+    for (const [i, provider] of ["Devin", "Restful Booker", "PayU"].entries()) {
+      const record = page.locator(".record").nth(i);
+      if (i) await record.locator("summary").click();
+      await record.locator(".account").waitFor();
+      assert.equal(await page.locator(".record[open]").count(), 1);
+      assert((await record.innerText()).includes(provider));
+      assert.equal(await record.locator("dd").count(), 4);
       await fits(page);
     }
-
-    await page.locator("#give-district:enabled").waitFor();
-    await checkSelection("Atlas", true, false);
-    await checkMessages(page, wire);
-    for (const scenario of ["research", "code", "places"]) {
-      await page.locator('[data-sample="' + scenario + '"]').click();
-      await page.waitForFunction(
-        () => !document.getElementById("walkthrough").hasAttribute("aria-busy"),
-      );
-      assert.equal(
-        new URL(await link.evaluate((a) => a.href)).searchParams.get(
-          "scenario",
-        ),
-        scenario,
-      );
-      assert((await page.locator("#response-text").textContent()).length > 0);
-      await fits(page);
-    }
-    await speed.check();
-    await checkSelection("Relay", true, true);
-    await district.uncheck();
-    await checkSelection("none", false, true);
-    await district.check();
-    await checkSelection("Relay", true, true);
-    await speed.uncheck();
-    await checkSelection("Atlas", true, false);
-    await district.uncheck();
-    await checkSelection("none", false, false);
-    assert.deepEqual(errors, []);
-    console.log(
-      "PASS",
-      width,
-      lang,
-      "home, selection, playground links and messages",
+    assert.equal(
+      await page
+        .locator(".records a")
+        .first()
+        .evaluate((a) => a.href),
+      new URL("playground/", url).href,
     );
+    assert.deepEqual(errors, []);
+    console.log("PASS", width, lang, "brand, theme, case studies");
   }
   await page.close();
 }

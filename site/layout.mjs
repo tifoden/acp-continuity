@@ -1,3 +1,4 @@
+import { lab } from "./lab.mjs";
 import { languages } from "./languages.mjs";
 import { overview } from "./home.mjs";
 
@@ -81,7 +82,7 @@ ${alternate}
 <link rel="stylesheet" href="${site}assets/home.css">`
       : ""
   }
-<link rel="stylesheet" href="${site}assets/surface.css"><script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
+<link rel="stylesheet" href="${site}assets/surface.css">${mode === "play" ? `<link rel="stylesheet" href="${site}assets/lab.css">` : ""}<script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
 <body class="${mode}"><a class="skip" href="#content">${t.skip}</a>
 <header class="top"><div class="wrap bar">
 ${brand(p, site)}
@@ -119,7 +120,7 @@ export function playground(locale) {
     desc: t.playDesc,
     body: `
 <div class="wrap lab"><div class="label-line"><b>ACP</b><span>${t.play}</span></div><div class="lab-intro"><h1>${t.trace}</h1><p class="lead">${t.lead}</p></div>
-<div class="lab-grid"><div class="controls">
+${lab(t, locale.path ? "../../" : "../")}<div id="examples" hidden><div class="lab-grid"><div class="controls">
 <label for="scenario">${t.scenario}</label><select id="scenario"><option value="places">${t.places}</option><option value="code">${t.code}</option><option value="research">${t.research}</option></select>
 <label class="task-lang" for="task-language">${t.taskLanguage}</label><select id="task-language">${languages.map((l) => `<option lang="${l.lang}" value="${l.wire}" ${l.lang === locale.lang ? "selected" : ""}>${l.label}</option>`).join("")}</select>
 <div class="subhead">${t.input}</div><p id="question"></p>
@@ -140,6 +141,6 @@ export function playground(locale) {
 <p>${t.inspect}</p>
 <div class="peer-tabs" id="peers"></div>
 <div class="inspection"><div id="trace"></div><div class="console"><div class="console-head"><span id="packet"></span>${copy(t)}</div><pre tabindex="0"><code id="payload"></code></pre></div></div>
-</section></div><script type="module" src="../${locale.path ? "../" : ""}assets/demo.js"></script>`,
+</section></div></div><script type="module" src="../${locale.path ? "../" : ""}assets/live.js"></script><script type="module" src="../${locale.path ? "../" : ""}assets/demo.js"></script>`,
   });
 }

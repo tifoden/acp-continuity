@@ -61,8 +61,10 @@ const sdkList = [
 
 export function assets(write) {
   buildSync({
-    entryPoints: ["portal/checker.js"],
-    outfile: "dist/assets/checker.js",
+    entryPoints: ["portal/checker.js", "live.js"],
+    outdir: "dist/assets",
+    outbase: ".",
+    entryNames: "[name]",
     bundle: true,
     minify: true,
     platform: "browser",
@@ -191,7 +193,7 @@ function recordPage(t, site) {
  ${a(t.evidence, site + "wire/evidence/six-clients.json")}${a("SHA256SUMS", download + "SHA256SUMS")}</div>
  <div><p>${t.recordDetail}</p><p>${t.recordHome}</p>${a(t.interop, "../interop/")}</div></section>
  <section class="bench"><div><div class="kicker">2026-12-16</div><h2>${t.recordExplore}</h2>
- ${a("CI · ADK + FastMCP", repo + "/actions/runs/49815569856")}${a("CI · .NET",repo + "/actions/runs/49816977620/job/153488773073")}</div><div>
+ ${a("CI · ADK + FastMCP", repo + "/actions/runs/49815569856")}${a("CI · .NET", repo + "/actions/runs/49816977620/job/153488773073")}</div><div>
  <h3>Google ADK 2.16.1</h3><p>${t.recordADK}</p>${a("RemoteA2aAgent", proof + "adk")}
  <h3>FastMCP 4.2.10</h3><p>${t.recordFast}</p>${a("FastMCP · stdio", proof + "fastmcp")}
  <h3>Microsoft Agent Framework · .NET 10</h3><p>${t.recordNet}</p>${a("IAgentHandler", repo + "/tree/a98dd44e3c8378696a851fc572a9029591b05fcf/integrations/dotnet")}</div></section>

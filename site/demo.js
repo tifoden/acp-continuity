@@ -224,4 +224,9 @@ get("reset").onclick = () => {
   get("fast").checked = false;
   run();
 };
-run();
+get("practice").addEventListener("click", run);
+get("remote").addEventListener("click", () => {
+  for (const link of document.querySelectorAll(".languages a"))
+    link.search = "";
+});
+if (query.has("scenario")) run();

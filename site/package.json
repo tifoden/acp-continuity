@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "check": "node check.mjs",
-    "test": "node tests/engine.mjs && node tests/interface.mjs && node tests/portal.mjs && node tests/home.mjs && node tests/deepwiki.mjs && node tests/connect.mjs",
+    "test": "node tests/live.mjs && node tests/engine.mjs && node tests/interface.mjs && node tests/portal.mjs && node tests/home.mjs && node tests/deepwiki.mjs && node tests/connect.mjs",
     "dev": "npm run build && python3 -m http.server 4321 --bind 127.0.0.1 --directory dist"
   },
   "dependencies": {

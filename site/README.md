@@ -20,7 +20,7 @@ Open [localhost on port 4321](http://127.0.0.1:4321/). Run the build again after
 
 - Update the reference Markdown in `spec/`, `docs/`, the SDKs or the integrations. The build reads those sources directly. Tutorials live in `site/guides/`.
 - Register new pages in `sections` in `build.mjs`. That list supplies the side navigation, search index and links between pages. `check.mjs` checks relative paths and fragment targets under a deployment prefix.
-- `layout.mjs` defines the shared navigation. The homepage in `home.mjs` runs the playground engine via `overview.js`. Its message inspector copies complete A2A envelopes for the workbench.
+- `layout.mjs` defines the shared navigation. The homepage in `home.mjs` presents redacted project runs from `cases.mjs`. The cases describe router integrations, separate from the core A2A read profile.
 - The original outlined wordmark and symbol live in `brand/`. The site uses ACP (Agent Connect Protocol) as its public name and retains the published profile name in the technical sources. `art.mjs` generates the cover illustration and icon. Run `node brand/share.mjs` in `site/` to regenerate the social preview.
 - The build copies three Latin variable fonts from Fontsource along with their SIL Open Font Licenses. Headings use [Google Sans Flex](https://fonts.google.com/specimen/Google+Sans+Flex), body text and navigation use [Inter](https://fonts.google.com/specimen/Inter), and code uses [Google Sans Code](https://fonts.google.com/specimen/Google+Sans+Code).
 - Set `SITE_URL` to override the public base URL in canonical links, social metadata and the sitemap. The build writes the static site to `site/dist/`. GitHub Actions checks pull requests and deploys successful builds of `main` to GitHub Pages.
@@ -38,7 +38,16 @@ The English specification and schemas remain authoritative. Translations are pro
 
 ## Playground
 
-Each exchange runs the home router and three local worker providers. The provider records are fixtures. No API keys, hosted model or billing account are needed. See [browser tests](tests/README.md) for full scenario and wire validation.
+**Your endpoints** connects directly from the browser to one to six trusted ACP 0.1 providers. Use a dedicated test environment and disposable read tokens. Never use production credentials or personal information. The browser must allow network access and the provider must permit the site origin through CORS. Only HTTPS origins and literal HTTP loopback addresses are accepted. Origins must have no path or trailing slash.
+
+1. Enter the origins and discover their public cards. Choose a skill ID from the union of compatible skills. Each matching provider receives the chosen skill and policy during negotiation, even if it does not win.
+2. Enter a different temporary bearer token per matching origin. Compare offers for a free, zero-retention read. Lowest estimated latency wins with entry order as the tiebreaker. Terms are provider declarations.
+3. Supply synthetic JSON input and exactly the required context. Review the destination and values before approving. Editing the payload invalidates the preview. If a result is missing, check the provider before trying again.
+4. Expand the log to inspect message bodies locally. Exported checks include origins, stages, timings, status and outcomes. Clear the session when done. A successful exchange verifies the observed messages. Use the [full provider probe](../spec/README.md#test-another-provider) separately for negative tests including replay and principal isolation.
+
+To try this with the published SDK, download [provider.mjs](provider.mjs) into an empty directory, install `acp-continuity-client@0.2.0-draft.1` with npm and run `node provider.mjs`. Set `PLAYGROUND_ORIGIN=http://127.0.0.1:4321` for local preview. Stop the process to revoke its temporary token.
+
+**Local examples** runs the home router and three local worker providers. The provider records are fixtures. No API keys, hosted model or billing account are needed. See [browser tests](tests/README.md) for full scenario and wire validation.
 
 The task language is independent of the surrounding page. The Chinese interface uses `zh-Hans` and the sample tasks use `zh-CN` under the wire grammar. Add localized questions in `engine/exchange.js` and provider responses in `engine/specialist.js` together. Atlas and Relay accept all four demo languages. Index declines all non-English proposals. Use the [Korean code review example](https://tifoden.github.io/acp-continuity/ko/playground/?scenario=code&task=ko&share=1&fast=1) to inspect a language decline.
 

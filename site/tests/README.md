@@ -20,7 +20,11 @@ Run `node tests/interface.mjs https://tifoden.github.io/acp-continuity/` after d
 
 ## Homepage
 
-Run `node tests/home.mjs` against the build or pass the public URL with a trailing slash. The test exercises four languages at three widths, checks the rendered fonts and logo, and switches the disclosure and latency preferences. It verifies the selected recipient, the link to the playground, the full JSON copied from each message and its schema. With district sharing disabled, only the proposal and offer should remain.
+Run `node tests/home.mjs` against the build or pass the public URL with a trailing slash. The test exercises four languages at three widths, checks the rendered fonts and logo, and opens each integration record. It verifies the playground link and rejects unexpected network activity.
+
+## Browser interoperability
+
+Run `npm run build && node tests/live.mjs` in the site directory. Two HTTP servers using the TypeScript provider implementation on separate origins negotiate with Chromium. Assertions cover token isolation, selection, context minimization, cancellation, editable payloads, a single approved read and report redaction.
 
 ## Optional schema validation
 

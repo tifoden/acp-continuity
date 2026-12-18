@@ -53,6 +53,8 @@ for (const file of [
   "style.css",
   "surface.css",
   "home.css",
+  "lab.css",
+  "provider.mjs",
   "ui.js",
   "demo.js",
   "overview.js",

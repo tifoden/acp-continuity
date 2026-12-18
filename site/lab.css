@@ -1,0 +1,165 @@
+.bench[hidden],
+.bench [hidden],
+#examples[hidden] {
+  display: none;
+}
+.switcher,
+.actions,
+.reporthead {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.switcher {
+  justify-content: start;
+  border-bottom: 1px solid var(--line);
+  margin: 38px 0;
+}
+.switcher button,
+.bench button:not(.primary) {
+  font:
+    500 14px Inter,
+    sans-serif;
+  color: var(--soft);
+  padding: 9px 0;
+}
+.switcher button {
+  padding: 14px 0;
+  border-bottom: 2px solid transparent;
+}
+.switcher button[aria-pressed="true"] {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.bench {
+  display: grid;
+  grid-template-columns: 36% minmax(0, 1fr);
+  gap: 7%;
+  padding-bottom: 70px;
+}
+.bench > * {
+  min-width: 0;
+}
+.bench h2 {
+  font: 500 26px/1.25 var(--display);
+  letter-spacing: -0.036em;
+}
+.bench h3 {
+  margin: 22px 0 12px;
+  font: 500 19px var(--display);
+}
+.bench p,
+.bench label,
+.bench details {
+  display: block;
+  font:
+    400 14px/1.6 Inter,
+    sans-serif;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+}
+.bench label,
+.bench summary,
+.bench a,
+.bench button:not(.primary):hover {
+  color: var(--ink);
+}
+.bench :is(input, textarea, select),
+.bench pre {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  font:
+    13px/1.6 "Google Sans Code",
+    monospace;
+  resize: vertical;
+  margin: 8px 0;
+}
+.bench pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 420px;
+  overflow: auto;
+}
+.bench summary {
+  cursor: pointer;
+  padding: 14px 0;
+}
+.bench details,
+#origins > div + div {
+  border-top: 1px solid var(--line);
+  margin: 0;
+}
+#origins > div + div {
+  padding-top: 8px;
+}
+.bench .primary {
+  margin: 12px 0;
+  min-height: 41px;
+  padding: 10px 18px;
+}
+.bench button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.bench .help {
+  margin-top: 24px;
+}
+#events summary {
+  font-family: "Google Sans Code", monospace;
+  font-size: 13px;
+}
+#consent,
+#output {
+  margin-top: 26px;
+  padding: 1px 22px 14px;
+  background: var(--rail);
+  border-radius: 16px;
+}
+.bench a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 850px) {
+  .bench {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .switcher {
+    margin: 24px 0;
+  }
+  .bench :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #events details,
+  #consent,
+  #output {
+    animation: arrive 0.24s ease-out;
+  }
+}
+#plan {
+  padding: 0;
+  list-style: none;
+  color: var(--soft);
+  font:
+    13px/1.7 "Google Sans Code",
+    monospace;
+  overflow-wrap: anywhere;
+}
+#plan li {
+  border-top: 1px solid var(--line);
+  padding: 17px 0;
+}
+#events:not(:empty) + #plan {
+  display: none;
+}
