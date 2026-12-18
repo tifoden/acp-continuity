@@ -130,6 +130,8 @@ async function visit(browser, base, width) {
     await page.goto(url.href);
     assert.equal(await page.locator("html").getAttribute("lang"), lang);
     await checkBrand(page, cdp, base);
+    assert.equal(await page.locator(".signal img").count(), 0);
+    assert.equal(await page.locator(".signal svg use").count(), 2);
     const toggle = page.locator(".theme");
     await toggle.click();
     assert.equal(

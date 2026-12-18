@@ -69,7 +69,7 @@ export function layout({
     .join("");
   return `<!doctype html>
 <html lang="${lang}" data-root="${p}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#131211"><script>try{document.documentElement.dataset.theme=localStorage.getItem("acp-theme")||"dark"}catch{}</script>
+<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#121212"><script>try{document.documentElement.dataset.theme=localStorage.getItem("acp-theme")||"dark"}catch{}</script>
 <link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${site}assets/touch.png"><link rel="canonical" href="${url}">
 <meta property="og:site_name" content="ACP"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png"><meta property="og:image:alt" content="ACP — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
 ${alternate}

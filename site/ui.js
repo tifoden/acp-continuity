@@ -200,7 +200,7 @@ function reflectTheme() {
   const light = document.documentElement.dataset.theme === "light";
   document.querySelector('meta[name="theme-color"]').content = light
     ? "#fff"
-    : "#131211";
+    : "#121212";
   themeToggle.setAttribute("aria-pressed", String(!light));
 }
 themeToggle.onclick = () => {

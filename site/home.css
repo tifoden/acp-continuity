@@ -117,23 +117,9 @@
     to right,
     transparent,
     black 15%,
-    black 40%,
-    transparent 47%,
-    transparent 53%,
-    black 60%,
     black 85%,
     transparent
   );
-}
-.signal img {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: clamp(45px, 6vw, 120px);
-  height: auto;
-}
-html:not([data-theme="light"]) .signal img {
-  filter: invert(1);
 }
 .signal figcaption {
   display: flex;
@@ -268,19 +254,6 @@ html:not([data-theme="light"]) .signal img {
   }
   .account {
     padding-left: 0;
-  }
-  .signal svg {
-    mask-image: linear-gradient(
-      to right,
-      transparent,
-      black 16%,
-      black 32%,
-      transparent 44%,
-      transparent 56%,
-      black 68%,
-      black 84%,
-      transparent
-    );
   }
   .record dl {
     grid-template-columns: minmax(72px, auto) 1fr;

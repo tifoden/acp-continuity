@@ -1,6 +1,6 @@
 import { cases } from "./cases.mjs";
 
-function signal(site, c) {
+function signal(c) {
   const curves = Array.from({ length: 56 }, (_, i) => {
     const t = i / 55,
       y = 20 + 300 * t,
@@ -11,7 +11,7 @@ function signal(site, c) {
  <svg viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".85">
  <defs><g id="filaments">${curves}</g></defs>
  <use href="#filaments"/><use href="#filaments" transform="rotate(180 720 170)"/>
- </svg><img alt="" width="84" height="52" src="${site}assets/symbol.svg">
+ </svg>
  <figcaption class="wrap"><span>${c[11]}</span><span>${c[12]}</span></figcaption></figure>`;
 }
 export function overview({ t, lang, path }, icon) {
@@ -41,7 +41,7 @@ export function overview({ t, lang, path }, icon) {
     <div class="entry"><a href="docs/">${t.quickstart}</a><a href="specification/">${t.specAction}</a></div>
   </div>
 </section>
- ${signal(site, c)}
+ ${signal(c)}
 <section class="wrap records" id="walkthrough">
 <div><div class="label-line">${c[0]}</div><h2>${c[1]}</h2><p>${c[2]}</p><a class="inline-link" href="playground/">${t.tryPlay} ${arrow}</a></div>
 <div>${c

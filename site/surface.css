@@ -1,32 +1,33 @@
 :root {
   color-scheme: dark;
-  --ink: #faf9f8;
-  --paper: #131211;
-  --body: #c5c3c0;
-  --soft: #aaa8a5;
+  accent-color: var(--ink);
+  --ink: #f9f9f9;
+  --paper: #121212;
+  --body: #c3c3c3;
+  --soft: #a8a8a8;
   --line: #ffffff1b;
-  --panel: #232221;
-  --rail: #1c1b1a;
-  --raised: #323130;
-  --accent: #a2c5ff;
-  --bluepale: #262d36;
+  --panel: #222222;
+  --rail: #1b1b1b;
+  --raised: #313131;
+  --accent: var(--ink);
+  --subtle: var(--raised);
   --nav: 57px;
   --display: "Google Sans Flex", var(--local-font, Arial), sans-serif;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --ink: #171615;
+  --ink: #161616;
   --paper: #fff;
-  --body: #494846;
-  --soft: #686763;
-  --line: #100d071d;
-  --panel: #f6f5f3;
-  --rail: #efeeec;
-  --raised: #e3e2df;
-  --accent: #1646ab;
-  --bluepale: #edf3fc;
+  --body: #484848;
+  --soft: #676767;
+  --line: #0d0d0d1d;
+  --panel: #f5f5f5;
+  --rail: #eeeeee;
+  --raised: #e2e2e2;
+  --accent: var(--ink);
+  --subtle: var(--raised);
 }
-html:not([data-theme="light"]) :is(.brand img, .thread-head img) {
+html:not([data-theme="light"]) .brand img {
   filter: invert(1);
 }
 .top,
@@ -120,8 +121,6 @@ footer .brand img {
 .home,
 .play {
   --max: 1250px;
-  --accent: var(--ink);
-  --bluepale: var(--raised);
 }
 :is(.home, .play) main > .wrap {
   width: min(84.4%, var(--max));
@@ -180,7 +179,7 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
 }
 .glyph,
 .candidate .num {
-  --tone: #55c7ac;
+  --tone: var(--ink);
   display: inline-block;
   position: relative;
   width: 36px;
@@ -213,7 +212,7 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
 }
 .g-Relay:before,
 .candidate:nth-child(2) .num:before {
-  --tone: #a787ff;
+  --tone: var(--body);
   inset: 6%;
   border-radius: 27%;
   transform: rotate(-18deg) skew(4deg);
@@ -230,7 +229,7 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
 }
 .g-Index:before,
 .candidate:nth-child(3) .num:before {
-  --tone: #ff995c;
+  --tone: var(--soft);
   inset: 0;
   border-radius: 12%;
   clip-path: polygon(
@@ -356,7 +355,7 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
 }
 .play .console,
 .play .console-head {
-  background: #1e1d1c;
+  background: #1d1d1d;
   border-color: #ffffff1a;
   border-radius: 18px;
 }

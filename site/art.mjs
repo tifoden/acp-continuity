@@ -12,12 +12,12 @@ export const favicon = symbol
   )
   .replace(
     /<path /,
-    '<style>rect{fill:#131211}path{fill:white}@media(prefers-color-scheme:dark){rect{fill:white}path{fill:#131211}}</style><rect x="-104" y="-264" width="1048" height="1048" rx="270"/><path ',
+    '<style>rect{fill:#121212}path{fill:white}@media(prefers-color-scheme:dark){rect{fill:white}path{fill:#121212}}</style><rect x="-104" y="-264" width="1048" height="1048" rx="270"/><path ',
   );
 
 // A series of sections between the two discs, drawn once at build time.
 // The central opening is a reference to the negative space in the symbol.
-export function drawing(count = 73, ink = "#173eff") {
+export function drawing(count = 73, ink = "#808080") {
   const lines = Array.from({ length: count }, (_, i) => {
     const u = i / (count - 1) - 0.5;
     const t = 1 - 4 * u * u;
