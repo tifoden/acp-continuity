@@ -4,11 +4,25 @@ This optional router adapter serves one owner and one private home assistant per
 
 ## Owner workflow
 
-1. Open `/review` on your own trusted HTTPS router. Enter the paired provider name and your separate owner key. Never paste the key into a chat. No key belongs in a URL.
+1. Open `/review` on your own trusted HTTPS router. Choose **Sign in with GitHub** and select a paired provider. A self-hosted installation without OAuth uses a separate owner key. Never paste a credential into a chat or a URL.
 2. **List for home** discloses the connector, account alias, action and result type to the paired home. Refresh the host's MCP tools. New entries start hidden.
 3. Request one read in the private home conversation. The router receives a short filter and returns a job with `approval_required`. The receiver cannot claim it. The home should show the trusted review location and keep the job ID. Never reroute a private request to a public tool.
 4. Refresh **Review access**. Check the provider, account, action, filter, expiry and output type. **Allow once** releases that job. **Deny** removes it. Poll `acp_result` with the same job. The first successful private result retrieval consumes it, so a lost response can require a new approval.
 5. **Withdraw** deletes outstanding jobs and invalidates the old tool ID. A read already started cannot be undone. The receiver must check local access again. The home or provider may retain data after the router drops it.
+
+## OAuth for owner reviews
+
+Use a private GitHub App with no repository permissions, no webhook and one callback at the exact router origin plus `/oauth/callback`. The identity app does not need to be installed on repositories. Configure these server-side bindings before enabling the login page.
+
+| Binding | Value |
+|---|---|
+| OAUTH_ORIGIN | Canonical HTTPS origin without a trailing slash |
+| OAUTH_OWNER | Numeric GitHub user ID of the designated owner |
+| OAUTH_CLIENT | GitHub App client ID |
+| OAUTH_SECRET | GitHub App client secret |
+| OAUTH_SESSION | Independent random session signing key, at least 32 random bytes encoded as hex |
+
+Keep the original OWNER_HASH for queue isolation. Setting OAUTH_CLIENT disables owner bearer access. The server exchanges the code using S256 PKCE and checks the numeric identity with GitHub. It does not persist the access token. Secure HTTP-only session cookies expire after 30 minutes. Sign-out clears the current browser cookie. Rotate OAUTH_SESSION to invalidate all sessions. A different owner requires a fresh installation and fresh pairing keys. OAuth authenticates the reviewer only. Source account permissions stay with each provider.
 
 ## Pair a provider
 
@@ -39,6 +53,12 @@ onPending(event => agent.run(event, existingPublicHandler));
 ```
 
 The host supplies these callbacks. For a native connector, list returns trusted descriptors with connected, account, connector, action, effect, output and a read(filter) function. For MCP, localPolicy receives each read-only tool definition and must return nothing unless the current authenticated account, approved operation, input schema and output projection match. Return a connected descriptor with input(filter) and project(result) functions. Reject unexpected inputs and return only a nonnegative integer up to 999999999 or a redacted single-line summary up to 600 characters. A schema or tool hint alone cannot prove safe behavior. The router checks shape, not the truth or confidentiality of a summary. Bind each action to a stable schema and policy revision.
+
+## Automatic synchronization
+
+For MCP clients call `syncMcp({client, authorize, origin, key, subscribe, onError})` from receiver.mjs once after login. The subscribe callback accepts a refresh function and returns an unsubscribe function. Invoke refresh on connection, account and tool-list changes. An initial scan and a five-minute metadata refresh also run automatically. Use intervalMs: 0 for events only. Await ready before accepting work, then call run on a wake signal and close when the runtime stops. Refresh failures call onError with a generic error and leave the last snapshot in place. Execution always rediscovers locally. On disconnect send an empty snapshot before tearing down the runtime.
+
+For native runtimes use `synchronize(agent, {subscribe, intervalMs: 300000})` with the receiver above. Each provider supplies an authenticated inventory and local policy. The sync loop has no model calls. It cannot inspect tools in a hosted assistant that does not expose an inventory or allow the adapter to run. Hosts that cache MCP tools may need to refresh their tool list.
 
 ## Background delivery
 

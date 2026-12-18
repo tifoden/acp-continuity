@@ -1,3 +1,4 @@
+import { oauth } from "./oauth.mjs";
 import { review } from "./review.mjs";
 import { inventory } from "./personal.mjs";
 import { decode, object } from "../../site/engine/wire.js";
@@ -453,6 +454,11 @@ export async function serve(request, env, config, store, wait = 6) {
     const origin = request.headers.get("Origin");
     if (origin !== null && origin !== url.origin)
       return json({ error: "forbidden" }, 403);
+    const sso = !!env.OAUTH_CLIENT;
+    if (sso && url.pathname.startsWith("/oauth/")) {
+      const res = await oauth(request, env);
+      return res instanceof Response ? res : denied();
+    }
     if (url.search || url.protocol !== "https:") return invalid();
     const path = url.pathname;
     if (path === "/" && request.method === "GET")
@@ -465,7 +471,14 @@ export async function serve(request, env, config, store, wait = 6) {
       owner !== env.HOME_HASH &&
       !config.some((r) => r.receiver && env[r.receiver] === owner);
     if (enabled && path === "/review" && request.method === "GET")
-      return review();
+      return sso
+        ? review({
+            signed: await oauth(request, env),
+            providers: config
+              .filter((r) => r.personal && r.enabled)
+              .map((r) => r.provider),
+          })
+        : review();
     const routes = available(config, env).map((r) => ({
       ...r,
       personal: enabled && r.personal === true,
@@ -494,7 +507,11 @@ export async function serve(request, env, config, store, wait = 6) {
       );
       return target ? json(await exchange(target, "watch", {})) : unknown();
     }
-    const caller = await identify(request);
+    let caller = await identify(request);
+    if (sso && path === "/owner") {
+      if ((await oauth(request, env)) !== true) return denied();
+      caller = owner;
+    }
     if (!caller) return denied();
     const target = inboxes.find((r) => caller === env[r.receiver]);
     if (path === "/mcp" || path === "/receiver/mcp") {

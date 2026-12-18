@@ -137,3 +137,69 @@ export async function discoverReads(client, authorize) {
   } while (cursor);
   return reads;
 }
+
+// Subscribe before the first scan, serialize writes and coalesce bursts.
+// Receivers without change events can opt into bounded metadata-only refreshes.
+export function synchronize(
+  agent,
+  { subscribe, intervalMs = 0, onError = () => {} } = {},
+) {
+  if (
+    intervalMs !== 0 &&
+    (!Number.isSafeInteger(intervalMs) || intervalMs < 30000)
+  )
+    throw Error("Invalid refresh interval");
+  let dirty = false,
+    running,
+    closed = false;
+  function refresh() {
+    if (closed) return Promise.resolve();
+    dirty = true;
+    if (!running)
+      running = (async () => {
+        while (dirty && !closed) {
+          dirty = false;
+          try {
+            await agent.refresh();
+          } catch {
+            onError(new Error("Inventory refresh failed"));
+          }
+        }
+      })().finally(() => {
+        running = undefined;
+        if (dirty && !closed) refresh();
+      });
+    return running;
+  }
+  const unsubscribe = subscribe?.(refresh);
+  const timer = intervalMs ? setInterval(refresh, intervalMs) : null;
+  timer?.unref?.();
+  return {
+    ready: refresh(),
+    refresh,
+    async close() {
+      closed = true;
+      clearInterval(timer);
+      unsubscribe?.();
+      await running;
+    },
+  };
+}
+
+export function syncMcp({
+  client,
+  authorize,
+  origin,
+  key,
+  subscribe,
+  intervalMs = 300000,
+  onError,
+}) {
+  const agent = receiver({
+    origin,
+    key,
+    list: () => discoverReads(client, authorize),
+  });
+  const sync = synchronize(agent, { subscribe, intervalMs, onError });
+  return { ...sync, run: agent.run };
+}

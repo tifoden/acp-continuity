@@ -781,3 +781,34 @@ test("MCP inventory handles pagination and requires a local grant before any cal
   assert.equal(await entries[0].read("topic"), 2);
   assert.equal(calls, 1);
 });
+
+test("automatic metadata refresh coalesces changes and unsubscribes cleanly", async () => {
+  const { synchronize } = await import("./receiver.mjs");
+  let emit,
+    stopped = false,
+    releases,
+    passes = 0;
+  const sync = synchronize(
+    {
+      async refresh() {
+        if (++passes === 1) await new Promise((r) => (releases = r));
+      },
+    },
+    {
+      subscribe(f) {
+        emit = f;
+        return () => (stopped = true);
+      },
+    },
+  );
+  emit();
+  emit();
+  releases();
+  await sync.ready;
+  assert.equal(passes, 2);
+  await emit();
+  await sync.close();
+  await emit();
+  assert.equal(passes, 3);
+  assert.ok(stopped);
+});
