@@ -1,4 +1,5 @@
 import {
+  same,
   operationTools,
   actions,
   newProposal,
@@ -270,7 +271,7 @@ export async function router(
                   ...data,
                   review: "/review",
                   instruction: data.operation_id
-                    ? "Review the exact terms on /review. Check acp_status using the same tool and operation_id. Never resubmit."
+                    ? "Ask the owner to review the exact terms on /review. Automatically poll acp_status with the same tool and operation_id every 15 seconds while approval_required, queued or claimed until expiry. Return the final receipt in this chat. Never resubmit."
                     : "Ask the owner to review this request on the paired router. Never ask for an owner key. Poll acp_result with this job. Do not resubmit.",
                 }
               : data,
@@ -381,6 +382,12 @@ export async function router(
     const match = enabledActions.find((x) => x.tool === d.tool);
     if (!match) return tool({ status: "unavailable" });
     const { r, b } = match;
+    if (
+      r.hosted &&
+      params.name === "acp_prepare" &&
+      (!d.terms || !same(match.offer, d.terms))
+    )
+      return tool({ status: "conflict" });
     const response = await exchange(
       r,
       params.name === "acp_prepare" ? "ops:prepare" : "ops:status",
@@ -391,6 +398,7 @@ export async function router(
         terms: d.terms,
         binding: b,
         dynamic: r.dynamic,
+        ...(r.hosted ? { hosted: r.receiver } : {}),
       },
     );
     return tool({ provider: r.provider, ...response });
@@ -777,6 +785,7 @@ export async function serve(
     if (!target) return denied();
     if (
       target.personal &&
+      !target.hosted &&
       target.operations &&
       path === "/operations" &&
       request.method === "POST"

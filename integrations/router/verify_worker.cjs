@@ -2,10 +2,10 @@ const { Miniflare } = require("miniflare");
 const { build } = require("esbuild");
 const assert = require("node:assert/strict");
 const crypto = require("node:crypto");
-const keys = Array.from({ length: 3 }, () =>
+const keys = Array.from({ length: 4 }, () =>
   crypto.randomBytes(32).toString("hex"),
 );
-const [HOME_HASH, MUSE_HASH, OWNER_HASH] = keys.map((k) =>
+const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
   crypto.createHash("sha256").update(k).digest("hex"),
 );
 (async () => {
@@ -13,8 +13,23 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH] = keys.map((k) =>
     outputFiles: [{ text: script }],
   } = await build({
     stdin: {
-      contents:
-        'import {grants} from "./routes.mjs";Object.assign(grants.find(r=>r.receiver==="MUSE_HASH"),{operations:true,personal:true});export {Inbox,default} from "./worker.mjs";',
+      contents: `
+        import { grants } from "./routes.mjs";
+        import { hostedRoute } from "./hosted.mjs";
+        import { booker } from "./hosted-sandboxes.mjs";
+        const local = grants.find(r => r.receiver === "MUSE_HASH");
+        Object.assign(local, { operations: true, personal: true });
+        let count = 0;
+        grants.push(hostedRoute(
+          { ...local, provider: "scheduled", receiver: "HOSTED_HASH" },
+          [{
+            ...booker,
+            submit: async () => "ref" + (++count),
+            lookup: async (ctx, ref) => "confirmed " + ref
+          }]
+        ));
+        export { Inbox, default } from "./worker.mjs";
+      `,
       resolveDir: __dirname,
     },
     bundle: true,
@@ -33,6 +48,7 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH] = keys.map((k) =>
           HOME_HASH,
           MUSE_HASH,
           OWNER_HASH,
+          HOSTED_HASH,
           OAUTH_ORIGIN: "https://example.org",
         },
         kvNamespaces: ["OAUTH_KV"],
@@ -139,6 +155,49 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH] = keys.map((k) =>
     );
     console.log(
       "PASS local Worker: 10 approvals, 24 concurrent claims, 1 delivery, 1 receipt",
+    );
+    const catalog = await mcp("acp_actions", {});
+    const selected = catalog.tools.find((x) => x.tool.startsWith("scheduled/"));
+    const intent = {
+      operation_id: catalog.operation_id,
+      expires_at: catalog.expires_at,
+      tool: selected.tool,
+      terms: selected.quoted_terms,
+    };
+    assert.equal(
+      (
+        await mcp("acp_prepare", {
+          ...intent,
+          terms: { ...intent.terms, total_minor: 2 },
+        })
+      ).status,
+      "conflict",
+    );
+    const draft = await mcp("acp_prepare", intent);
+    assert.equal(draft.status, "approval_required");
+    await Promise.all(
+      Array.from({ length: 4 }, () =>
+        post(2, {
+          op: "approveAction",
+          provider: "scheduled",
+          operation_id: intent.operation_id,
+          revision: draft.revision,
+        }),
+      ),
+    );
+    // No receiver or MCP calls drive execution between approval and the read.
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    assert.equal(
+      (
+        await mcp("acp_status", {
+          tool: intent.tool,
+          operation_id: intent.operation_id,
+        })
+      ).receipt,
+      "confirmed ref1",
+    );
+    console.log(
+      "PASS hosted alarm submits once, verifies and delivers without a receiver",
     );
   } finally {
     await mf.dispose();

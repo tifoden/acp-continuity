@@ -175,7 +175,10 @@ export function operations(state, op, d, now) {
           return [{ binding, offer: offer.until > now ? offer.terms : null }];
         })
       : [];
-  if (op === "inspect") return list.map(({ lease, until, ...rest }) => rest);
+  if (op === "inspect")
+    return list.map(
+      ({ lease, until, reference, nextRead, hosted, ...rest }) => rest,
+    );
   if (op === "status")
     return x && same(x.binding, d.binding) ? info(x) : unavailable;
   if (op === "claim") {
@@ -185,9 +188,13 @@ export function operations(state, op, d, now) {
         : []
       : d.allowed;
     for (const v of list)
-      if (v.status === "queued" && !allowed?.some((b) => same(v.binding, b)))
+      if (
+        !v.hosted &&
+        v.status === "queued" &&
+        !allowed?.some((b) => same(v.binding, b))
+      )
         v.status = "revoked";
-    const item = list.find((v) => v.status === "queued");
+    const item = list.find((v) => !v.hosted && v.status === "queued");
     if (!item) return { status: "empty" };
     item.status = "claimed";
     item.lease = crypto.randomUUID();
@@ -279,6 +286,7 @@ export function operations(state, op, d, now) {
     const item = {
       operation_id,
       binding,
+      ...(op === "prepare" && d.hosted ? { hosted: d.hosted } : {}),
       terms: canonical(terms),
       expires_at,
       revision: crypto.randomUUID(),
