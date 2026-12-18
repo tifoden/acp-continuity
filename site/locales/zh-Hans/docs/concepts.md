@@ -48,4 +48,6 @@ ACP 使用 [A2A 扩展](https://a2a-protocol.org/latest/topics/extensions/)在�
 
 通信规范以 **ACP Continuity 0.1** 的名称发布。连接时请核对[扩展 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)。[AGNTCY 的 Agent Connect Protocol](https://github.com/agntcy/acp-spec) 是另一套独立的规范。
 
+如需使用已连接的服务，请参阅 [Poppy 集成指南](./poppy.md)。
+
 [完成第一次交互](quickstart.md)或[阅读通信协议](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md)。

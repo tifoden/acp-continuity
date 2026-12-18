@@ -48,4 +48,6 @@ ACP は [A2A の拡張](https://a2a-protocol.org/latest/topics/extensions/)を�
 
 通信仕様は **ACP Continuity 0.1** として公開されています。接続時に[拡張 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) を確認してください。[AGNTCY の Agent Connect Protocol](https://github.com/agntcy/acp-spec) は別の仕様です。
 
+接続済みのサービスを利用するには [Poppy 連携ガイド](./poppy.md)をご覧ください。
+
 [初めての通信を試す](quickstart.md)か、[通信プロトコルを読む](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md)に進んでください。

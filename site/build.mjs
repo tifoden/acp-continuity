@@ -95,6 +95,7 @@ const sections = {
   ],
   groupIntegrations: [
     ["connect", "site/guides/connect.md"],
+    ["poppy", "site/guides/poppy.md"],
     ["consult", "integrations/consult/README.md"],
     ["http", "integrations/http/README.md"],
     ["mcp", "docs/MCP.md"],
@@ -337,7 +338,7 @@ for (const language of languages) {
     const body = `<div class="docwrap">
  <button id="contents" aria-expanded="false" aria-controls="docsnav">${icon("menu", 18)} ${t.browse} ${icon("chevron", 16)}</button>
  <aside id="docsnav"><nav aria-label="${t.documentation}">${side}</nav></aside>
- <article><div class="crumb">${esc(section)} <span>/</span> ${esc(label)}</div><h1>${esc(h1)}</h1>${reference}${resources}${article}${report}<nav class="prevnext">${bottom}</nav></article>
+ <article><div class="crumb">${esc(section)} <span>/</span> ${esc(label)}</div><h1>${esc(h1)}</h1>${reference}${resources}${article}${page.id === "specification" ? `<aside class="report"><a class="text-link" href="${root}docs/poppy/">${t.poppy} ${icon("next", 14)}</a>${t.optionalProfile}</aside>` : ""}${report}<nav class="prevnext">${bottom}</nav></article>
  <div class="toc"><nav aria-label="${t.sectionLinks}"><b>${t.toc}</b>${toc
    .filter((s) => s.n === "2")
    .map((s) => `<a href="#${s.id}">${esc(s.t)}</a>`)

@@ -48,4 +48,6 @@ ACP는 [A2A 확장](https://a2a-protocol.org/latest/topics/extensions/)을 이�
 
 통신 규격의 공개 명칭은 **ACP Continuity 0.1**입니다. 연결할 때 [확장 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)를 확인하세요. [AGNTCY의 Agent Connect Protocol](https://github.com/agntcy/acp-spec)은 별개의 규격입니다.
 
+이미 연결한 서비스를 활용하려면 [Poppy 연동 가이드](./poppy.md)를 참고하세요.
+
 [첫 메시지 교환 실행하기](quickstart.md) 또는 [통신 프로토콜 읽기](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md)로 이어 가세요.

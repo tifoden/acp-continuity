@@ -334,7 +334,8 @@ async function visit(page, { path, lang }, width) {
     } else if (section === "sdks") {
       await checkEvidence(page, full);
     } else if (section === "evidence") {
-      assert.equal(await page.locator(".bench").count(), 4);
+      assert.equal(await page.locator(".bench").count(), 5);
+      assert.equal(await page.locator("#poppy h3").count(), 3);
       const packet = "wire/acp-spec-0.1.zip";
       assert.equal(await page.locator('#spec-only a[href$=".zip"]').count(), 1);
       if (full) {
@@ -366,6 +367,14 @@ async function visit(page, { path, lang }, width) {
       assert.ok(await page.locator(".proposal").count());
     }
   }
+  await page.locator('#poppy a[href$="docs/poppy/"]').click();
+  await page.waitForURL(new URL("docs/poppy/", url).href);
+  assert.equal(await page.locator("html").getAttribute("lang"), lang);
+  const guide = await page.locator("article").innerText();
+  for (const field of ["acp_actions", "quoted_terms", "acp_prepare", "acp_status", "DPoP", "PS384"]) {
+    assert.ok(guide.includes(field), field);
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log(
     "PASS",
     width,

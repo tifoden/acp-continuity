@@ -50,8 +50,8 @@
   "contributing": "Contributing",
   "releases": "Release notes",
   "security": "Security",
-  "summary": "An open protocol for delegating work across agent services. Compare offers, control context sharing and bring results back to your home agent.",
-  "intro": "ACP is an open protocol for delegating work across AI services. Your agent compares offers before sending your request to one provider.",
+  "summary": "Delegate across AI services with ACP. Discover capabilities, compare offers and review the exact terms before approving an action.",
+  "intro": "ACP is an open protocol for delegating work across AI services. Your agent finds a provider, compares terms and brings the result back to your conversation.",
   "connectDesc": "Try a public lookup and inspect the ACP messages.",
   "hosts": "MCP hosts",
   "hostsDesc": "Connect multiple services through one tool.",
@@ -223,5 +223,12 @@
   "resultsLink": "Interoperability results",
   "checkMessage": "Check messages against the schema.",
   "localNote": "This example runs in your browser at no cost.",
-  "connectionGuide": "How ACP works with A2A and MCP"
+  "connectionGuide": "How ACP works with A2A and MCP",
+  "poppy": "Poppy integration",
+  "poppyDesc": "Find a service, sign in and review an action.",
+  "poppyGuide": "Read the integration guide",
+  "optionalProfile": "The receiver is optional. It adds no requirements to the ACP 0.1 wire format.",
+  "roomsResult": "Grok Bot selected the room search without a provider name. Both rates returned to the same chat. No room was booked.",
+  "authResult": "The demo accepted blind PS384 signatures and mediated sign-in. A resource-specific token allowed MCP tool discovery.",
+  "paymentResult": "The public sandbox requires registration. A separate local instance quoted USD 13.05 for one print. The proposal expired without approval or payment."
 }

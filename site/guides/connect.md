@@ -2,6 +2,8 @@
 
 Ask your usual bot a question and get the answer in the same private chat. ACP requires no separate app or central server.
 
+For a connected service, follow the [Poppy integration guide](./poppy.md).
+
 ## Set up automatic routing
 
 Choose a connection based on how the other service accepts work. Set it up once for the lookups you approve. A service may ask again if permissions expire or the request changes.

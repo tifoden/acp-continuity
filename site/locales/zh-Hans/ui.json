@@ -50,8 +50,8 @@
   "contributing": "贡献指南",
   "releases": "版本说明",
   "security": "安全",
-  "summary": "跨服务委托任务的开放协议。比较不同智能体的报价，控制上下文共享范围，并在主智能体中接收结果。",
-  "intro": "ACP 是一个开放协议，让你能在常用的 AI 智能体中将工作委托给其他服务。智能体会比较各方条件，只向选中的服务发送请求和你允许分享的信息。",
+  "summary": "使用 ACP 发现 AI 服务的能力、比较提案，并在批准操作前核对具体条件。",
+  "intro": "ACP 是用于跨 AI 服务委派任务的开放协议。常用的智能体会寻找合适的服务，比较条件，并把结果带回当前对话。",
   "connectDesc": "查询公开信息并查看 ACP 消息。",
   "hosts": "MCP 宿主",
   "hostsDesc": "通过一个工具连接多个服务。",
@@ -223,5 +223,12 @@
   "resultsLink": "互操作性验证结果",
   "checkMessage": "根据模式检查消息。",
   "localNote": "此示例在浏览器内运行，不产生费用。",
-  "connectionGuide": "ACP 与 A2A、MCP 的关系"
+  "connectionGuide": "ACP 与 A2A、MCP 的关系",
+  "poppy": "Poppy 集成",
+  "poppyDesc": "了解服务发现、登录和操作审批流程。",
+  "poppyGuide": "阅读集成指南",
+  "optionalProfile": "该集成为可选项，不会为 ACP 0.1 消息规范增加要求。",
+  "roomsResult": "Grok Bot 在未指定服务方的情况下选择了客房查询，并在同一对话中返回了两种房型的价格。未执行预订。",
+  "authResult": "演示服务器接受了 PS384 盲签名和中介登录。使用 MCP 专用令牌成功获取了工具列表。",
+  "paymentResult": "公共沙盒需要预先注册。独立的本地实例为一张照片报出 13.05 美元的价格。提案未经批准即过期，未付款。"
 }

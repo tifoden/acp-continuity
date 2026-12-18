@@ -175,6 +175,11 @@ function recordPage(t, site) {
   const proof =
     repo + "/tree/cb9f6effc6094d1c2b945c7578dc7511198791cb/integrations/";
   return `<div class="benchButtons directoryLinks">${a(t.recordGuide, repo + "/blob/main/docs/TRUST.md")}${a(t.recordJoin, repo + "/discussions/1")}</div>
+ <section class="bench" id="poppy"><div><div class="kicker">2026-12-18 · Poppy</div><h2>${t.poppy}</h2>
+ ${a(t.poppyGuide, "../docs/poppy/")}${a(t.source, repo + "/tree/f1cfd0f/integrations/router/poppy")}</div>
+ <div><h3>Grok Bot → Stays</h3><p>${t.roomsResult}</p>
+ <h3>Cliffside Retail</h3><p>${t.authResult}</p>
+ <h3>Print with Poppy</h3><p>${t.paymentResult}</p></div></section>
  <section class="bench" id="spec-only"><div><div class="kicker">2026-12-17 · 0.1</div><h2>${t.packetTest}</h2>
  ${a(t.packetDownload, site + "wire/acp-spec-0.1.zip")}${a("SHA-256", site + "wire/acp-spec-0.1.zip.sha256")}
  ${a(t.packetSource, repo + "/tree/main/experiments/spec-only")}</div>

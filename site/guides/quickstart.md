@@ -2,6 +2,8 @@
 
 Ask a library assistant when a branch closes. Your home agent remembers the neighborhood and the user's commute. The library needs just the neighborhood. In this example you can see exactly which memory fields reach its handler.
 
+For a connected service, follow the [Poppy integration guide](./poppy.md).
+
 ## Get the code
 
 Use Git, Python 3.11 or newer and a POSIX shell. The Python SDK runs on the standard library. Both agents run on your machine and talk over HTTP. The branch data is fictional.

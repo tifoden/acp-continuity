@@ -48,4 +48,6 @@ ACP uses [A2A extensions](https://a2a-protocol.org/latest/topics/extensions/) to
 
 The wire profile is published as **ACP Continuity 0.1**. Match its [extension URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) when connecting. [AGNTCY's Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification.
 
+For a connected service, follow the [Poppy integration guide](./poppy.md).
+
 [Run a first exchange](./quickstart.md) or [read the wire protocol](https://github.com/tifoden/acp-continuity/blob/main/spec/PROTOCOL.md).
