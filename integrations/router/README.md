@@ -66,7 +66,7 @@ The allowlist is code owned by the host. Each record gives the provider, aliases
 
 Replace the example origin and skill. Store the upstream token separately. The ACP adapter uses the [SDK wire codec](../../site/engine/wire.js), a zero-price read with no retained input or context requested, and a 30-second deadline. It accepts a single text or value string. See [DIRECT.md](DIRECT.md) for an MCP example. Each inbox requires its own receiver verifier and watch path. Add an answer validator for the capability before enabling delivery.
 
-The highest authorized priority wins. Equal priorities require clarification. An explicit provider never falls back. A read can search for trains if a real provider is configured. Ticket purchases, writes and session creation are excluded. A separate signed-in purchase flow must enforce informed confirmation and reconciliation before retrying any uncertain transaction.
+For mixed transports and static adapters, the highest authorized priority wins. Equal priorities require clarification. For matching native ACP routes, compare live offers as described below. An explicit provider never falls back. A read can search for trains if a real provider is configured. Ticket purchases, writes and session creation are excluded. A separate signed-in purchase flow must enforce informed confirmation and reconciliation before retrying any uncertain transaction.
 
 ## Trust and limits
 
@@ -74,3 +74,38 @@ The highest authorized priority wins. Equal priorities require clarification. An
 - Inbox records are inaccessible after ten minutes from creation. A storage alarm prunes expired entries. Platform backup retention is separate. Work is claimed once, with no automatic reassignment after a lost response. Identical pending reads and completed reads within 30 seconds reuse one job. The inbox holds up to 12 unexpired jobs per route.
 - Direct requests use reviewed HTTPS origins, disable redirects and never retry a failed acceptance. Configure DNS and outbound network controls at the operator boundary. A provider must enforce its own atomic anti-replay checks across isolates.
 - This is a bearer-authenticated private integration. For shared hosting add owner authentication, per-principal grants, quotas, key management and audited revocation. Do not share a single deployment's credentials across owners. For ACP OAuth deployment see the [resource server example](../oauth/).
+
+## Discover read capabilities
+
+Each owner grants a server, a unique namespace and a single public subject type. The home model selects a tool from MCP `tools/list` and omits the provider unless the user specifies one. No language-specific routing table is needed. A host that caches tools must refresh its list when a catalog changes.
+
+Example grant for a restricted MCP service in `routes.mjs`:
+
+```js
+{
+  provider: "library", namespace: "books", enabled: true,
+  transport: "mcp", url: "https://library.example/mcp",
+  effect: "read", pattern: "text", discover: "restricted-reads"
+}
+```
+
+Only grant an endpoint whose entire accessible scope is trusted for public reads. The server must enforce that permission. Annotations alone cannot enforce it. The router discovers tools with one required string and an explicit read-only hint. It checks the schema and effect again before dispatch. For an audited anonymous public server with missing hints, an operator may explicitly set `allowUnannotatedPublicReads: true`. Credentialed servers cannot use this exception. Descriptions are generated locally. Unsupported shapes, duplicate dynamic names and conflicts with pinned names are excluded.
+
+For a bot that can receive work, use an inbox grant instead:
+
+```js
+{
+  provider: "engineer", namespace: "code", enabled: true,
+  transport: "inbox", receiver: "ENGINEER_HASH", watch: "ENGINEER_WATCH",
+  effect: "read", pattern: "repository", validate: "plain",
+  discover: "restricted-reads"
+}
+```
+
+Use separate receiver and watch secrets per bot as described in [receiver setup](RECEIVER.md). With its own receiver credential, the bot sends `POST /catalog` with a snapshot of up to 32 permitted reads, for example `{"tools":[{"name":"repository_summary","effect":"read"}]}`. Send the snapshot on setup and each change. An empty list withdraws the tools. The list persists until replaced. A claim includes the selected action and namespaced capability. Resolve the action against the bot's current authorized connector list before running it. Treat the subject and answer as data. Existing jobs can still complete after withdrawal. Revoke the grant to isolate the queue. Bots need an execution trigger and secure outbound access. A chat login alone cannot supply either.
+
+## Compare native offers
+
+For two to twelve unnamed native candidates advertising the same capability, skill and locale, the router collects live offers concurrently for up to three seconds. Per-route maxima default to zero price, zero retention and 30 seconds estimated execution. Only context-free reads qualify. Rank by price, retention, ETA, descending priority and provider name. Send the subject only to the winner. An uncertain acceptance never triggers a second execution. Pinned requests stay pinned. MCP and inbox routes provide connectivity without issuing ACP offers. Provider retention is a commitment that requires separate auditing.
+
+See [the experimental Task binding](../../docs/A2A-PROPOSAL.md#experimental-task-binding) for longer reads.

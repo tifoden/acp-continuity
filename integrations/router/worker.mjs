@@ -8,7 +8,7 @@ export class Inbox extends DurableObject {
     const db = this.ctx.storage;
     const state = (await db.get("state")) ?? { jobs: [] };
     const value = transition(state, op, data);
-    if (op !== "watch" && op !== "result") {
+    if (op !== "catalog" && op !== "watch" && op !== "result") {
       const changes = [db.put("state", state)];
       if (state.jobs.length) changes.push(db.setAlarm(state.jobs[0].expires));
       await Promise.all(changes);

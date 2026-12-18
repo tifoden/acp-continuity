@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { callUpstream } from "./upstream.mjs";
+import { callUpstream, discoverRoutes } from "./upstream.mjs";
 
 const route = {
   url: "https://mcp.deepwiki.com/mcp",
@@ -252,4 +252,46 @@ test("transport and protocol failures are opaque and never retried", async (t) =
     );
   }
   assert.equal(calls.length, failures.length * 4);
+});
+
+test("discover a new one-string read and reject permission drift before dispatch", async (t) => {
+  let safe = true;
+  const calls = provider(t, (method, msg) => {
+    if (method !== "tools/list") return;
+    const item = msg.result.tools[0];
+    item.name = "catalog_search";
+    item.annotations = { readOnlyHint: safe };
+    item.description = "Untrusted description";
+    msg.result.tools.push(
+      { ...item, name: "change", annotations: { readOnlyHint: false } },
+      {
+        ...item,
+        name: "ambiguous",
+        inputSchema: { ...item.inputSchema, required: ["a", "b"] },
+      },
+    );
+  });
+  const grant = {
+    enabled: true,
+    provider: "sample",
+    namespace: "docs",
+    pattern: "repository",
+    effect: "read",
+    transport: "mcp",
+    url: route.url,
+    discover: "restricted-reads",
+  };
+  const list = await discoverRoutes(grant);
+  assert.deepEqual(
+    list.map((r) => r.capability),
+    ["docs.catalog_search"],
+  );
+  assert.ok(!list[0].description.includes("Untrusted"));
+  assert.equal((await callUpstream(list[0], repo)).text, "Installation");
+  safe = false;
+  await assert.rejects(callUpstream(list[0], repo));
+  assert.equal(calls.filter((c) => c.method === "tools/call").length, 1);
+  assert.ok(
+    calls.every((c) => c.method === "tools/call" || !c.body.includes(repo)),
+  );
 });

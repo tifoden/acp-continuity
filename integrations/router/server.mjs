@@ -1,7 +1,7 @@
 import { decode, object } from "../../site/engine/wire.js";
 import { publishTools, selectRoute, validateSubject } from "./routing.mjs";
-import { callUpstream } from "./upstream.mjs";
-import { callNative } from "./native.mjs";
+import { callUpstream, discoverRoutes } from "./upstream.mjs";
+import { callNative, compete } from "./native.mjs";
 
 const versions = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 const keys = (data, names) =>
@@ -100,7 +100,16 @@ async function receive(op, target, exchange, data) {
     )
       return invalid();
     const item = await exchange(target, "claim", data);
-    return json(item.job ? { ...item, capability: target.capability } : item);
+    return json(
+      item.job
+        ? {
+            ...item,
+            capability: item.action
+              ? target.namespace + "." + item.action
+              : target.capability,
+          }
+        : item,
+    );
   }
   if (
     !keys(data, ["job", "answer"]) ||
@@ -218,7 +227,48 @@ async function router(request, env, routes, exchange, wait, target) {
   const inboxes = routes.filter(
     (r) => r.enabled && r.transport === "inbox" && r.effect === "read",
   );
-  const tools = publishTools(routes).filter((t) => t.name !== pollTool.name);
+  if (method !== "tools/list" && method !== "tools/call")
+    return error(-32601, "Method not found");
+  if (
+    routes.some((r) => r.discover) &&
+    !(method === "tools/call" && params.name === pollTool.name)
+  ) {
+    const listed = await Promise.all(
+      routes.map(async (r) => {
+        if (!r.discover) return [r];
+        if (
+          r.transport === "inbox" &&
+          r.discover === "restricted-reads" &&
+          r.enabled
+        ) {
+          const names = await exchange(r, "catalog", {});
+          return names.map((action) => ({
+            ...r,
+            action,
+            capability: r.namespace + "." + action,
+            description:
+              "Read " + action + " for one public " + r.pattern + ".",
+          }));
+        }
+        try {
+          return await discoverRoutes(r, env);
+        } catch {
+          return [];
+        }
+      }),
+    );
+    const pinned = new Set(routes.filter((r) => !r.discover).map(toolName));
+    const expanded = listed.flat();
+    routes = expanded.filter(
+      (r) =>
+        !(r.action || r.discovered) ||
+        (!pinned.has(toolName(r)) &&
+          expanded.filter((x) => toolName(x) === toolName(r)).length === 1),
+    );
+  }
+  const tools = publishTools(
+    routes.filter((r) => !r.discover || r.action),
+  ).filter((t) => t.name !== pollTool.name);
   if (inboxes.length) tools.push(pollTool);
   if (method === "tools/list") return ok({ tools });
   if (method !== "tools/call") return error(-32601, "Method not found");
@@ -248,6 +298,20 @@ async function router(request, env, routes, exchange, wait, target) {
     const capability = routes.find(
       (r) => r.enabled && r.effect === "read" && toolName(r) === name,
     ).capability;
+    const candidates = routes.filter(
+      (r) => r.enabled && r.effect === "read" && r.capability === capability,
+    );
+    if (
+      args.provider === undefined &&
+      candidates.length > 1 &&
+      candidates.every((r) => r.transport === "acp")
+    ) {
+      const eligible = candidates.filter((r) =>
+        validateSubject(r, args.subject),
+      );
+      if (!eligible.length) return tool({ status: "invalid" });
+      return tool(await compete(eligible, args.subject, env));
+    }
     const selection = selectRoute(routes, {
       capability,
       provider: args.provider,
@@ -256,7 +320,10 @@ async function router(request, env, routes, exchange, wait, target) {
     const r = selection.route;
     if (!validateSubject(r, args.subject)) return tool({ status: "invalid" });
     if (r.transport === "inbox") {
-      const queued = await exchange(r, "enqueue", { subject: args.subject });
+      const queued = await exchange(r, "enqueue", {
+        subject: args.subject,
+        ...(r.action && { action: r.action }),
+      });
       return queued.job ? await result(queued.job, r) : tool(queued);
     }
     const call = r.transport === "acp" ? callNative : callUpstream;
@@ -295,7 +362,7 @@ export async function serve(request, env, config, store, wait = 6) {
           env.HOME_HASH,
           env[r.receiver],
           r.provider,
-          r.capability,
+          r.discover ? [r.namespace, r.pattern, r.discover] : r.capability,
           r.validate,
         ]),
         op,
@@ -320,6 +387,30 @@ export async function serve(request, env, config, store, wait = 6) {
       return await router(request, env, routes, exchange, wait, target);
     }
     if (!target) return denied();
+    if (
+      path === "/catalog" &&
+      request.method === "POST" &&
+      target.discover === "restricted-reads" &&
+      /^[a-z][a-z0-9]{0,14}$/.test(target.namespace)
+    ) {
+      const payload = await body(request).catch(() => null);
+      if (
+        !keys(payload, ["tools"]) ||
+        !Array.isArray(payload.tools) ||
+        payload.tools.length > 32 ||
+        payload.tools.some(
+          (x) =>
+            !keys(x, ["name", "effect"]) ||
+            x.effect !== "read" ||
+            typeof x.name !== "string" ||
+            !/^[a-z][a-z0-9_-]{0,39}$/.test(x.name),
+        )
+      )
+        return invalid();
+      const names = payload.tools.map((x) => x.name);
+      if (new Set(names).size !== names.length) return invalid();
+      return json(await exchange(target, "advertise", { names }));
+    }
     if (path === "/ready" && request.method === "GET")
       return json({ provider: target.provider, capability: target.capability });
     if (request.method !== "POST" || !["/claim", "/complete"].includes(path))

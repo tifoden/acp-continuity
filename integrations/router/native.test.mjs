@@ -10,7 +10,7 @@ import {
   LIMIT,
   parseRequest,
 } from "../../site/engine/wire.js";
-import { callNative } from "./native.mjs";
+import { callNative, compete } from "./native.mjs";
 
 const url = "https://library.example";
 const skill = "org.example.library.topic.v1";
@@ -31,7 +31,7 @@ function provider(t, alter = () => {}) {
       const card = {
         supportedInterfaces: [
           {
-            url: url + "/acp",
+            url: new URL(address).origin + "/acp",
             protocolBinding: "HTTP+JSON",
             protocolVersion: "1.0",
           },
@@ -296,3 +296,56 @@ test(
     assert.equal(runs, 1);
   },
 );
+
+test("fresh terms change the winner without changing cards or sending losing inputs", async (t) => {
+  let round = 0,
+    quotes = 0;
+  const calls = provider(t, (op, data) => {
+    if (op === "offer") data.etaMs = quotes++ % 2 === round ? 10 : 100;
+  });
+  const routes = ["alpha", "bravo"].map((provider) => ({
+    ...route,
+    url: "https://" + provider + ".example",
+    provider,
+    capability: "library",
+    transport: "acp",
+    enabled: true,
+    effect: "read",
+  }));
+  for (round = 0; round < 2; round++) {
+    // Serve each card at the origin that published it.
+    const result = await compete(routes, subject, env);
+    assert.equal(result.provider, routes[round].provider);
+    assert.equal(result.status, "completed");
+  }
+  assert.equal(quotes, 4);
+  assert.deepEqual(
+    calls
+      .filter((c) => c.request.op === "accept")
+      .map((c) => new URL(c.address).origin),
+    routes.map((r) => r.url),
+  );
+  assert.ok(
+    calls
+      .filter((c) => c.request.op === "propose")
+      .every((c) => !JSON.stringify(c.request).includes(subject)),
+  );
+});
+
+test("an uncertain winner never discloses the subject again", async (t) => {
+  const calls = provider(t, (op) =>
+    op === "result" ? new Response("", { status: 503 }) : undefined,
+  );
+  const routes = ["alpha", "bravo"].map((provider) => ({
+    ...route,
+    url: "https://" + provider + ".example",
+    provider,
+    capability: "library",
+    transport: "acp",
+    enabled: true,
+    effect: "read",
+  }));
+  const reply = await compete(routes, subject, env);
+  assert.equal(reply.status, "uncertain");
+  assert.equal(calls.filter((c) => c.request.op === "accept").length, 1);
+});

@@ -100,7 +100,8 @@ async function readReply(response, id) {
   }
 }
 
-async function discover(post, route) {
+async function discover(post, route, listing) {
+  const entries = new Map();
   let id = 2,
     cursor,
     tool;
@@ -109,7 +110,11 @@ async function discover(post, route) {
     const page = await post(id++, "tools/list", cursor ? { cursor } : {});
     check(Array.isArray(page.tools));
     for (const entry of page.tools) {
-      if (entry?.name !== route.tool) continue;
+      if (listing || route.discovered) {
+        check(typeof entry?.name === "string" && !entries.has(entry.name));
+        entries.set(entry.name, entry);
+      }
+      if (listing || entry?.name !== route.tool) continue;
       check(!tool);
       tool = entry;
     }
@@ -123,6 +128,8 @@ async function discover(post, route) {
     );
     seen.add(cursor);
   } while (cursor);
+  if (listing) return Array.from(entries.values());
+  if (route.discovered) check(readArgument(tool, route) === route.argument);
   const schema = tool?.inputSchema;
   check(
     schema?.type === "object" &&
@@ -163,20 +170,80 @@ function resultText(result, token) {
   );
 }
 
-export async function callUpstream(route, subject, env = {}) {
+function readArgument(tool, grant) {
+  const schema = tool?.inputSchema;
+  const trustedPublic =
+    grant.allowUnannotatedPublicReads === true &&
+    !grant.secret &&
+    !grant.org &&
+    tool?.annotations?.readOnlyHint === undefined;
+  if (
+    (!trustedPublic && tool?.annotations?.readOnlyHint !== true) ||
+    tool?.annotations?.destructiveHint === true ||
+    schema?.type !== "object" ||
+    !Array.isArray(schema.required) ||
+    schema.required.length !== 1
+  )
+    return;
+  const field = schema.required[0];
+  if (
+    typeof field === "string" &&
+    /^[a-zA-Z][a-zA-Z0-9_]{0,63}$/.test(field) &&
+    Object.hasOwn(schema.properties ?? {}, field) &&
+    schema.properties[field].type === "string"
+  )
+    return field;
+}
+
+// A discovery grant authorizes an already restricted read-only server.
+// Descriptions, URLs, credentials and effects never come from remote metadata.
+export async function discoverRoutes(grant, env = {}) {
+  check(
+    grant.transport === "mcp" &&
+      grant.enabled === true &&
+      grant.effect === "read" &&
+      grant.discover === "restricted-reads" &&
+      /^[a-z][a-z0-9]{0,14}$/.test(grant.namespace),
+  );
+  const entries = await session(grant, undefined, env, true);
+  return entries.flatMap((tool) => {
+    const argument = readArgument(tool, grant);
+    if (!argument || !/^[a-z][a-z0-9_-]{0,39}$/.test(tool.name)) return [];
+    const capability = grant.namespace + "." + tool.name;
+    return [
+      {
+        ...grant,
+        discover: undefined,
+        discovered: true,
+        tool: tool.name,
+        argument,
+        capability,
+        description:
+          "Read " + tool.name + " using " + argument + " as the subject.",
+      },
+    ];
+  });
+}
+
+export function callUpstream(route, subject, env = {}) {
+  return session(route, subject, env, false);
+}
+
+async function session(route, subject, env, listing) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 25000);
+  const timer = setTimeout(() => controller.abort(), listing ? 8000 : 25000);
   try {
     const url = endpointFor(route);
     check(
-      typeof route.tool === "string" &&
-        route.tool &&
-        typeof route.argument === "string" &&
-        route.argument &&
-        typeof subject === "string" &&
-        subject.trim() &&
-        subject.length <= 2048 &&
-        (route.effect === undefined || route.effect === "read"),
+      listing ||
+        (typeof route.tool === "string" &&
+          route.tool &&
+          typeof route.argument === "string" &&
+          route.argument &&
+          typeof subject === "string" &&
+          subject.trim() &&
+          subject.length <= 2048 &&
+          (route.effect === undefined || route.effect === "read")),
     );
     const headers = {
       Accept: "application/json, text/event-stream",
@@ -218,7 +285,8 @@ export async function callUpstream(route, subject, env = {}) {
     );
     headers["MCP-Protocol-Version"] = server.protocolVersion;
     await post(undefined, "notifications/initialized", {});
-    const callId = await discover(post, route);
+    const callId = await discover(post, route, listing);
+    if (listing) return callId;
     const result = await post(callId, "tools/call", {
       name: route.tool,
       arguments: { [route.argument]: subject },

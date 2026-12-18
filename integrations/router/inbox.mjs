@@ -23,13 +23,21 @@ function validAnswer(kind, subject, answer) {
 export function transition(state, op, data = {}, now = Date.now()) {
   state.jobs = state.jobs.filter((item) => item.expires > now);
   const jobs = state.jobs;
+  if (op === "advertise") {
+    state.catalog = data.names;
+    return { count: state.catalog.length };
+  }
+  if (op === "catalog") return state.catalog ?? [];
   if (op === "collect") return {};
   const next = jobs.find((item) => item.status === "queued");
   if (op === "watch") return { event: next?.event ?? null };
   if (op === "enqueue") {
+    if (data.action && !state.catalog?.includes(data.action))
+      return { status: "unavailable" };
     const prior = jobs.find(
       (item) =>
         item.subject === data.subject &&
+        item.action === data.action &&
         (!item.completed || item.completed + 30_000 > now),
     );
     if (prior) return { job: prior.job };
@@ -38,6 +46,7 @@ export function transition(state, op, data = {}, now = Date.now()) {
     jobs.push({
       job,
       subject: data.subject,
+      ...(data.action && { action: data.action }),
       status: "queued",
       event: uuid(),
       expires: now + lifetime,
@@ -48,7 +57,12 @@ export function transition(state, op, data = {}, now = Date.now()) {
     if (!next || (data.event !== undefined && next.event !== data.event))
       return { status: "empty" };
     next.status = "claimed";
-    return { job: next.job, subject: next.subject, expires: next.expires };
+    return {
+      ...(next.action && { action: next.action }),
+      job: next.job,
+      subject: next.subject,
+      expires: next.expires,
+    };
   }
   const item = jobs.find((j) => j.job === data.job);
   if (!item) return { status: "expired" };

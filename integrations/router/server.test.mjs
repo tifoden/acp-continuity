@@ -541,3 +541,43 @@ test("two remote MCP clients can exchange a result but cannot exchange roles", a
   assert.equal((await invoke("acp_complete", { job, answer })).error, true);
   assert.equal((await call(poll, { job })).answer, answer);
 });
+
+test("two unnamed calls use independent inboxes and a changing receiver catalog", async (t) => {
+  const { request, config, env, call, names } = setup(t);
+  env.EXTRA_HASH = digest(other);
+  config.push({
+    provider: "engineer",
+    transport: "inbox",
+    namespace: "code",
+    pattern: "repository",
+    validate: "plain",
+    effect: "read",
+    enabled: true,
+    receiver: "EXTRA_HASH",
+    discover: "restricted-reads",
+  });
+  const tools = [{ name: "repo_overview", effect: "read" }];
+  await request("/catalog", home, { tools }, 401);
+  await request(
+    "/catalog",
+    other,
+    { tools: [{ name: "edit", effect: "write" }] },
+    400,
+  );
+  await request("/catalog", other, { tools });
+  assert.ok((await names()).includes("acp_code_repo_overview"));
+  const a = await call(lookup, { subject: "@example" });
+  const b = await call("acp_code_repo_overview", {
+    subject: "example/library",
+  });
+  const read = await request("/claim", other, {});
+  assert.equal(read.job, b.job);
+  assert.equal(read.capability, "code.repo_overview");
+  assert.equal((await request("/claim", muse, {})).job, a.job);
+  await request("/complete", other, { job: b.job, answer: "readme" });
+  await request("/complete", muse, { job: a.job, answer: post("@example") });
+  await request("/catalog", other, { tools: [] });
+  assert.ok(!(await names()).includes("acp_code_repo_overview"));
+  assert.equal((await call(poll, { job: b.job })).answer, "readme");
+  assert.equal((await call(poll, { job: a.job })).answer, post("@example"));
+});

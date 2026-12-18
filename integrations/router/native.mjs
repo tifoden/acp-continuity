@@ -52,7 +52,7 @@ async function receive(response, expected) {
   return decode(bytes.subarray(0, offset));
 }
 
-export async function callNative(route, subject, env = {}) {
+export async function callNative(route, subject, env = {}, choose) {
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 30000);
   try {
@@ -86,7 +86,12 @@ export async function callNative(route, subject, env = {}) {
         typeof argument === "string" &&
         /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(argument),
     );
-    const desired = proposal(skill, { locale: route.locale });
+    const desired = proposal(skill, {
+      locale: route.locale,
+      maxEtaMs: route.maxEtaMs,
+      maxPriceMicros: route.maxPriceMicros,
+      maxRetentionSeconds: route.maxRetentionSeconds,
+    });
     const options = { redirect: "manual", signal: controller.signal };
     const card = await fetch(origin + "/.well-known/agent-card.json", {
       ...options,
@@ -117,6 +122,7 @@ export async function callNative(route, subject, env = {}) {
 
     const offer = parseOffer(await send(desired), desired);
     check(typeof offer !== "string" && offer.requiredContext.length === 0);
+    if (choose && !(await choose(offer))) return null;
     claim(origin, offer);
     const output = result(
       await send({
@@ -145,4 +151,67 @@ export async function callNative(route, subject, env = {}) {
     clearTimeout(deadline);
     controller.abort();
   }
+}
+
+// No subject leaves this process until one valid quote wins the ballot.
+export async function compete(routes, subject, env, budgetMs = 3000) {
+  if (
+    !routes.length ||
+    routes.length > 12 ||
+    routes.some(
+      (r) =>
+        r.transport !== "acp" ||
+        r.effect !== "read" ||
+        !r.enabled ||
+        r.capability !== routes[0].capability ||
+        r.skill !== routes[0].skill ||
+        (r.locale ?? "en") !== (routes[0].locale ?? "en"),
+    )
+  )
+    return { status: "unavailable" };
+  const quotes = [];
+  const ballot = Promise.withResolvers();
+  let remaining = routes.length;
+  const arrive = () => {
+    if (--remaining === 0) ballot.resolve();
+  };
+  const jobs = routes.map(async (route) => {
+    const choice = Promise.withResolvers();
+    let arrived = false;
+    const completion = callNative(route, subject, env, (offer) => {
+      arrived = true;
+      quotes.push({ route, offer, choice, completion });
+      arrive();
+      return choice.promise;
+    })
+      .catch(() => null)
+      .finally(() => {
+        if (!arrived) arrive();
+      });
+    return choice;
+  });
+  const choices = await Promise.all(jobs);
+  const timer = setTimeout(ballot.resolve, budgetMs);
+  await ballot.promise;
+  clearTimeout(timer);
+  const [winner] = quotes
+    .filter((q) => fresh(q.offer))
+    .sort(
+      (a, b) =>
+        a.offer.priceMicros - b.offer.priceMicros ||
+        a.offer.retentionSeconds - b.offer.retentionSeconds ||
+        a.offer.etaMs - b.offer.etaMs ||
+        (b.route.priority ?? 0) - (a.route.priority ?? 0) ||
+        a.route.provider.localeCompare(b.route.provider),
+    );
+  for (const choice of choices) choice.resolve(choice === winner?.choice);
+  if (!winner) return { status: "unavailable" };
+  const output = await winner.completion;
+  const { priceMicros, retentionSeconds, etaMs } = winner.offer;
+  return {
+    status: output ? "completed" : "uncertain",
+    provider: winner.route.provider,
+    negotiated: { priceMicros, retentionSeconds, etaMs },
+    ...(output && { answer: output.text, source: output.source }),
+  };
 }

@@ -32,3 +32,11 @@ Run `make check` from the source distribution. See the [wire specification](../s
 5. What is the smallest interoperable read-only subset that two unaffiliated implementers could deploy? We welcome independent implementations and counterexamples from hosts, model providers and tool operators.
 
 The intended next step is a discussion under the [A2A extension proposal process](https://a2a-protocol.org/latest/topics/extension-and-binding-governance/). A public issue should link a stable public snapshot of the sources and reports. Maintainer sponsorship and a later standards decision are separate from this proposal.
+
+## Experimental Task binding
+
+For a long read, the two peers can separately agree to return an [A2A Task](https://a2a-protocol.org/latest/specification/) after acceptance. This experiment requires explicit bilateral configuration and leaves the 0.1 direct-message profile unchanged. A provider must bind the accepted offer, caller and acceptance message to one task atomically. Record the authenticated origin, principal, task ID and context ID. Every snapshot carries `metadata[extensionURI] = {offerId, acceptId}`, where acceptId is the accepting message ID.
+
+The caller uses authenticated A2A GetTask with the original credentials. On completion, one artifact with one data part contains an ACP result correlated to the acceptance. Validate skill, offer, price and reply ID before releasing output. Cancellation, failure and rejection close the binding. Reject unexpected identity, partial artifacts and state regression. Losing the initial response is an uncertain outcome and must never cause another acceptance.
+
+[Snapshot validator](../integrations/router/task.mjs) and [negative tests](../integrations/router/task.test.mjs) cover this subset. The experiment leaves network polling, cancellation delivery, durable recovery and streaming to the A2A host. It is separate from the router's inbox and requires further interop testing.
