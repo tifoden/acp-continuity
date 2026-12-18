@@ -79,3 +79,95 @@ test("OAuth login binds owner, browser, origin and PKCE without a bearer", async
     /Max-Age=0/,
   );
 });
+
+test("session can release only an exact pending read and consumes a single result", async (t) => {
+  const { transition } = await import("./inbox.mjs");
+  const { createHash } = await import("node:crypto");
+  const token = "a1".repeat(32),
+    home = "a2".repeat(32);
+  const digest = (k) => createHash("sha256").update(k).digest("hex");
+  const local = { ...env, BOT: digest(token), HOME_HASH: digest(home) };
+  const routesHere = [
+    {
+      ...routes[0],
+      capability: "public.lookup",
+      pattern: "text",
+      validate: "plain",
+    },
+  ];
+  const state = { jobs: [] };
+  const send = async (path, headers, data) => {
+    const r = await serve(
+      new Request(base + path, {
+        headers: { "Content-Type": "application/json", ...headers },
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+      local,
+      routesHere,
+      (_, op, d) => transition(state, op, d),
+      0,
+    );
+    return r.json();
+  };
+  const bot = { Authorization: "Bearer " + token };
+  const mcp = async (method, params) =>
+    (
+      await send(
+        "/mcp",
+        { Authorization: "Bearer " + home },
+        { id: 1, jsonrpc: "2.0", method, params },
+      )
+    ).result;
+  await send("/inventory", bot, {
+    tools: [
+      {
+        account: "default",
+        connector: "files",
+        action: "lookup",
+        output: "count",
+        effect: "read",
+      },
+    ],
+  });
+  const start = await run("/oauth/start");
+  const flow = start.headers.get("set-cookie").split(";")[0];
+  const url = new URL(start.headers.get("Location"));
+  t.mock.method(globalThis, "fetch", async (uri) =>
+    Response.json(
+      uri.endsWith("access_token")
+        ? { access_token: "ephemeral" }
+        : { id: 123 },
+    ),
+  );
+  const res = await run(
+    "/oauth/callback?code=sample&state=" + url.searchParams.get("state"),
+    { cookie: flow },
+  );
+  const session = res.headers.getSetCookie()[1].split(";")[0];
+  const owner = (data) =>
+    send(
+      "/owner",
+      { Origin: base, cookie: session, "X-ACP-Review": "1" },
+      { provider: "demo", ...data },
+    );
+  const {
+    items: [{ key }],
+  } = await owner({ op: "inspect" });
+  await owner({ op: "publish", key });
+  const { name } = (await mcp("tools/list", {})).tools.find((t) =>
+    t.name.startsWith("acp_private_"),
+  );
+  const invoke = async (name, args) =>
+    JSON.parse(
+      (await mcp("tools/call", { name, arguments: args })).content[0].text,
+    );
+  const { job, status } = await invoke(name, { subject: "project" });
+  assert.equal(status, "approval_required");
+  assert.equal((await send("/claim", bot, {})).status, "empty");
+  assert.equal((await owner({ op: "approve", key, job })).status, "queued");
+  assert.equal((await send("/claim", bot, {})).job, job);
+  await send("/complete", bot, { job, answer: "2" });
+  assert.equal((await invoke("acp_result", { job })).answer, "2");
+  assert.equal((await invoke("acp_result", { job })).status, "expired");
+});
