@@ -33,6 +33,7 @@
   "python": "Python tutorial",
   "javascript": "Node.js tutorial",
   "specification": "Wire specification",
+  "extensions": "Optional extensions",
   "baseline": "Minimum implementation",
   "contracts": "Skill contracts",
   "python-sdk": "Python",

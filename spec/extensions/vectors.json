@@ -1,0 +1,145 @@
+{
+  "clock": 1800000000,
+  "publicKeys": {
+    "home": "8a88e3dd7409f195fd52db2d3cba5d72ca6709bf1d94121bf3748801b40f6f5c",
+    "peer": "8139770ea87d175f56a35466c34c7ecccb8d8a91b4ee37a25df60f5b8fc9b394"
+  },
+  "plan": {
+    "version": 1,
+    "steps": [
+      {
+        "id": "first",
+        "skill": "org.example.lookup.v1",
+        "effect": "read",
+        "input": {
+          "query": "서울 \"East\" 🌐"
+        },
+        "after": [],
+        "take": [],
+        "publish": false
+      },
+      {
+        "id": "second",
+        "skill": "org.example.lookup.v1",
+        "effect": "read",
+        "input": {
+          "query": "West"
+        },
+        "after": [],
+        "take": [],
+        "publish": true
+      },
+      {
+        "id": "save",
+        "skill": "org.example.note.v1",
+        "effect": "write",
+        "input": {},
+        "after": [
+          "second"
+        ],
+        "take": [
+          {
+            "source": "first",
+            "field": "text",
+            "target": "text"
+          }
+        ],
+        "publish": true
+      }
+    ]
+  },
+  "messages": [
+    {
+      "body": {
+        "from": "home",
+        "to": "peer",
+        "op": "quote",
+        "id": "00000000-0000-4000-8000-000000000001",
+        "skill": "org.example.lookup.v1",
+        "effect": "read",
+        "maxPrice": 20,
+        "maxRetention": 60,
+        "maxEta": 100
+      },
+      "sig": "DIDj-i0c1Ufe2t2Q3pUwQ74a8rOufo0zNMTpUIQ_28YwhYmBsQhQnqnQVXFFiE8eLJAKoghLPCAEXHfhUf4hDw"
+    },
+    {
+      "body": {
+        "from": "peer",
+        "to": "home",
+        "op": "offer",
+        "quote": "00000000-0000-4000-8000-000000000001",
+        "id": "00000000-0000-4000-8000-000000000002",
+        "skill": "org.example.lookup.v1",
+        "effect": "read",
+        "price": 10,
+        "retention": 60,
+        "eta": 50,
+        "keys": [
+          "region"
+        ],
+        "expires": 1800000090
+      },
+      "sig": "WArDRQ9lqFiu8Nk_YD-YZR2xflOhAgiwZkzZ10VkybWV9MXB3YbSj-c5rY0z6Y07j35B5Zg_UypZvr7yB9VCAQ"
+    },
+    {
+      "body": {
+        "from": "home",
+        "to": "peer",
+        "op": "grant",
+        "id": "00000000-0000-4000-8000-000000000003",
+        "step": "00000000-0000-4000-8000-000000000004",
+        "offer": "00000000-0000-4000-8000-000000000002",
+        "terms": "18cdf3bd8a1e1ce4a793e6d15f47d35242b101303df0f586b13ba93d753ef4df",
+        "input": {
+          "query": "서울 \"East\" 🌐"
+        },
+        "context": {
+          "region": "EU"
+        },
+        "expires": 1800000090,
+        "revision": 1,
+        "approved": false
+      },
+      "sig": "vuXQVC7Kr_sCzQzsfSvwibUuCSTVxAbruw7iz7qTLmlXtqyUREtsQmBuVk0bntNJWmeFsKPAE2y2IbUbOmh3Bg"
+    },
+    {
+      "body": {
+        "from": "peer",
+        "to": "home",
+        "op": "receipt",
+        "id": "00000000-0000-4000-8000-000000000005",
+        "grant": "00000000-0000-4000-8000-000000000003",
+        "request": "7a32f70a063b28bef5dd9ea133bfef4e42b1a046f4daac1c755fb73136f43b82",
+        "step": "00000000-0000-4000-8000-000000000004",
+        "revision": 1,
+        "price": 10,
+        "output": {
+          "text": "서울 \"East\" 🌐"
+        },
+        "completed": 1800000000
+      },
+      "sig": "WbIRjpyfPye-DjoNK7pKZ32bFiA7HKEQzrMM1pMIoRJqcymLTF_C_Q1lSU6kb2fq1N2s--SpvuSlYnDpx3IyBw"
+    },
+    {
+      "body": {
+        "from": "home",
+        "to": "peer",
+        "op": "fetch",
+        "grant": "00000000-0000-4000-8000-000000000003"
+      },
+      "sig": "mU4t0W6nLmWVB2PZtb5lX4ZkF9MQFdih3tDCjW5yFLoGj6CSinnAnM3hRV420PAV6LlDLTS5ryFvSnQN4BgdAQ"
+    },
+    {
+      "body": {
+        "from": "home",
+        "to": "peer",
+        "op": "ack",
+        "receipt": "00000000-0000-4000-8000-000000000005",
+        "grant": "00000000-0000-4000-8000-000000000003",
+        "digest": "b5389fceabdf13b908274fc15f496fce2829d8e42913ccb6df966c860ba71155"
+      },
+      "sig": "YTfIsLtm86BdfPAC0_iXyE92kftBRRc9La6B5CUW4iRHnxmGVbwZJ4BEAJq5J3QrbW3WYKVtzPYsIdRk_gePCg"
+    }
+  ]
+}

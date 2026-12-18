@@ -52,3 +52,9 @@ check: test interop matrix pilot adoption
 
 lab:
 	$(PYTHON) -B examples/lab/server.py --open
+
+.PHONY: extensions
+extensions:
+	cd experiments/extensions && npm ci --ignore-scripts && \
+		$(UV) --with-requirements requirements.txt python -B verify.py && \
+		$(UV) --with-requirements requirements.txt node interop.mjs

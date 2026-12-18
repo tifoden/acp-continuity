@@ -68,7 +68,7 @@ for (const file of readdirSync("engine").filter((s) => s.endsWith(".js")))
 for (const file of ["acp.svg", "symbol.svg"])
   copyFileSync("brand/" + file, dist + "assets/" + file);
 write("assets/icon.svg", favicon);
-copyFileSync("brand/touch.png",dist+"assets/touch.png");
+copyFileSync("brand/touch.png", dist + "assets/touch.png");
 write("assets/continuity.svg", drawing());
 write("assets/continuity-small.svg", drawing(47));
 write(".nojekyll", "");
@@ -81,6 +81,12 @@ execFileSync("python3", [
   "../spec/bundle.py",
   "dist/wire/acp-spec-0.1.zip",
 ]);
+execFileSync("python3", [
+  "-B",
+  "../experiments/extensions/packet.py",
+  "dist/wire/acp-extensions-v1.zip",
+]);
+cpSync("../spec/extensions", dist + "wire/extensions", { recursive: true });
 const sections = {
   groupStart: [
     ["", "site/guides/quickstart.md"],
@@ -90,6 +96,7 @@ const sections = {
   ],
   groupProtocol: [
     ["specification", "spec/PROTOCOL.md"],
+    ["extensions", "site/guides/extensions.md"],
     ["baseline", "spec/BASELINE.md"],
     ["contracts", "docs/CONTRACTS.md"],
   ],
@@ -330,7 +337,9 @@ for (const language of languages) {
     const resources =
       slug === "specification/"
         ? `<div class="resources"><span>${t.draft}</span><a href="${site}wire/profile.schema.json">JSON Schema ${icon("next", 14)}</a><a href="${site}wire/openapi.json">OpenAPI 3.1 ${icon("next", 14)}</a></div>`
-        : "";
+        : page.id === "extensions"
+          ? `<div class="resources"><a download href="${site}wire/acp-extensions-v1.zip">ZIP ${icon("download", 14)}</a><a href="${site}wire/acp-extensions-v1.zip.sha256">SHA-256</a><a href="${site}wire/extensions/schema.json">JSON Schema</a><a href="${site}wire/extensions/vectors.json">vectors.json</a></div>`
+          : "";
     const reference = prefix
       ? `<div class="translation"><span>${page.id === "specification" ? t.canonical : t.translation}</span><a class="original" hreflang="en" href="${site}${slug}">${t.original} ${icon("arrow", 13)}</a></div>`
       : "";

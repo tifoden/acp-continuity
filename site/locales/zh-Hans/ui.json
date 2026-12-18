@@ -33,6 +33,7 @@
   "python": "Python 教程",
   "javascript": "Node.js 教程",
   "specification": "通信规范",
+  "extensions": "可选扩展规范",
   "baseline": "最小实现",
   "contracts": "技能契约",
   "python-sdk": "Python",

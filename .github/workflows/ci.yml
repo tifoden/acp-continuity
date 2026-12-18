@@ -49,6 +49,9 @@ jobs:
           python -m pip install --require-hashes --only-binary=:all: -r /dev/stdin <<'REQUIREMENTS'
           uv==0.10.4 --hash=sha256:82978155e571f2ac3dd57077bd746bfe41b65fa19accc3c92d1f09632cd36c63
           REQUIREMENTS
+      - name: Check the five optional extensions without the Router
+        if: matrix.python == '3.13'
+        run: make extensions
       - name: Run both SDKs, protocol checks and adapter pilots
         if: matrix.python == '3.13'
         run: make check

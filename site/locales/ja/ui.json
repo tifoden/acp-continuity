@@ -33,6 +33,7 @@
   "python": "Python チュートリアル",
   "javascript": "Node.js チュートリアル",
   "specification": "通信仕様",
+  "extensions": "任意の拡張仕様",
   "baseline": "最小実装",
   "contracts": "スキル契約",
   "python-sdk": "Python",

@@ -18,6 +18,10 @@ In a project run, the home selected two connected agents by capability. It sent 
 | [Router](integrations/router/FEDERATION.md) | Match grants, enforce policy, separate inputs and dispatch independent requests. |
 | [Host runtime](integrations/router/WORKFLOWS.md) | Resolve dependencies, prepare actions for individual approval, recover status and collect outputs for the original thread. |
 
+## Optional extensions
+
+[Workflow, delegation policy, execution receipt, delivery and negotiation](spec/extensions/README.md) define an opt-in binding alongside the 0.1 profile. A home can compare offers, send a signed grant to one peer and recover a verifiable result without running ACP Router. [Download the specification packet](https://tifoden.github.io/acp-continuity/wire/acp-extensions-v1.zip) or [test an implementation](experiments/extensions/README.md).
+
 ## One delegation on the wire
 
 You ask for a quiet café near your hotel. Your agent asks two services for offers, sharing the requested skill and time limit. The local guide needs your district. The city index also requests your phone number. If you allow only the district, your agent sends the question and district to the local guide.
