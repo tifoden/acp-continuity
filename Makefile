@@ -27,6 +27,8 @@ matrix: typescript
 
 connect-check:
 	node --test integrations/router/*.test.mjs
+	$(UV) --with mcp==1.30.0 python -B integrations/router/verify.py
+	$(UV) --with mcp==2.3.0 python -B integrations/router/verify.py
 	$(UV) --with mcp==2.3.0 --with certifi==2026.11.20 python -B -m unittest discover -s integrations/connect -p 'test_*.py'
 	$(UV) --with mcp==2.3.0 python -B integrations/connect/pilot.py
 

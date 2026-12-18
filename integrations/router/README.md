@@ -25,6 +25,15 @@ Ask your operator for the HTTPS address, two separate grants and the watch path.
 
 The home bot calls `acp_result` with the same job ID while pending. Each call waits up to 18 seconds. No user needs to move a request or a response. A provider approval prompt, lost session or stopped trigger can still interrupt the exchange.
 
+## Verify both directions before connecting accounts
+
+Run the following from the repository root with Node.js 22+ and uv installed. Each run starts an isolated loopback router and two official MCP SDK clients. One waits for an answer while the other independently claims and completes the work. The check covers a named request, an automatic choice and an unavailable destination. No vendor receives a request. Replies are synthetic.
+
+```sh
+uv run --no-project --python 3.13 --with mcp==1.30.0 python -B integrations/router/verify.py
+uv run --no-project --python 3.13 --with mcp==2.3.0 python -B integrations/router/verify.py
+```
+
 ## Deploy one private router
 
 This recipe uses Node.js 22+ and Wrangler 4 from the repository checkout. Review [routes.mjs](routes.mjs) first. Disable any unneeded route. Use a fresh Worker name and a separate installation for each owner. Check your account, service limits and quotas before enabling polling.
