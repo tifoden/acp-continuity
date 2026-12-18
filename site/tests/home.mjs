@@ -165,13 +165,16 @@ async function visit(browser, base, width) {
     assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 
     await fits(page);
-    assert.equal(await page.locator(".record").count(), 3);
-    for (const [i, provider] of ["Devin", "Restful Booker", "PayU"].entries()) {
+    assert.equal(await page.locator(".record").count(), 4);
+    for (let i = 0; i < 4; i++) {
       const record = page.locator(".record").nth(i);
       if (i) await record.locator("summary").click();
       await record.locator(".account").waitFor();
       assert.equal(await page.locator(".record[open]").count(), 1);
-      assert((await record.innerText()).includes(provider));
+      assert.doesNotMatch(
+        await record.innerText(),
+        /Grok|Devin|Restful Booker|PayU|그록|데빈/i,
+      );
       assert.equal(await record.locator("dd").count(), 4);
       await fits(page);
     }

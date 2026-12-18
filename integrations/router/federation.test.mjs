@@ -98,7 +98,7 @@ test("MCP parallel reads preflight all steps and isolate inputs and failures", a
     HOME_HASH: createHash("sha256").update(token).digest("hex"),
     ACP_PARALLEL: "1",
   };
-  async function run(second) {
+  async function run(second, batch) {
     const req = new Request("https://router.example/mcp", {
       method: "POST",
       headers: {
@@ -112,7 +112,7 @@ test("MCP parallel reads preflight all steps and isolate inputs and failures", a
         params: {
           name: "acp_parallel_reads",
           arguments: {
-            steps: [
+            steps: batch ?? [
               { tool: "acp_lookup0", subject: "alpha" },
               { tool: "acp_lookup1", subject: second },
             ],
@@ -131,6 +131,19 @@ test("MCP parallel reads preflight all steps and isolate inputs and failures", a
     ["poppy", "beta"],
   ]);
   assert.equal((await run("failed")).outcomes[1].status, "uncertain");
+  seen.length = 0;
+  const batch = Array.from({ length: 16 }, (_, i) => ({
+    tool: "acp_lookup0",
+    subject: "item" + i,
+  }));
+  assert.equal(
+    (await run(null, [...batch, { ...batch[0], subject: "extra" }])).status,
+    "invalid",
+  );
+  assert.equal((await run(null, [batch[0], batch[0]])).status, "invalid");
+  assert.equal(seen.length, 0);
+  assert.equal((await run(null, batch)).outcomes.length, 16);
+  assert.equal(seen.length, 16);
 });
 
 test("real HTTP polling, stream wake-up, cancellation race, restart and delivery replay", async (t) => {

@@ -2,9 +2,23 @@
 
 <a name="acp-continuity"></a>
 
-**Agent Connect Protocol (ACP)** lets your agent compare offers from other services before sharing your request. It sends the task and approved context to one provider, then brings the result back to the same conversation.
+**Agent Connect Protocol (ACP)** lets a home agent ask what a service needs, what it will charge and how long it will keep data before sharing a task. The home chooses one offer per step and keeps the conversation.
 
 [Website](https://tifoden.github.io/acp-continuity/) · [Quickstart](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Specification](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
+
+## One request, several agents
+
+“Check the project repository and the latest public post. Give me one briefing.”
+
+In a project run, the home selected two connected agents by capability. It sent the repository identifier to one and the public account handle to the other in parallel. It retrieved both results and delivered one answer in the original conversation. This exercised the router and existing connectors. Native protocol interoperability is tested [separately](spec/README.md).
+
+| Layer | Responsibility |
+| --- | --- |
+| [Wire profile](spec/PROTOCOL.md) | Exchange comparable, expiring offers over A2A. Only the selected peer receives the approved input. |
+| [Router](integrations/router/FEDERATION.md) | Match grants, enforce policy, separate inputs and dispatch independent requests. |
+| [Host runtime](integrations/router/WORKFLOWS.md) | Resolve dependencies, prepare actions for individual approval, recover status and collect outputs for the original thread. |
+
+## One delegation on the wire
 
 You ask for a quiet café near your hotel. Your agent asks two services for offers, sharing the requested skill and time limit. The local guide needs your district. The city index also requests your phone number. If you allow only the district, your agent sends the question and district to the local guide.
 

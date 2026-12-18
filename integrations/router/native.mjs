@@ -176,16 +176,63 @@ export async function callNative(route, subject, env = {}, choose, taskHost) {
   }
 }
 
+// A trusted adapter translates fresh provider terms to the existing ACP data
+// contract. Neither the subject nor the destination is part of discovery.
+async function callQuoted(route, subject, env, choose) {
+  if (route.transport === "acp") return callNative(route, subject, env, choose);
+  const origin = new URL(route.url);
+  check(origin.protocol === "https:" && origin.origin === route.url);
+  const desired = proposal(route.skill, { ...route, effect: "read" });
+  const signal = AbortSignal.timeout(30000);
+  const requestId = crypto.randomUUID();
+  const data = structuredClone(
+    await route.quoteAdapter({ ...desired, messageId: requestId }, signal),
+  );
+  check(data.inReplyTo === requestId);
+  const offer = parseOffer(data, desired);
+  check(typeof offer !== "string" && !offer.requiredContext.length);
+  if (!(await choose(offer))) return null;
+  signal.throwIfAborted();
+  claim(route.url, offer);
+  const messageId = crypto.randomUUID();
+  const response = await route.acceptAdapter(
+    {
+      op: "accept",
+      messageId,
+      offerId: offer.offerId,
+      input: { [route.argument ?? "query"]: subject },
+      context: {},
+    },
+    signal,
+  );
+  check(response.inReplyTo === messageId);
+  const output = result(response, offer);
+  exact(output, ["text"]);
+  check(
+    typeof output.text === "string" &&
+      output.text.trim() &&
+      !/[\p{Bidi_Control}\0]/u.test(output.text) &&
+      new TextEncoder().encode(output.text).length <= 6144,
+  );
+  return { text: output.text, source: route.url };
+}
+
 // No subject leaves this process until one valid quote wins the ballot.
 export async function compete(routes, subject, env, budgetMs = 3000) {
+  const native = routes.filter((r) => r.transport === "acp");
   if (
     !routes.length ||
     routes.length > 12 ||
     new Set(routes.map((r) => r.url)).size !== routes.length ||
-    new Set(routes.map((r) => env[r.secret])).size !== routes.length ||
+    new Set(native.map((r) => env[r.secret])).size !== native.length ||
     routes.some(
       (r) =>
-        r.transport !== "acp" ||
+        (r.transport !== "acp" &&
+          !(
+            ["a2a", "poppy", "mcp"].includes(r.transport) &&
+            typeof r.quoteAdapter === "function" &&
+            typeof r.acceptAdapter === "function"
+          )) ||
         r.effect !== "read" ||
         !r.enabled ||
         r.capability !== routes[0].capability ||
@@ -203,7 +250,7 @@ export async function compete(routes, subject, env, budgetMs = 3000) {
   const jobs = routes.map(async (route) => {
     const choice = Promise.withResolvers();
     let arrived = false;
-    const completion = callNative(route, subject, env, (offer) => {
+    const completion = callQuoted(route, subject, env, (offer) => {
       arrived = true;
       quotes.push({ route, offer, choice, completion });
       arrive();
@@ -236,6 +283,7 @@ export async function compete(routes, subject, env, budgetMs = 3000) {
   return {
     status: output ? "completed" : "uncertain",
     provider: winner.route.provider,
+    termsSource: winner.route.transport === "acp" ? "native" : "adapter",
     negotiated: { priceMicros, retentionSeconds, etaMs },
     ...(output && { answer: output.text, source: output.source }),
   };

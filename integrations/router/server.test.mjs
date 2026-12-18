@@ -1037,6 +1037,45 @@ test("dynamic operations bind exact terms, account and approval across retries",
   await request("/operations", home, { op: "claim" }, 401);
   assert.equal((await publishOperations({ exchange, registry })).count, 4);
   assert.equal((await call("acp_actions", {})).tools.length, 4);
+  // Exercise the same MCP gateway, revision checks and receiver as standalone operations.
+  const { workflows } = await import("./workflow.mjs");
+  const w = workflows(":memory:");
+  const mockClock = t.mock.method(Date, "now", () => now);
+  const flow = {
+    owner: "user",
+    thread: "chat",
+    id: "plan",
+    call,
+    allow: (s) => !s.binding || s.binding.account === "test",
+    steps: ["reservation", "payment", "message"].map((effect) => ({
+      id: effect,
+      tool: "muse/demo/" + effect,
+      effect,
+      input: cases[effect],
+      publish: true,
+    })),
+  };
+  const pendingSteps = await w.advance(flow);
+  assert.equal((await run()).status, "empty");
+  for (const step of pendingSteps) {
+    assert.equal(step.status, "approval_required");
+    assert.equal(
+      (
+        await owner("approveAction", {
+          operation_id: step.ref.operation_id,
+          revision: step.revision,
+        })
+      ).status,
+      "queued",
+    );
+  }
+  const workers = await Promise.all([run(), run(), run()]);
+  assert(workers.every((x) => x.status === "completed"));
+  assert.equal(calls.length, 3);
+  await w.advance(flow);
+  assert.equal(w.reply("user", "chat", "plan").length, 3);
+  w.close();
+  mockClock.mock.restore();
   const propose = async (effect, terms = cases[effect]) => {
     const args = {
       operation_id: now + "-" + crypto.randomUUID(),

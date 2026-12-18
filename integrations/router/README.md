@@ -1,10 +1,10 @@
 # ACP Router
 
-[Mixed routes, parallel reads and durable Task hosting](FEDERATION.md)
+[Mixed routes, parallel reads and durable Task hosting](FEDERATION.md) · [Dependent workflows and approvals](WORKFLOWS.md)
 
 [Connect an OAuth client](GATEWAY.md) · [Approve structured operations](OPERATIONS.md) · [Run approved actions in the cloud](HOSTED.md) · [Use Poppy services](POPPY.md)
 
-Give your usual bot one tool per approved capability. A named request like “Ask Muse to find a public Threads post by @nasa” pins the destination. “Find a public Threads post by @nasa” lets the router select an authorized provider. The host interprets the language and calls the typed tool. The router enforces the grant and validates its input.
+Give your usual bot one tool per approved capability. Naming a provider pins the destination. Asking for a public post without naming a provider lets the router select an authorized connection. The host interprets the language and calls the typed tool. The router enforces the grant and validates its input.
 
 **[Start with a direct connection](DIRECT.md)** if the provider already exposes a suitable MCP tool. Configure only the home bot. This requires no shared ACP server. Personal assistant features may differ from the vendor's public API.
 

@@ -163,3 +163,34 @@ test("subject checks match the published patterns and reject structured payloads
   }
   assert.equal(validateSubject({ pattern: "other" }, "ok"), false);
 });
+
+test("adapter quotes join the ballot without crossing the native-only boundary", async () => {
+  const { planRead } = await import("./routing.mjs");
+  const grant = {
+    capability: "lookup",
+    provider: "first",
+    effect: "read",
+    enabled: true,
+    transport: "acp",
+    pattern: "text",
+  };
+  const adapter = {
+    ...grant,
+    provider: "second",
+    transport: "a2a",
+    quoteAdapter() {},
+    acceptAdapter() {},
+  };
+  const routes = [grant, adapter],
+    request = { capability: "lookup", subject: "example" };
+  assert.deepEqual(planRead(routes, request).routes, routes);
+  assert.deepEqual(planRead(routes, request, true).routes, [grant]);
+  assert.deepEqual(
+    planRead(routes, { ...request, provider: "second" }).routes,
+    [adapter],
+  );
+  assert.equal(
+    planRead(routes, { ...request, provider: "second" }, true).status,
+    "unavailable",
+  );
+});

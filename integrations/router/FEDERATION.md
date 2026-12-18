@@ -4,7 +4,7 @@ Choose the smallest connection that meets the user's policy. A trusted, single-p
 
 ## One request, separate disclosures
 
-Set `ACP_PARALLEL=1` on an owner-paired router to enable `acp_parallel_reads`. The home lists tools first. Select distinct advertised read tools and provide a separate subject for each. For example, a home can send this MCP request if both tools are listed.
+Set `ACP_PARALLEL=1` on an owner-paired router to enable `acp_parallel_reads`. The home lists tools first. Select advertised read tools and provide a separate subject for each. For example, a home can send this MCP request if both tools are listed.
 
 ```json
 {
@@ -23,14 +23,14 @@ Set `ACP_PARALLEL=1` on an owner-paired router to enable `acp_parallel_reads`. T
 }
 ```
 
-The host interprets the user's intent. Omit provider unless explicitly named. The router checks tool availability, identity pins and subject patterns before dispatching two to four branches. Steps cannot reference other results. The router preserves order and returns individual outcomes. The home summarizes them locally. A partial response can include pending jobs, approval requests or uncertain outcomes. Retrieve a pending job with `acp_result` and its original ID. Never repeat the batch to recover one result. A private connector still requires owner review. Payment, reservation and messaging operations stay on their separate approval path.
+The host interprets the user's intent. Omit provider unless explicitly named. The router checks tool availability, identity pins and subject patterns before dispatching two to sixteen branches. A tool may appear more than once with distinct inputs. For dependent steps and approved actions use the [host workflow runner](WORKFLOWS.md). The router preserves order and returns individual outcomes. The home summarizes them locally. A partial response can include pending jobs, approval requests or uncertain outcomes. Retrieve a pending job with `acp_result` and its original ID. Never repeat the batch to recover one result. A private connector still requires owner review. Payment, reservation and messaging operations stay on their separate approval path.
 
 The home must classify inputs and obtain permission. A string pattern cannot determine whether a project name is confidential. For social research, ask for an approved public search term if none is available. Never derive it from a private connector response without separate permission.
 
 ## How selection works
 
 - A named provider pins identity. Ambiguity, revocation and unmet policy stop that branch.
-- In a mixed pool, a matching native ACP grant wins ties against a direct route. Eligible native peers negotiate concurrently for the same read skill and locale. This portable bridge accepts zero context keys. It ranks price, retention, ETA, then configured priority and provider name. Use the full SDK for context-bearing offers.
+- In a mixed pool, comparable offers take precedence over an unquoted route at equal priority. Eligible native peers and [quote adapters](WORKFLOWS.md#compare-live-terms) negotiate concurrently for the same read skill and locale. This portable bridge accepts zero context keys. It ranks price, retention, ETA, then configured priority and provider name. Use the full SDK for context-bearing offers.
 - A higher explicit direct priority can select a preauthorized adapter. Unknown remote retention or cost carries no numeric guarantee. Set `requireOffer: true` on a capability grant or set `ACP_REQUIRE_OFFERS=1` for the home read selector to exclude direct paths. A rejected or uncertain negotiation never triggers automatic disclosure to a direct adapter.
 - An offer is a declaration. Request traces can demonstrate which recipient received input. They cannot establish subsequent deletion by that recipient. Verify data handling separately.
 
@@ -70,7 +70,8 @@ Per-scope configuration supports jobs, catalog, operations, revisions, approvalM
 
 ## Evidence and reproduction
 
-- **Router integration.** One MCP call against a project deployment returned public documentation from DeepWiki and a pending Devin job. The caller retrieved Devin's public repository metadata with the original job ID. This exercised an MCP adapter and an inbox. No vendor certification or native ACP support is implied.
+- **Router integration.** A home agent requested public repository metadata and a recent social post without naming providers. Its call history showed two parallel requests and two pending responses. The repository result was observed first. The home combined both results into one reply in the original thread. The social receiver was running in the background. This records client observations, without server timing or a claim of native wire support.
+- **Workflow runner.** Local tests exercised 19 steps at a concurrency limit of six. Separate fixtures exercised three independently reviewed actions through MCP, denied one action in a mixed outcome, and recovered a lost preparation response. No external transaction was made.
 - **Wire.** [Specification-only peers](../../experiments/spec-only/README.md) exchange actual HTTP messages on loopback. A repeat run used eight pairings and the two-principal provider probe. These are project-run implementations.
 - **Measured overhead.** [Results](benchmark.json) cover 100 runs per mode after five warmups. A direct echo uses one POST. Three ACP candidates use three card reads, three proposals and one acceptance. Only one endpoint received the synthetic input. The direct endpoint is an echo baseline. Body byte counts exclude HTTP headers and responses. Local timings exclude TLS, model execution, user review and internet latency.
 - **Task and storage.** [Tests](federation.test.mjs) run a local HTTP peer, a durable restart, two owners, two database handles, authenticated wake-ups, cancellation races and an idempotent receiver. The remote agent and receiver are fixtures.

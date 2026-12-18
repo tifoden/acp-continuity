@@ -124,7 +124,9 @@ function available(routes, env) {
           env[r.receiver] !== env.HOME_HASH &&
           active.filter((a) => env[a.receiver] === env[r.receiver]).length === 1
         : (["a2a", "poppy"].includes(r.transport)
-            ? typeof r.readAdapter === "function"
+            ? typeof r.readAdapter === "function" ||
+              (typeof r.quoteAdapter === "function" &&
+                typeof r.acceptAdapter === "function")
             : ["mcp", "acp"].includes(r.transport)) &&
           (!r.secret || !!env[r.secret]) &&
           (!r.org || !!env[r.org]);
@@ -605,7 +607,7 @@ export async function router(
       !keys(args, ["steps"]) ||
       !Array.isArray(args.steps) ||
       args.steps.length < 2 ||
-      args.steps.length > 4
+      args.steps.length > parallelTool.inputSchema.properties.steps.maxItems
     )
       return tool({ status: "invalid" });
     const steps = [];
@@ -616,7 +618,12 @@ export async function router(
         [pollTool, ...indexTools, parallelTool].some(
           (t) => t.name === step.tool,
         ) ||
-        steps.some((s) => s.name === step.tool)
+        steps.some(
+          (s) =>
+            s.name === step.tool &&
+            s.input.subject === step.subject &&
+            s.input.provider === step.provider,
+        )
       )
         return tool({ status: "invalid" });
       const { tool: name, ...input } = step;

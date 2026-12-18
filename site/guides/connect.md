@@ -4,6 +4,12 @@ Ask your usual bot a question and get the answer in the same private chat. ACP r
 
 For a connected service, follow the [Poppy integration guide](./poppy.md).
 
+## Combine results in one conversation
+
+Ask for a project update covering a public repository and a recent social post. The home agent can request both in parallel, sending each connection only its own lookup. It retrieves outstanding jobs by ID and combines the answers in the original thread.
+
+The [host workflow runner](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/WORKFLOWS.md) can also pass a permitted result into a later step. Each reservation, payment or outgoing message needs its own review. A working receiver and a home that can resume the conversation are required.
+
 ## Set up automatic routing
 
 Choose a connection based on how the other service accepts work. Set it up once for the lookups you approve. A service may ask again if permissions expire or the request changes.

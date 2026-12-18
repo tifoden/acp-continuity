@@ -107,6 +107,12 @@ export function publishTools(routes) {
 
 // Resolve pinned identities against the entire grant set before policy filters.
 // Unknown remote terms never satisfy a negotiated-only policy.
+const quoted = (r) =>
+  r.transport === "acp" ||
+  (["mcp", "a2a", "poppy"].includes(r.transport) &&
+    typeof r.quoteAdapter === "function" &&
+    typeof r.acceptAdapter === "function");
+
 export function planRead(
   routes,
   { capability, provider, subject },
@@ -123,6 +129,12 @@ export function planRead(
     if (chosen.status !== "selected") return chosen;
     if (needsTerms && chosen.route.transport !== "acp")
       return { status: "unavailable" };
+    if (
+      quoted(chosen.route) &&
+      chosen.route.transport !== "acp" &&
+      validateSubject(chosen.route, subject)
+    )
+      return { status: "negotiate", routes: [chosen.route] };
     return validateSubject(chosen.route, subject)
       ? chosen
       : { status: "invalid" };
@@ -134,15 +146,15 @@ export function planRead(
     (r) => !needsTerms || r.transport === "acp",
   );
   if (!eligible.length) return { status: "unavailable" };
-  const native = eligible.filter((r) => r.transport === "acp");
+  const comparable = eligible.filter(quoted);
   // A higher explicit priority may opt into a direct grant. At equal
   // priority prefer comparable offers. Never fail over after disclosure.
   if (
-    native.length &&
-    Math.max(...native.map((r) => r.priority ?? 0)) >=
+    comparable.length &&
+    Math.max(...comparable.map((r) => r.priority ?? 0)) >=
       Math.max(...eligible.map((r) => r.priority ?? 0))
   ) {
-    return { status: "negotiate", routes: native };
+    return { status: "negotiate", routes: comparable };
   }
   return selectRoute(eligible, { capability });
 }
@@ -150,7 +162,7 @@ export function planRead(
 export const parallelTool = {
   name: "acp_parallel_reads",
   description:
-    "Run 2–4 independent approved reads. Each subject must be supplied separately. Never reuse private information as public input. Returns ordered independent outcomes. Never retry a batch.",
+    "Run 2–16 independent approved reads. Each subject must be supplied separately. Never reuse private information as public input. Returns ordered independent outcomes. Never retry a batch.",
   inputSchema: {
     type: "object",
     additionalProperties: false,
@@ -159,7 +171,7 @@ export const parallelTool = {
       steps: {
         type: "array",
         minItems: 2,
-        maxItems: 4,
+        maxItems: 16,
         items: {
           type: "object",
           additionalProperties: false,

@@ -3,7 +3,7 @@ import { cases } from "./cases.mjs";
 function signal(c) {
   return `<figure class="signal" aria-hidden="true">
  <canvas class="wave"></canvas>
- <figcaption class="wrap"><span>${c[11]}</span><span>${c[12]}</span></figcaption></figure>`;
+ <figcaption class="wrap"><span>${c.home}</span><span>${c.services}</span></figcaption></figure>`;
 }
 export function overview({ t, lang, path }, icon) {
   const site = path ? "../" : "";
@@ -34,18 +34,17 @@ export function overview({ t, lang, path }, icon) {
 </section>
  ${signal(c)}
 <section class="wrap records" id="walkthrough">
-<div><div class="label-line">${c[0]}</div><h2>${c[1]}</h2><p>${c[2]}</p><a class="inline-link" href="playground/">${t.tryPlay} ${arrow}</a></div>
-<div>${c
-    .slice(7, 10)
+<div><div class="label-line">${c.label}</div><h2>${c.heading}</h2><p>${c.intro}</p><a class="inline-link" href="playground/">${t.tryPlay} ${arrow}</a></div>
+<div>${c.records
     .map(
       (
-        [title, ...steps],
+        { title, path, steps },
         i,
       ) => `<details class="record" name="cases" ${i === 0 ? "open" : ""}>
 <summary><small>0${i + 1}</small>${title}<i aria-hidden="true"></i></summary>
-<div class="account"><div class="pathline">Grok Bot → ${["Devin → GitHub", "Restful Booker · Sandbox", "PayU · Sandbox"][i]}</div>
-<dl>${steps.map((text, j) => `<dt>${c[3 + j]}</dt><dd>${text}</dd>`).join("")}</dl>
-<a class="inline-link" href="https://github.com/tifoden/acp-continuity/blob/main/integrations/router/${i ? "HOSTED" : "EXECUTION"}.md">${c[10]} ${arrow}</a></div></details>`,
+<div class="account"><div class="pathline">${path}</div>
+<dl>${steps.map((text, j) => `<dt>${c.fields[j]}</dt><dd>${text}</dd>`).join("")}</dl>
+<a class="inline-link" href="https://github.com/tifoden/acp-continuity/blob/main/integrations/router/${["FEDERATION", "EXECUTION", "HOSTED", "HOSTED"][i]}.md">${c.more} ${arrow}</a></div></details>`,
     )
     .join("")}</div>
 </section>

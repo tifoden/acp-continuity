@@ -423,3 +423,61 @@ test("retention, price and context exclusions disclose no subject even when ever
     ),
   );
 });
+
+test("mixed offer ballot discloses only to a correlated winner and rejects missing retention", async (t) => {
+  const calls = provider(t);
+  let missing = false,
+    accepted = 0;
+  const native = {
+    ...route,
+    provider: "one",
+    capability: "lookup",
+    effect: "read",
+    enabled: true,
+    transport: "acp",
+  };
+  const bridge = {
+    ...native,
+    provider: "two",
+    url: "https://other.example",
+    transport: "mcp",
+    quoteAdapter: async (request) => {
+      assert(!JSON.stringify(request).includes(subject));
+      return {
+        op: "offer",
+        inReplyTo: request.messageId,
+        offerId: crypto.randomUUID(),
+        skill,
+        effect: "read",
+        locale: "en",
+        requiredContext: [],
+        priceMicros: 0,
+        ...(!missing && { retentionSeconds: 0 }),
+        etaMs: 1,
+        expiresAt: Math.floor(Date.now() / 1000) + 60,
+      };
+    },
+    acceptAdapter: async (req) => {
+      accepted++;
+      assert.equal(req.input.query, subject);
+      return {
+        op: "result",
+        inReplyTo: req.messageId,
+        skill,
+        offerId: req.offerId,
+        priceMicros: 0,
+        output: { text: "guide" },
+      };
+    },
+  };
+  const a = await compete([native, bridge], subject, env);
+  assert.equal(a.termsSource, "adapter");
+  assert.equal(a.answer, "guide");
+  assert(!calls.some((c) => c.request.op === "accept"));
+  missing = true;
+  assert.equal(
+    (await compete([native, bridge], subject, env)).termsSource,
+    "native",
+  );
+  assert.equal(accepted, 1);
+});
