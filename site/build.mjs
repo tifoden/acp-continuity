@@ -51,6 +51,7 @@ for (const [family, slug] of [
 }
 for (const file of [
   "style.css",
+  "surface.css",
   "home.css",
   "ui.js",
   "demo.js",
@@ -65,6 +66,7 @@ for (const file of readdirSync("engine").filter((s) => s.endsWith(".js")))
 for (const file of ["acp.svg", "symbol.svg"])
   copyFileSync("brand/" + file, dist + "assets/" + file);
 write("assets/icon.svg", favicon);
+copyFileSync("brand/touch.png",dist+"assets/touch.png");
 write("assets/continuity.svg", drawing());
 write("assets/continuity-small.svg", drawing(47));
 write(".nojekyll", "");

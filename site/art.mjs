@@ -8,11 +8,11 @@ const symbol = readFileSync(
 export const favicon = symbol
   .replace(
     'width="840" height="520" viewBox="0 0 840 520"',
-    'width="64" height="64" viewBox="-42 -202 924 924"',
+    'width="64" height="64" viewBox="-104 -264 1048 1048"',
   )
   .replace(
     /<path /,
-    '<rect x="-42" y="-202" width="924" height="924" rx="154" fill="white"/><path ',
+    '<style>rect{fill:#131211}path{fill:white}@media(prefers-color-scheme:dark){rect{fill:white}path{fill:#131211}}</style><rect x="-104" y="-264" width="1048" height="1048" rx="270"/><path ',
   );
 
 // A series of sections between the two discs, drawn once at build time.

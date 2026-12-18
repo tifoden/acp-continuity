@@ -1,10 +1,4 @@
-// Static content and the initial view also work without the browser engine.
-const branches = `<svg viewBox="0 0 130 180" preserveAspectRatio="none" fill="none" aria-hidden="true">
-  <path data-to="Atlas" d="M0 90H26C63 90 59 24 99 24H130"/>
-  <path data-to="Relay" d="M0 90H130"/>
-  <path data-to="Index" d="M0 90H26C63 90 59 156 99 156H130"/>
-</svg>`;
-
+// The diagram and transcript share a live browser exchange.
 export function overview({ t, wire, path }, icon, copy) {
   const site = path ? "../" : "";
   const arrow = icon("arrow", 17);
@@ -12,7 +6,7 @@ export function overview({ t, wire, path }, icon, copy) {
   const providers = routes
     .map(
       (name, index) =>
-        `<li data-recipient="${name}"${index === 0 ? ' aria-current="true"' : ""}><span class="port"></span><b>${name}</b><span class="received">${index ? t.onlyTerms : t.sentFields}</span></li>`,
+        `<li data-recipient="${name}"${index === 0 ? ' aria-current="true"' : ""}><i class="glyph g-${name}"></i><b>${name}</b><span class="received">${index ? t.onlyTerms : t.sentFields}</span></li>`,
     )
     .join("");
   const entries = [
@@ -31,43 +25,39 @@ export function overview({ t, wire, path }, icon, copy) {
     .join("");
   return `
 <section class="wrap cover">
+  <div class="label-line"><b>ACP</b><span>Agent Connect Protocol</span></div>
   <div class="opening">
-    <h1 lang="en">ACP</h1>
-    <p>${t.intro}</p>
-    <div class="entry">
-      <a href="specification/">${t.specAction}${arrow}</a>
-      <a href="docs/">${t.quickstart}${arrow}</a>
+    <h1>${t.headingA}<br>${t.headingB}</h1>
+    <p><strong>${t.pitch}</strong> ${t.brief}</p>
+    <div class="entry"><a href="docs/">${t.quickstart}</a><a href="specification/">${t.specAction}</a></div>
+  </div>
+</section>
+<section class="wrap demonstration" id="walkthrough" data-selected="Atlas" data-language="${wire}" aria-label="${t.interactive}">
+  <div class="scenario-strip">
+    <div class="samples">${["places", "code", "research"].map((s, i) => `<button type="button" data-sample="${s}" aria-pressed="${i === 0}">${t[s]}</button>`).join("")}</div>
+    <a id="full-example" href="playground/?scenario=places&amp;task=${wire}&amp;share=1&amp;fast=0">${t.openExample} ${arrow}</a>
+  </div>
+  <div class="stage">
+    <div class="rail">
+      <div class="traffic" aria-hidden="true"><i></i><i></i><i></i></div>
+      <ul class="agents">${providers}</ul>
+      <fieldset class="preferences" disabled>
+        <legend class="visually-hidden">${t.decisions}</legend>
+        <label><input type="checkbox" role="switch" id="give-district" checked><span id="field-label">${t.shareArea}</span></label>
+        <label><input type="checkbox" role="switch" id="prefer-fast"><span>${t.fast}</span></label>
+      </fieldset>
+    </div>
+    <div class="thread">
+      <div class="thread-head"><img src="${site}assets/symbol.svg" width="24" height="15" alt="">${t.mainAgent}<button id="rerun" aria-label="${t.again}" title="${t.again}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button></div>
+      <div class="transcript" aria-live="polite">
+        <p class="bubble" id="prompt-text">${t.cafe}</p>
+        <div class="hop"><i class="glyph g-Atlas"></i><b id="respondent">Atlas</b><span id="quote"></span></div>
+        <p id="response-text"></p>
+        <p id="handoff">${t.localCaption}</p>
+      </div>
     </div>
   </div>
-  <picture class="imprint" aria-hidden="true">
-    <source media="(max-width: 660px)" srcset="${site}assets/continuity-small.svg">
-    <img src="${site}assets/continuity.svg" alt="" width="640" height="380" fetchpriority="high">
-  </picture>
-</section>
-<section class="demonstration" id="walkthrough" data-selected="Atlas" data-language="${wire}" aria-labelledby="walk-title">
-  <div class="wrap">
-    <div class="walk-layout">
-      <div class="walk-intro">
-        <h2 id="walk-title">${t.disclosure}</h2>
-        <p>${t.cafe}</p>
-        <fieldset class="preferences" disabled>
-          <legend class="visually-hidden">${t.decisions}</legend>
-          <label><input type="checkbox" role="switch" id="give-district" checked><span>${t.shareArea}</span></label>
-          <label><input type="checkbox" role="switch" id="prefer-fast"><span>${t.faster}</span></label>
-        </fieldset>
-        <p class="local-note">${t.localNote}</p>
-      </div>
-      <div class="journey">
-        <div class="switchboard" aria-live="polite" aria-atomic="true">
-          <div class="origin">${t.mainAgent}<span class="port"></span></div>
-          <div class="branches">${branches}</div>
-          <ul>${providers}</ul>
-        </div>
-        <p id="handoff" role="status">${t.localCaption}</p>
-      </div>
-    </div>
-    <div class="inspect-line">
-      <a id="full-example" href="playground/?scenario=places&amp;task=${wire}&amp;share=1&amp;fast=0">${t.openExample} ${arrow}</a>
+  <div class="inspect-line"><span class="local-note">${t.localNote}</span>
       <details id="show-messages" hidden>
         <summary>${t.wireToggle} ${icon("chevron", 16)}</summary>
         <div class="wire-view">
@@ -79,7 +69,6 @@ export function overview({ t, wire, path }, icon, copy) {
         </div>
       </details>
     </div>
-  </div>
 </section>
 <section class="wrap develop">
   <div>

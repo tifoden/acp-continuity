@@ -68,8 +68,8 @@ export function layout({
     .join("");
   return `<!doctype html>
 <html lang="${lang}" data-root="${p}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#ffffff">
-<link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="canonical" href="${url}">
+<title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#131211"><script>try{document.documentElement.dataset.theme=localStorage.getItem("acp-theme")||"dark"}catch{}</script>
+<link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${site}assets/touch.png"><link rel="canonical" href="${url}">
 <meta property="og:site_name" content="ACP"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png"><meta property="og:image:alt" content="ACP — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
 ${alternate}
 <link rel="alternate" hreflang="x-default" href="${base}/${slug}">
@@ -81,7 +81,7 @@ ${alternate}
 <link rel="stylesheet" href="${site}assets/home.css">`
       : ""
   }
-<script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
+<link rel="stylesheet" href="${site}assets/surface.css"><script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
 <body class="${mode}"><a class="skip" href="#content">${t.skip}</a>
 <header class="top"><div class="wrap bar">
 ${brand(p, site)}
@@ -89,6 +89,7 @@ ${brand(p, site)}
 <div class="bar-tools">
 <button class="search" type="button" aria-label="${t.search}" aria-haspopup="dialog">${icon("search", 17)}<span>${t.shortSearch}</span><kbd>/</kbd></button>
 ${switcher}
+<button class="theme" type="button" title="${t.theme}" aria-label="${t.theme}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg></button>
 <a class="github" href="${repo}" aria-label="${t.repository}">${icon("github", 20)}<span>GitHub</span>${icon("next", 13)}</a>
 <button class="menubtn" aria-label="${t.navigation}" aria-expanded="false" aria-controls="mobile">${icon("menu", 23)}</button>
 </div></div><nav id="mobile" hidden aria-label="${t.mobile}">${links}<a href="${repo}">GitHub ${icon("next", 14)}</a></nav></header>
@@ -117,7 +118,7 @@ export function playground(locale) {
     title: t.play,
     desc: t.playDesc,
     body: `
-<div class="wrap lab"><div class="kicker">${t.interactive}</div><h1>${t.trace}</h1><p class="lead">${t.lead}</p>
+<div class="wrap lab"><div class="label-line"><b>ACP</b><span>${t.play}</span></div><div class="lab-intro"><h1>${t.trace}</h1><p class="lead">${t.lead}</p></div>
 <div class="lab-grid"><div class="controls">
 <label for="scenario">${t.scenario}</label><select id="scenario"><option value="places">${t.places}</option><option value="code">${t.code}</option><option value="research">${t.research}</option></select>
 <label class="task-lang" for="task-language">${t.taskLanguage}</label><select id="task-language">${languages.map((l) => `<option lang="${l.lang}" value="${l.wire}" ${l.lang === locale.lang ? "selected" : ""}>${l.label}</option>`).join("")}</select>

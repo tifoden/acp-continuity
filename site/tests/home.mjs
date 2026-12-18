@@ -65,7 +65,12 @@ async function checkBrand(page, cdp, base) {
     [new URL("assets/acp.svg", base).href, 5554, 520],
   );
   const heading = page.locator(".home h1");
-  assert.equal((await heading.innerText()).replace(/\s+/g, " ").trim(), "ACP");
+  assert.equal(
+    await heading.innerText(),
+    await page.evaluate(() =>
+      [window.acpText.headingA, window.acpText.headingB].join("\n"),
+    ),
+  );
   await page.evaluate(() => document.fonts.ready);
   // A computed family alone would miss fallback to a system font.
   const { root } = await cdp.send("DOM.getDocument");
@@ -80,7 +85,12 @@ async function checkBrand(page, cdp, base) {
       `${page.url()} ${selector} did not use ${family}`,
     );
   }
-  await rendered(".home h1", "Google Sans Flex");
+  await rendered(
+    (await page.locator("html").getAttribute("lang")) === "en"
+      ? ".home h1"
+      : ".label-line b",
+    "Google Sans Flex",
+  );
   // The non-English paragraphs may consist entirely of CJK characters.
   if ((await page.locator("html").getAttribute("lang")) === "en")
     await rendered(".opening p", "Inter");
@@ -157,6 +167,14 @@ async function visit(browser, base, width) {
     await page.goto(url.href);
     assert.equal(await page.locator("html").getAttribute("lang"), lang);
     await checkBrand(page, cdp, base);
+    const toggle = page.locator(".theme");
+    await toggle.click();
+    assert.equal(
+      await page.locator("html").getAttribute("data-theme"),
+      "light",
+    );
+    await toggle.click();
+    assert.equal(await page.locator("html").getAttribute("data-theme"), "dark");
 
     async function checkSelection(selected, share, fast) {
       await page.locator(`#walkthrough[data-selected="${selected}"]`).waitFor();
@@ -188,6 +206,20 @@ async function visit(browser, base, width) {
     await page.locator("#give-district:enabled").waitFor();
     await checkSelection("Atlas", true, false);
     await checkMessages(page, wire);
+    for (const scenario of ["research", "code", "places"]) {
+      await page.locator('[data-sample="' + scenario + '"]').click();
+      await page.waitForFunction(
+        () => !document.getElementById("walkthrough").hasAttribute("aria-busy"),
+      );
+      assert.equal(
+        new URL(await link.evaluate((a) => a.href)).searchParams.get(
+          "scenario",
+        ),
+        scenario,
+      );
+      assert((await page.locator("#response-text").textContent()).length > 0);
+      await fits(page);
+    }
     await speed.check();
     await checkSelection("Relay", true, true);
     await district.uncheck();

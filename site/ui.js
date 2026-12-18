@@ -194,3 +194,21 @@ document.addEventListener("keydown", (e) => {
     search();
   }
 });
+
+const themeToggle = one(".theme");
+function reflectTheme() {
+  const light = document.documentElement.dataset.theme === "light";
+  document.querySelector('meta[name="theme-color"]').content = light
+    ? "#fff"
+    : "#131211";
+  themeToggle.setAttribute("aria-pressed", String(!light));
+}
+themeToggle.onclick = () => {
+  const html = document.documentElement;
+  html.dataset.theme = html.dataset.theme === "light" ? "dark" : "light";
+  try {
+    localStorage.setItem("acp-theme", html.dataset.theme);
+  } catch {}
+  reflectTheme();
+};
+reflectTheme();

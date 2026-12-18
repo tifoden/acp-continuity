@@ -100,11 +100,13 @@ function render(result, locale) {
   get("candidates").replaceChildren();
   get("peers").replaceChildren();
   for (const [i, c] of candidates.entries()) {
-    const row = el("div", "", "candidate" + (c.sent ? " winner" : ""));
+    const row = el("button", "", "candidate" + (c.sent ? " winner" : ""));
     const terms = c.offer;
-    const title = el("div", "");
+    row.type = "button";
+    row.title = t.inspectAgent.replace("{name}", c.name);
+    const title = el("span", "");
     title.append(el("span", "0" + (i + 1), "num"), el("b", c.name));
-    const details = el("div", "", "details");
+    const details = el("span", "", "details");
     details.append(
       el(
         "span",
@@ -132,6 +134,11 @@ function render(result, locale) {
     const tab = el("button", c.name);
     tab.append(el("small", " " + c.trace.length));
     tab.onclick = () => inspect(c, tab);
+    row.onclick = () => {
+      tab.click();
+      tab.focus({ preventScroll: true });
+      document.querySelector(".inspector").scrollIntoView({ block: "start" });
+    };
     get("candidates").append(row);
     get("peers").append(tab);
   }
