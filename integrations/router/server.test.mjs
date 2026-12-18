@@ -592,3 +592,25 @@ test("a credentialed preflight only sees an event and does not claim it", async 
   assert.equal((await request("/claim", muse, event)).job, job);
   assert.deepEqual(await request("/pending", muse), { event: null });
 });
+
+test("only a fresh queue insertion wakes the pinned host without subject or job", async (t) => {
+  const calls = [];
+  const { receiver, env, call } = setup(t, async (url, options) => {
+    calls.push({ url, options });
+    return new Response(null, { status: 202 });
+  });
+  receiver.wake = { host: "wake.example", url: "DEST", secret: "KEY" };
+  env.DEST = "https://wake.example/event";
+  env.KEY = "test-only-webhook";
+  const first = await call(lookup, { subject: "@test" });
+  assert.equal((await call(lookup, { subject: "@test" })).job, first.job);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].options.body, '{"event":"pending"}');
+  assert.equal(calls[0].options.redirect, "error");
+  env.DEST = "https://other.example/";
+  assert.equal(
+    (await call(lookup, { subject: "@different" })).status,
+    "uncertain",
+  );
+  assert.equal(calls.length, 1);
+});

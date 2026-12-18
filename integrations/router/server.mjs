@@ -322,8 +322,42 @@ async function router(request, env, routes, exchange, wait, target) {
     if (r.transport === "inbox") {
       const queued = await exchange(r, "enqueue", {
         subject: args.subject,
+        ...(r.wake && { notify: true }),
         ...(r.action && { action: r.action }),
       });
+      if (queued.notify) {
+        try {
+          const { host, url, secret } = r.wake;
+          const endpoint = new URL(env[url]);
+          if (
+            !/^(?:[a-z0-9-]+\.)+[a-z]{2,63}$/.test(host) ||
+            endpoint.origin !== "https://" + host ||
+            endpoint.username ||
+            endpoint.password ||
+            endpoint.hash ||
+            !/^[!-~]{16,512}$/.test(env[secret] ?? "")
+          )
+            throw Error();
+          const response = await fetch(endpoint.href, {
+            method: "POST",
+            redirect: "error",
+            signal: AbortSignal.timeout(5000),
+            headers: {
+              "Content-Type": "application/json",
+              "X-Webhook-Secret": env[secret],
+            },
+            body: JSON.stringify({ event: "pending" }),
+          });
+          await response.body?.cancel();
+          if (!response.ok) throw Error();
+        } catch {
+          return tool({
+            status: "uncertain",
+            provider: r.provider,
+            job: queued.job,
+          });
+        }
+      }
       return queued.job ? await result(queued.job, r) : tool(queued);
     }
     const call = r.transport === "acp" ? callNative : callUpstream;

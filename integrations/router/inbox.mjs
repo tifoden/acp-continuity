@@ -51,7 +51,7 @@ export function transition(state, op, data = {}, now = Date.now()) {
       event: uuid(),
       expires: now + lifetime,
     });
-    return { job };
+    return { job, ...(data.notify && { notify: true }) };
   }
   if (op === "claim") {
     if (!next || (data.event !== undefined && next.event !== data.event))
