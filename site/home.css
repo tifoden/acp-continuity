@@ -110,16 +110,7 @@
   height: clamp(170px, 24vw, 480px);
   color: var(--body);
 }
-.signal .current {
-  position: relative;
-  overflow: clip;
-  height: 100%;
-}
-.signal .ribbon {
-  position: absolute;
-  inset: 0;
-}
-.signal svg {
+.signal .wave {
   display: block;
   width: 100%;
   height: 100%;
@@ -220,35 +211,6 @@
   color: var(--body);
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* Only move the two pre-drawn ribbons. Both pivot at the crossing. */
-  .signal .ribbon {
-    animation: tide 19s -4s ease-in-out infinite;
-    animation-play-state: paused;
-  }
-  .signal .undertone {
-    animation-duration: 27s;
-    animation-delay: -17s;
-    animation-direction: reverse;
-  }
-  .signal.flowing .ribbon {
-    will-change: transform;
-    animation-play-state: running;
-  }
-  @keyframes tide {
-    0%,
-    100% {
-      transform: scale(1.015, 0.96) skewX(-4deg) skewY(0.55deg);
-    }
-    25% {
-      transform: scale(1.04, 1.025) skewX(1deg) skewY(0.85deg);
-    }
-    50% {
-      transform: scale(1.075, 0.99) skewX(5deg) skewY(-0.35deg);
-    }
-    75% {
-      transform: scale(1.045, 0.925) skewX(-1deg) skewY(-0.8deg);
-    }
-  }
   .account {
     animation: arrive 0.32s ease-out;
   }

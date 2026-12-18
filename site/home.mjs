@@ -1,20 +1,8 @@
 import { cases } from "./cases.mjs";
 
 function signal(c) {
-  function ribbon(id, count, bend) {
-    const curves = Array.from({ length: count }, (_, i) => {
-      const t = i / (count - 1),
-        y = 20 + 300 * t,
-        spread = bend * Math.sin(t * Math.PI);
-      return `<path opacity="${(0.18 + 0.54 * t).toFixed(2)}" d="M-5 ${y} C180 ${y},208 ${340 - y + spread * 0.75},390 ${340 - y} S562 170,720 170"/>`;
-    }).join("");
-    return `<div class="ribbon ${id}"><svg viewBox="0 0 1440 340" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width=".85">
- <defs><g id="${id}">${curves}</g></defs>
- <use href="#${id}"/><use href="#${id}" transform="rotate(180 720 170)"/>
- </svg></div>`;
-  }
   return `<figure class="signal" aria-hidden="true">
- <div class="current">${ribbon("filaments", 40, 230)}${ribbon("undertone", 16, 196)}</div>
+ <canvas class="wave"></canvas>
  <figcaption class="wrap"><span>${c[11]}</span><span>${c[12]}</span></figcaption></figure>`;
 }
 export function overview({ t, lang, path }, icon) {
@@ -71,5 +59,5 @@ export function overview({ t, lang, path }, icon) {
   </div>
   <div class="guide-list">${entries}</div>
 </section>
-<script type="module" src="${site}assets/overview.js"></script>`;
+<script type="module" src="${site}assets/overview.js?v=wave3"></script>`;
 }

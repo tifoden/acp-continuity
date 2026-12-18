@@ -79,7 +79,7 @@ ${alternate}
 <link rel="stylesheet" href="${site}assets/style.css">${
     mode === "home"
       ? `
-<link rel="stylesheet" href="${site}assets/home.css">`
+<link rel="stylesheet" href="${site}assets/home.css?v=wave3">`
       : ""
   }
 <link rel="stylesheet" href="${site}assets/surface.css">${mode === "play" ? `<link rel="stylesheet" href="${site}assets/lab.css">` : ""}<script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
