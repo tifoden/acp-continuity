@@ -13,6 +13,7 @@ const env = { HOME_HASH: digest(home), MUSE_HASH: digest(receiver) };
 const only = grants.filter(
   (r) => r.transport === "inbox" && r.receiver === "MUSE_HASH",
 );
+only[0].observe = true;
 const state = { jobs: [] };
 const exchange = (_, op, data) => transition(state, op, data);
 const server = createServer(async (req, res) => {

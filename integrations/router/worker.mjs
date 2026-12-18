@@ -9,9 +9,14 @@ export class Inbox extends DurableObject {
     const state = (await db.get("state")) ?? { jobs: [] };
     const value = transition(state, op, data);
     if (
-      !["catalog", "watch", "personal:inspect", "personal:published"].includes(
-        op,
-      ) &&
+      ![
+        "observe:read",
+        "observe:revision",
+        "catalog",
+        "watch",
+        "personal:inspect",
+        "personal:published",
+      ].includes(op) &&
       (op !== "result" || value.status === "completed")
     ) {
       const changes = [db.put("state", state)];

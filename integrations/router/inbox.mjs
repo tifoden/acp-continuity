@@ -1,3 +1,4 @@
+import { observe } from "./observation.mjs";
 import { personal } from "./personal.mjs";
 // The transaction boundary belongs to the store, never to a client's HTTP session.
 const lifetime = 600_000;
@@ -24,6 +25,7 @@ function validAnswer(kind, subject, answer) {
 export function transition(state, op, data = {}, now = Date.now()) {
   state.jobs = state.jobs.filter((item) => item.expires > now);
   const jobs = state.jobs;
+  if (op.startsWith("observe:")) return observe(state, op.slice(8), data, now);
   if (op.startsWith("personal:"))
     return personal(state, op.slice(9), data, now);
   if (op === "advertise") {

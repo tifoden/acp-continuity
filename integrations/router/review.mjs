@@ -33,7 +33,23 @@ form.onsubmit=async e=>{
    const body=await res.json();
    if(op!=='inspect'){if(body.status==='uncertain'){msg.textContent='Delivery uncertain. Check status before acting.';return}return run('inspect')}
    if(provider!==$('#provider').value||token!==$('#token')?.value)return;
-   out.replaceChildren();msg.textContent=provider+' · '+body.items.length+' tools';
+   out.replaceChildren();msg.textContent=provider+' · '+body.items.length+' eligible for approval';
+   if(body.observations){
+     const {tools,stale,updated,revision}=body.observations;
+     const section=document.createElement('section');
+     const label=document.createElement('h2');label.textContent='Reported by '+provider;section.append(label);
+     const meta=document.createElement('small');meta.textContent=updated?('Revision '+revision+' · '+new Date(updated).toLocaleString()+(stale?' · Stale':'')):'Waiting for first report';section.append(meta);
+     const note=document.createElement('p');note.textContent='These observations are visible only to you. Available means a tool is visible but its connection is unconfirmed.';section.append(note);
+     for(const [state,name] of [['connected','Connected'],['available','Connection unconfirmed'],['disconnected','Disconnected']]){
+       const items=tools.filter(t=>t.state===state);
+       if(!items.length)continue;
+       const group=document.createElement('details'),summary=document.createElement('summary');
+       summary.textContent=name+' ('+items.length+')';group.append(summary);section.append(group);
+       for(const t of items){const line=document.createElement('div');line.textContent=[t.connector,t.action,t.effect,t.state].join(' / ');group.append(line)}
+     }
+     out.append(section);
+     const title=document.createElement('h2');title.textContent='Eligible for approval';out.append(title)
+   }
    for(const t of body.items){
     const row=document.createElement('article');row.textContent=[provider,t.account,t.connector,t.action,t.output].join(' / ');out.append(row);
     function button(label,op,job){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(op,{key:t.key,job});row.append(b)}

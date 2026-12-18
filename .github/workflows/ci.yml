@@ -64,6 +64,7 @@ jobs:
           uv run --python 3.13 integrations/adk/check.py
           uv run --python 3.13 integrations/adk/loopback.py --repeat 3
           uv run --python 3.13 integrations/fastmcp/check.py
+          uv run --python 3.13 integrations/router/verify_formats.py
 
   dotnet:
     name: .NET 10 direct messages and offer isolation

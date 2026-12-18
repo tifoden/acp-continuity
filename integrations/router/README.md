@@ -6,6 +6,8 @@ Give your usual bot one tool per approved capability. A named request like “As
 
 Use the optional router for several providers or a bot that needs to collect work. A service operator can run this reference implementation in a separate deployment for each owner. End users need no desktop app. This is a single-owner example using connector credentials. It does not sign users into third-party accounts. Sign in with each provider and approve its own permissions.
 
+[Discover and synchronize visible tools](DISCOVERY.md) when a provider has no catalog API. Reports are private to the owner and cannot grant access.
+
 | Route | What the home bot can do | Receiver requirements |
 | --- | --- | --- |
 | Direct ACP | Discover a pinned skill, negotiate, accept one offer, validate the direct result | An ACP provider with its own authenticated endpoint |

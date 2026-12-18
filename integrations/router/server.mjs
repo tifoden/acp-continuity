@@ -1,3 +1,4 @@
+import { observationTools, parseReport } from "./observation.mjs";
 import { oauth } from "./oauth.mjs";
 import { review } from "./review.mjs";
 import { inventory } from "./personal.mjs";
@@ -148,6 +149,16 @@ async function wakeReceiver(r, env) {
 }
 
 async function receive(op, target, exchange, data) {
+  if (target.observe && op === "revision")
+    return keys(data, [])
+      ? json(await exchange(target, "observe:revision", {}))
+      : invalid();
+  if (target.observe && op === "report") {
+    const report = parseReport(data);
+    if (!report) return invalid();
+    const out = await exchange(target, "observe:report", report);
+    return json(out, out.status === "conflict" ? 409 : 200);
+  }
   if (op === "claim") {
     if (
       !keys(data, ["event"]) ||
@@ -283,10 +294,13 @@ async function router(request, env, routes, exchange, wait, target) {
     });
   if (method === "ping") return ok({});
   if (target) {
-    if (method === "tools/list") return ok({ tools: receiverTools });
+    const exposed = target.observe
+      ? [...receiverTools, ...observationTools]
+      : receiverTools;
+    if (method === "tools/list") return ok({ tools: exposed });
     if (method !== "tools/call") return error(-32601, "Method not found");
     if (
-      !receiverTools.some((t) => t.name === params.name) ||
+      !exposed.some((t) => t.name === params.name) ||
       !object(params.arguments)
     )
       return error(-32602, "Invalid tool call");
@@ -535,7 +549,7 @@ export async function serve(request, env, config, store, wait = 6) {
         ? review({
             signed: await oauth(request, env),
             providers: config
-              .filter((r) => r.personal && r.enabled)
+              .filter((r) => (r.personal || r.observe) && r.enabled)
               .map((r) => r.provider),
           })
         : review();
@@ -590,11 +604,16 @@ export async function serve(request, env, config, store, wait = 6) {
       )
         return invalid();
       const matches = inboxes.filter(
-        (r) => r.personal && r.provider === d.provider,
+        (r) => (r.personal || r.observe) && r.provider === d.provider,
       );
       if (matches.length !== 1) return denied();
       const r = matches[0];
-      const out = await exchange(r, "personal:" + d.op, d);
+      if (!r.personal && d.op !== "inspect") return denied();
+      const out = r.personal
+        ? await exchange(r, "personal:" + d.op, d)
+        : { items: [], requests: [] };
+      if (d.op === "inspect" && r.observe)
+        out.observations = await exchange(r, "observe:read", {});
       if (out.notify && r.wake) {
         try {
           await wakeReceiver(r, env);
@@ -605,6 +624,18 @@ export async function serve(request, env, config, store, wait = 6) {
       return json({ ...out, notify: undefined });
     }
     if (!target) return denied();
+    if (target.observe && path === "/observations") {
+      if (request.method === "GET")
+        return json(await exchange(target, "observe:revision", {}));
+      if (request.method === "POST")
+        return receive(
+          "report",
+          target,
+          exchange,
+          await body(request).catch(() => null),
+        );
+      return invalid();
+    }
     if (path === "/inventory" && request.method === "POST" && target.personal) {
       const d = await body(request).catch(() => null);
       const items = keys(d, ["tools"]) && inventory(d.tools);

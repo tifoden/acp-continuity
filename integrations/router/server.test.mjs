@@ -837,3 +837,51 @@ test("a cached host discovers additions and cannot dispatch after withdrawal", a
     "unavailable",
   );
 });
+
+test("bot observations stay owner-only, reject stale updates and withdraw a disconnected read", async (t) => {
+  const { receiver, request, owner, sync, names, call, claim } =
+    personalSetup(t);
+  receiver.observe = true;
+  const before = await names();
+  const tool = {
+    connector: "files",
+    action: "search",
+    state: "connected",
+    effect: "read",
+  };
+  await request("/observations", home, { revision: 0, tools: [tool] }, 401);
+  await request(
+    "/observations",
+    muse,
+    { revision: 0, tools: [{ ...tool, secret: "no" }] },
+    400,
+  );
+  await request(
+    "/observations",
+    muse,
+    { revision: 0, tools: [tool, tool] },
+    400,
+  );
+  assert.deepEqual(await request("/observations", muse), { revision: 0 });
+  await request("/observations", muse, { revision: 0, tools: [tool] });
+  await request("/observations", muse, { revision: 0, tools: [] }, 409);
+  assert.deepEqual(await names(), before);
+  assert.deepEqual((await owner("inspect")).observations.tools, [tool]);
+  await sync([personalTool]);
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  await owner("publish", { key });
+  const name = (await names()).find((n) => n.startsWith("acp_private_"));
+  const { job } = await call(name, { subject: "all" });
+  await owner("approve", { key, job });
+  const result = await request("/observations", muse, {
+    revision: 1,
+    tools: [{ ...tool, state: "disconnected" }],
+  });
+  assert.equal(result.withdrawn, 1);
+  assert.equal((await claim()).status, "empty");
+  assert.deepEqual(await names(), before);
+  await request("/observations", muse, { revision: 2, tools: [tool] });
+  assert.deepEqual(await names(), before);
+});
