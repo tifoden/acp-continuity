@@ -11,7 +11,8 @@ function fixture() {
     ...newProposal(),
     hosted: "TEST",
     binding: payu.binding,
-    terms: payu.offer,
+    inputs: { total_minor: 735 },
+    terms: payu.quote({ total_minor: 735 }),
   };
   const run = (op, data) => transition(state, "ops:" + op, data);
   const request = run("prepare", d);
@@ -67,7 +68,8 @@ test("quote drift fails closed, lost responses never repeat a submit", async () 
     },
   });
   assert.equal(
-    (await perform({ ...job, terms: booker.offer }, r, {})).status,
+    (await perform({ ...job, terms: payu.quote({ total_minor: 736 }) }, r, {}))
+      .status,
     "failed",
   );
   settle(state, job, await perform(job, r, {}), Date.now());
@@ -82,7 +84,14 @@ test("sandbox writes reject redirects and never send a follow-up request", async
     return Response.redirect("https://example.org", 307);
   });
   await assert.rejects(
-    booker.submit({ expires: Date.now() + 60000 }),
+    booker.submit({
+      terms: booker.quote({
+        checkin: "2027-04-01",
+        checkout: "2027-04-05",
+        total_minor: 95,
+      }),
+      expires: Date.now() + 60000,
+    }),
     /Unexpected redirect/,
   );
   assert.equal(mock.mock.callCount(), 1);
@@ -109,10 +118,98 @@ test("a different merchant reference cannot verify the payment", async (t) => {
     {
       env: { PAYU_TEST_POS_SECRET: "fixture" },
       revision: "ours",
-      terms: payu.offer,
+      inputs: { total_minor: 735 },
+      terms: payu.quote({ total_minor: 735 }),
     },
     "testref",
   );
   assert.equal(result, undefined);
   assert.equal(mock.mock.callCount(), 2);
+});
+
+import { receiveDelivery } from "./delivery.mjs";
+import { resolveTerms } from "./hosted.mjs";
+import {
+  scheduleDelivery,
+  takeDelivery,
+  sendDelivery,
+  delivered,
+} from "./delivery.mjs";
+import { createHmac } from "node:crypto";
+test("dynamic dates, integer amounts and immutable provider fields", () => {
+  const req = {
+    checkin: "2028-02-28",
+    checkout: "2028-03-01",
+    total_minor: 689,
+  };
+  assert.equal(resolveTerms(booker, req).quantity, 2);
+  for (const checkin of ["2027-02-29", req.checkout, "2028-03-02"])
+    assert.equal(resolveTerms(booker, { ...req, checkin }), undefined);
+  for (const total_minor of [0, 1.2, "735", -1, 1000001])
+    assert.equal(resolveTerms(payu, { total_minor }), undefined);
+  assert.equal(
+    resolveTerms(payu, { total_minor: 100, merchant: "other" }),
+    undefined,
+  );
+});
+test("signed receipt delivery retries independently of execution", async (t) => {
+  const { state } = fixture(),
+    x = state.operations[0];
+  Object.assign(x, {
+    destination: "home",
+    status: "completed",
+    receipt: "verified",
+  });
+  const secret = "x".repeat(32),
+    route = {
+      ...routes(payu)[0],
+      delivery: { id: "home", url: "https://host.example/acp", secret: "KEY" },
+    };
+  let requests = 0;
+  const received = new Map();
+  const mock = t.mock.method(
+    globalThis,
+    "fetch",
+    async (url, { headers, body }) => {
+      assert.equal(
+        headers["ACP-Signature"],
+        createHmac("sha256", secret)
+          .update(headers["ACP-Timestamp"] + "." + body)
+          .digest("base64"),
+      );
+      assert.equal(JSON.parse(body).terms, undefined);
+      const client = {
+        secret,
+        resolve: async (id) =>
+          id === x.operation_id ? "original-thread" : null,
+        appendOnce: async (thread, revision, ev) => {
+          assert.equal(thread, "original-thread");
+          received.set(revision, ev.receipt);
+        },
+      };
+      const req = (data) =>
+        new Request(url, { method: "POST", body: data, headers });
+      assert.equal(
+        (await receiveDelivery(req(body + " "), client)).status,
+        403,
+      );
+      assert.equal(
+        (await receiveDelivery(req(body), client, Date.now() + 600000)).status,
+        403,
+      );
+      assert.equal((await receiveDelivery(req(body), client)).status, 204);
+      return new Response("", {
+        status: ++requests === 1 ? 503 : 200,
+      });
+    },
+  );
+  scheduleDelivery(state, 100);
+  const first = takeDelivery(state, 100);
+  assert.equal(await sendDelivery(first, [route], { KEY: secret }), false);
+  assert.equal(takeDelivery(state, 101), undefined);
+  const retry = takeDelivery(state, 10100);
+  assert.equal(await sendDelivery(retry, [route], { KEY: secret }), true);
+  delivered(state, retry);
+  assert.equal(takeDelivery(state, 200000), undefined);
+  assert.equal(received.size, 1);
 });

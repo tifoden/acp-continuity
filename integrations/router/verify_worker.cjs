@@ -162,18 +162,27 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
       operation_id: catalog.operation_id,
       expires_at: catalog.expires_at,
       tool: selected.tool,
-      terms: selected.quoted_terms,
+      terms: {
+        checkin: "2028-02-28",
+        checkout: "2028-03-01",
+        total_minor: 355,
+      },
+      wait_ms: 12000,
     };
     assert.equal(
       (
         await mcp("acp_prepare", {
           ...intent,
-          terms: { ...intent.terms, total_minor: 2 },
+          terms: { ...intent.terms, total_minor: -2 },
         })
       ).status,
-      "conflict",
+      "invalid",
     );
-    const draft = await mcp("acp_prepare", intent);
+    const pending = mcp("acp_prepare", intent);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const draft = (await post(2, { provider: "scheduled", op: "inspect" }))
+      .operations[0];
+    assert.equal(draft.terms.quantity, 2);
     assert.equal(draft.status, "approval_required");
     await Promise.all(
       Array.from({ length: 4 }, () =>
@@ -186,7 +195,9 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
       ),
     );
     // No receiver or MCP calls drive execution between approval and the read.
-    await new Promise((resolve) => setTimeout(resolve, 6000));
+    const inline = await pending;
+    assert.equal(inline.delivery, "inline");
+    assert.equal(inline.receipt, "confirmed ref1");
     assert.equal(
       (
         await mcp("acp_status", {

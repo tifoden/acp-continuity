@@ -177,7 +177,17 @@ export function operations(state, op, d, now) {
       : [];
   if (op === "inspect")
     return list.map(
-      ({ lease, until, reference, nextRead, hosted, ...rest }) => rest,
+      ({
+        lease,
+        until,
+        reference,
+        nextRead,
+        hosted,
+        inputs,
+        notice,
+        destination,
+        ...rest
+      }) => rest,
     );
   if (op === "status")
     return x && same(x.binding, d.binding) ? info(x) : unavailable;
@@ -286,7 +296,9 @@ export function operations(state, op, d, now) {
     const item = {
       operation_id,
       binding,
-      ...(op === "prepare" && d.hosted ? { hosted: d.hosted } : {}),
+      ...(op === "prepare" && d.hosted
+        ? { hosted: d.hosted, destination: d.destination, inputs: d.inputs }
+        : {}),
       terms: canonical(terms),
       expires_at,
       revision: crypto.randomUUID(),
@@ -366,7 +378,7 @@ export const operationTools = [
   {
     name: "acp_prepare",
     description:
-      "Propose exact terms. Use the operation_id and expires_at returned by acp_actions once per intent. Specify total_minor in integer minor units, currency in ISO 4217, recurring false and a saved payment alias. To change terms include the previous revision. Never send payment credentials. Owner approval required.",
+      "For input_schema actions supply only its fields in terms. The server builds the full proposal and waits for approval and completion on this call unless wait_ms is zero. Tell the user to open /review first. Otherwise propose exact terms. Use the operation_id and expires_at returned by acp_actions once per intent. Specify total_minor in integer minor units, currency in ISO 4217, recurring false and a saved payment alias. To change terms include the previous revision. Never send payment credentials. Owner approval required.",
     inputSchema: {
       type: "object",
       properties: {
@@ -374,6 +386,7 @@ export const operationTools = [
         operation_id: field,
         revision: field,
         terms: { type: "object" },
+        wait_ms: { type: "integer", minimum: 0, maximum: 90000 },
         expires_at: field,
       },
       required: ["tool", "operation_id", "terms", "expires_at"],
@@ -403,6 +416,7 @@ export function actions(inboxes) {
           r,
           b,
           offer: entry.offer,
+          input: entry.input,
           tool: [r.provider, b.connector, b.action].join("/"),
         };
       }),

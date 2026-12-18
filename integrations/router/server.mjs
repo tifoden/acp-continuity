@@ -1,3 +1,4 @@
+import { resolveTerms } from "./hosted.mjs";
 import {
   same,
   operationTools,
@@ -372,22 +373,26 @@ export async function router(
         ...newProposal(),
         tools: enabledActions
           .filter((x) => x.offer !== null)
-          .map(({ tool, b, offer }) => ({
+          .map(({ tool, b, offer, input }) => ({
+            ...(input && { input_schema: input }),
             ...(offer && { quoted_terms: offer }),
             tool,
             ...b,
-            requiredTerms: requiredTerms[b.effect],
+            requiredTerms: input?.required ?? requiredTerms[b.effect],
           })),
       });
     const match = enabledActions.find((x) => x.tool === d.tool);
     if (!match) return tool({ status: "unavailable" });
     const { r, b } = match;
-    if (
-      r.hosted &&
-      params.name === "acp_prepare" &&
-      (!d.terms || !same(match.offer, d.terms))
-    )
-      return tool({ status: "conflict" });
+    let terms = d.terms;
+    if (r.hosted && params.name === "acp_prepare") {
+      if (match.input) {
+        const adapter = r.hosted.find((a) => same(a.binding, b));
+        terms = resolveTerms(adapter, d.terms);
+        if (!terms) return tool({ status: "invalid" });
+      } else if (!terms || !same(match.offer, terms))
+        return tool({ status: "conflict" });
+    }
     const response = await exchange(
       r,
       params.name === "acp_prepare" ? "ops:prepare" : "ops:status",
@@ -395,10 +400,21 @@ export async function router(
         operation_id: d.operation_id,
         revision: d.revision,
         expires_at: d.expires_at,
-        terms: d.terms,
+        terms,
         binding: b,
         dynamic: r.dynamic,
-        ...(r.hosted ? { hosted: r.receiver } : {}),
+        ...(r.hosted
+          ? {
+              hosted: r.receiver,
+              destination: r.delivery?.id,
+              inputs: match.input ? d.terms : undefined,
+              waitMs: Number.isInteger(d.wait_ms)
+                ? Math.max(0, Math.min(90000, d.wait_ms))
+                : match.input
+                  ? 55000
+                  : 0,
+            }
+          : {}),
       },
     );
     return tool({ provider: r.provider, ...response });

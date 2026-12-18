@@ -2,19 +2,38 @@
 // destinations, bearer tokens or callback URLs are accepted.
 import { same, valid, operations } from "./operations.mjs";
 
+export function resolveTerms(adapter, input) {
+  if (!adapter?.input) return adapter?.offer;
+  if (
+    !input ||
+    typeof input !== "object" ||
+    Array.isArray(input) ||
+    Object.keys(input).some(
+      (k) => !Object.hasOwn(adapter.input.properties, k),
+    ) ||
+    adapter.input.required.some((k) => !Object.hasOwn(input, k))
+  )
+    return;
+  const terms = adapter.quote(input);
+  if (terms && valid(terms, adapter.binding.effect)) return terms;
+}
 export function hostedRoute(route, adapters) {
   if (!route.personal || !route.receiver || !adapters.length)
     throw Error("Invalid hosted route");
-  const operations = adapters.map(({ binding, offer, submit, lookup }) => {
-    if (
-      !["reservation", "payment"].includes(binding.effect) ||
-      !valid(offer, binding.effect) ||
-      typeof submit !== "function" ||
-      typeof lookup !== "function"
-    )
-      throw Error("Invalid hosted adapter");
-    return { binding, offer };
-  });
+  const operations = adapters.map(
+    ({ binding, offer, submit, lookup, input, quote }) => {
+      if (
+        !["reservation", "payment"].includes(binding.effect) ||
+        (input
+          ? typeof quote !== "function" || offer !== undefined
+          : !valid(offer, binding.effect)) ||
+        typeof submit !== "function" ||
+        typeof lookup !== "function"
+      )
+        throw Error("Invalid hosted adapter");
+      return { binding, offer, input };
+    },
+  );
   return { ...route, hosted: adapters, operations };
 }
 
@@ -23,6 +42,9 @@ export function nextAlarm(state, now = Date.now()) {
     ...state.jobs.map((j) => j.expires),
     ...(state.operations ?? []).map((x) => {
       if (!x.hosted) return x.until;
+      if (x.notice?.due) return Math.min(x.notice.due, x.until);
+      if (x.destination && x.status === "approval_required")
+        return Date.parse(x.expires_at);
       if (x.status === "queued") return now;
       if (x.status === "claimed")
         return Math.min(
@@ -91,7 +113,11 @@ export async function perform(job, routes, env) {
   const matches = routes
     .filter((r) => r.enabled && r.personal && r.receiver === job.hosted)
     .flatMap((r) => r.hosted ?? [])
-    .filter((a) => same(a.binding, job.binding) && same(a.offer, job.terms));
+    .filter(
+      (a) =>
+        same(a.binding, job.binding) &&
+        same(resolveTerms(a, job.inputs), job.terms),
+    );
   const unknown = { status: "uncertain" };
   if (
     matches.length !== 1 ||

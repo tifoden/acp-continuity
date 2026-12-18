@@ -1,14 +1,28 @@
 // Explicit opt-in fixtures for external sandbox deployments. No real data.
 import { same } from "./operations.mjs";
 const booking = "https://restful-booker.herokuapp.com/booking";
-const dates = { checkin: "2027-01-15", checkout: "2027-01-16" };
-const order = {
-  firstname: "ACP",
-  lastname: "Example",
-  totalprice: 160,
-  depositpaid: false,
-  bookingdates: dates,
-};
+const price = { type: "integer", minimum: 1, maximum: 1000000 };
+const day = { type: "string", format: "date" };
+function amount(n) {
+  return Number.isSafeInteger(n) && n >= price.minimum && n <= price.maximum;
+}
+function date(x) {
+  if (typeof x !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const t = Date.parse(x + "T00:00:00Z");
+  return Number.isFinite(t) && new Date(t).toISOString().startsWith(x);
+}
+function orderFor(t) {
+  return {
+    firstname: "ACP",
+    lastname: "Example",
+    totalprice: t.total_minor,
+    depositpaid: false,
+    bookingdates: {
+      checkin: t.start.slice(0, 10),
+      checkout: t.end.slice(0, 10),
+    },
+  };
+}
 const request = async (url, options = {}) => {
   const response = await fetch(url, {
     ...options,
@@ -29,7 +43,7 @@ const post = (url, data, headers) =>
     },
     body: JSON.stringify(data),
   });
-function matches(b) {
+function matches(b, order) {
   return (
     b &&
     Object.keys(order).every((k) => Object.hasOwn(b, k) && same(b[k], order[k]))
@@ -40,41 +54,67 @@ export const booker = {
     account: "simulated",
     connector: "rooms",
     action: "reserve_test_stay",
-    version: "v1",
+    version: "dates2",
     effect: "reservation",
   },
-  offer: {
-    service: "ACP Example, one night, test price 160 (no currency)",
-    location: "Restful Booker sandbox",
-    start: dates.checkin + "T00:00:00Z",
-    end: dates.checkout + "T00:00:00Z",
-    quantity: 1,
-    total_minor: 160,
-    currency: "XXX",
-    cancellation: "Synthetic record only, no deposit or charge",
+  input: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      checkin: day,
+      checkout: day,
+      total_minor: {
+        ...price,
+        description: "Unitless test price, no currency conversion",
+      },
+    },
+    required: ["checkin", "checkout", "total_minor"],
   },
-  async submit({ expires }) {
+  quote({ checkin, checkout, total_minor }) {
+    if (!date(checkin) || !date(checkout) || !amount(total_minor)) return;
+    const nights = (Date.parse(checkout) - Date.parse(checkin)) / 86400000;
+    if (nights < 1 || nights > 365) return;
+    return {
+      service: "ACP Example, test stay (no currency)",
+      location: "Restful Booker sandbox",
+      start: checkin + "T00:00:00Z",
+      end: checkout + "T00:00:00Z",
+      quantity: nights,
+      total_minor,
+      currency: "XXX",
+      cancellation: "Synthetic record only, no deposit or charge",
+    };
+  },
+  async submit({ expires, terms }) {
+    const order = orderFor(terms);
     if (Date.now() >= expires) return false;
     const res = await post(booking, order);
     const value = await res.json();
     if (
       res.ok &&
-      matches(value.booking) &&
+      matches(value.booking, order) &&
       Number.isSafeInteger(value.bookingid) &&
       value.bookingid > 0
     )
       return String(value.bookingid);
   },
-  async lookup(_, ref) {
+  async lookup({ terms }, ref) {
+    const order = orderFor(terms);
     if (!/^[0-9]+$/.test(ref)) return;
     const res = await request(booking + "/" + ref, {
       headers: { accept: "application/json" },
     });
-    if (res.ok && matches(await res.json()))
+    if (res.ok && matches(await res.json(), order))
       return (
         "Restful Booker sandbox reservation " +
         ref +
-        " confirmed 2027-01-15 to 2027-01-16, test price 160, no charge"
+        " confirmed " +
+        order.bookingdates.checkin +
+        " to " +
+        order.bookingdates.checkout +
+        ", test price " +
+        order.totalprice +
+        ", no charge"
       );
   },
 };
@@ -99,17 +139,32 @@ export const payu = {
     effect: "payment",
     account: "simulated",
     action: "pay_test_item",
-    version: "cloud1",
+    version: "amount2",
   },
-  offer: {
-    merchant: "PayU Sandbox POS 300746",
-    item: "ACP test item x1",
-    currency: "PLN",
-    total_minor: 1000,
-    payment_method: "BLIK sandbox simulation",
-    recurring: false,
-    fulfillment: "No shipment or service",
-    cancellation: "Sandbox only, no funds transferred",
+  input: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      total_minor: {
+        ...price,
+        description:
+          "PLN in grosz (multiply by 100), one ACP test item via PayU sandbox BLIK",
+      },
+    },
+    required: ["total_minor"],
+  },
+  quote({ total_minor }) {
+    if (!amount(total_minor)) return;
+    return {
+      merchant: "PayU Sandbox POS 300746",
+      item: "ACP test item x1",
+      currency: "PLN",
+      total_minor,
+      payment_method: "BLIK sandbox simulation",
+      recurring: false,
+      fulfillment: "No shipment or service",
+      cancellation: "Sandbox only, no funds transferred",
+    };
   },
   async submit({ env, revision, expires, terms }) {
     const headers = await auth(env).catch(() => null);
@@ -169,7 +224,11 @@ export const payu = {
       return;
     if (o.status === "COMPLETED")
       return (
-        "PayU sandbox " + ref + " COMPLETED 10.00 PLN simulated, no charge"
+        "PayU sandbox " +
+        ref +
+        " COMPLETED " +
+        (terms.total_minor / 100).toFixed(2) +
+        " PLN simulated, no charge"
       );
     if (o.status === "CANCELED") return false;
     return null;
