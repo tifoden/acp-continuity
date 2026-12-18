@@ -11,6 +11,8 @@ Choose a connection based on how the other service accepts work. Set it up once 
 
 “Ask Muse for a public Threads post by @instagram” specifies the provider. “Find a public Threads post by @instagram” lets the router choose by capability among approved connections. These read-only examples cannot make purchases. Provider names are illustrative and imply no official support.
 
+<div id="route-setup"></div>
+
 ## Try a public request
 
 This interactive example runs independently of your saved routes. The Threads example requires you to send a message manually.

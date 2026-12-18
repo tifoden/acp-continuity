@@ -2000,3 +2000,53 @@ html:lang(ko) .crumb {
     16px/1.5 Inter,
     sans-serif;
 }
+
+#route-setup {
+  border-block: 1px solid var(--line);
+  margin: 1.75rem 0;
+  padding: 1.25rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+#route-setup label {
+  font-weight: 600;
+  color: var(--ink);
+}
+#route-setup :is(select, textarea) {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+  background-color: transparent;
+  width: 100%;
+  padding: 10px 12px;
+}
+#route-setup select {
+  cursor: pointer;
+}
+#route-setup textarea {
+  field-sizing: content;
+  min-height: 7rem;
+  max-height: 23rem;
+  line-height: 1.55;
+  resize: vertical;
+}
+#route-setup :is(p, small) {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--soft);
+  word-break: keep-all;
+}
+#route-setup > div {
+  display: flex;
+  gap: 10px 18px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+#route-setup button {
+  cursor: pointer;
+}

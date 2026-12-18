@@ -94,6 +94,25 @@ try {
     const root = page.locator("#connect-example"),
       input = root.locator("#public-subject");
     await input.waitFor({ timeout: 8000 });
+    const setup = page.locator("#route-setup");
+    for (const [i, keyword] of [
+      "read_wiki_structure",
+      "acp_result",
+      "acp_claim",
+    ].entries()) {
+      await setup.locator("select").selectOption(String(i));
+      const text = await setup.locator("textarea").inputValue();
+      assert(text.includes(keyword) && text.length <= 1000);
+      assert.equal(await setup.locator("textarea").isEditable(), false);
+      const link = setup.locator("a");
+      if (i === 2) assert.equal(await link.count(), 0);
+      else {
+        const url = new URL(await link.getAttribute("href"));
+        assert.equal(url.protocol, "grokbot:");
+        assert.equal(url.searchParams.get("text"), text);
+      }
+      assert.equal(calls.length, 0);
+    }
     const submit = root.locator("form .button");
     await root.getByText("@instagram", { exact: true }).click();
     await submit.click();
