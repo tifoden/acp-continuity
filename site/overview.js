@@ -1,11 +1,14 @@
 const figure = document.querySelector(".signal");
+let visible = false;
+function syncFlow() {
+  figure.classList.toggle("flowing", visible && !document.hidden);
+}
 const observer = new IntersectionObserver(([entry]) => {
-  if (entry.isIntersecting) {
-    figure.classList.add("draw");
-    observer.disconnect();
-  }
+  visible = entry.isIntersecting;
+  syncFlow();
 });
 observer.observe(figure);
+document.addEventListener("visibilitychange", syncFlow);
 for (const row of document.querySelectorAll(".record"))
   row.addEventListener("toggle", () => {
     if (row.open)

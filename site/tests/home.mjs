@@ -131,7 +131,38 @@ async function visit(browser, base, width) {
     assert.equal(await page.locator("html").getAttribute("lang"), lang);
     await checkBrand(page, cdp, base);
     assert.equal(await page.locator(".signal img").count(), 0);
-    assert.equal(await page.locator(".signal svg use").count(), 2);
+    assert.equal(await page.locator(".signal svg use").count(), 4);
+    if (lang === "en") {
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+      const wave = page.locator(".signal");
+      await wave.scrollIntoViewIfNeeded();
+      await page.waitForSelector(".signal.flowing");
+      const animations = () =>
+        wave.evaluate((el) =>
+          el
+            .getAnimations({ subtree: true })
+            .map((a) => [
+              a.playState,
+              a.effect.getTiming().iterations === Infinity,
+            ]),
+        );
+      assert.deepEqual(await animations(), [
+        ["running", true],
+        ["running", true],
+      ]);
+      await page
+        .locator("footer")
+        .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+      await page.waitForSelector(".signal:not(.flowing)");
+      assert.deepEqual(await animations(), [
+        ["paused", true],
+        ["paused", true],
+      ]);
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await wave.scrollIntoViewIfNeeded();
+      assert.deepEqual(await animations(), []);
+      await page.emulateMedia({ reducedMotion: "no-preference" });
+    }
     const toggle = page.locator(".theme");
     await toggle.click();
     assert.equal(
