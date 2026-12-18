@@ -118,6 +118,43 @@ export function operations(state, op, d, now) {
         entries.length
     )
       return { status: "invalid" };
+    const offers = d.publicOffers ?? [];
+    if (
+      !Array.isArray(offers) ||
+      offers.length > entries.length ||
+      offers.some((offer, i) => {
+        const binding = entries.find((b) => same(b, offer?.binding));
+        return (
+          !binding ||
+          !["reservation", "payment"].includes(binding.effect) ||
+          !valid(offer.terms, binding.effect) ||
+          !Number.isSafeInteger(offer.until) ||
+          offer.until <= now ||
+          offer.until > now + 900000 ||
+          offers.slice(0, i).some((other) => same(other.binding, binding))
+        );
+      })
+    )
+      return { status: "invalid" };
+    for (const item of list) {
+      if (!["queued", "approval_required"].includes(item.status)) continue;
+      const previous = state.publicOffers?.find((o) =>
+        same(o.binding, item.binding),
+      );
+      const current = offers.find((o) => same(o.binding, item.binding));
+      if (
+        (previous && !current) ||
+        (current &&
+          (!same(current.terms, item.terms) ||
+            Date.parse(item.expires_at) > current.until))
+      )
+        item.status = "revoked";
+    }
+    state.publicOffers = offers.map(({ binding, terms, until }) => ({
+      binding,
+      terms,
+      until,
+    }));
     for (const v of list)
       if (
         ["queued", "approval_required"].includes(v.status) &&
@@ -129,7 +166,15 @@ export function operations(state, op, d, now) {
     return { status: "synced", count: entries.length };
   }
   if (op === "catalog")
-    return now - state.actionUpdated < 86400000 ? state.actionCatalog : [];
+    return now - state.actionUpdated < 86400000
+      ? state.actionCatalog.flatMap((binding) => {
+          const offer = state.publicOffers?.find((o) =>
+            same(o.binding, binding),
+          );
+          if (!offer || !d.includeOffers) return [binding];
+          return [{ binding, offer: offer.until > now ? offer.terms : null }];
+        })
+      : [];
   if (op === "inspect") return list.map(({ lease, until, ...rest }) => rest);
   if (op === "status")
     return x && same(x.binding, d.binding) ? info(x) : unavailable;
@@ -181,6 +226,17 @@ export function operations(state, op, d, now) {
       !/^\d{13}-[a-f0-9-]{36}$/.test(operation_id)
     )
       return { status: "invalid" };
+    const activeOffer = state.publicOffers?.find((o) =>
+      same(o.binding, binding),
+    );
+    if (
+      !prior &&
+      activeOffer &&
+      (activeOffer.until <= now ||
+        !same(activeOffer.terms, terms) ||
+        Date.parse(expires_at) > activeOffer.until)
+    )
+      return conflict;
     const created = Number(operation_id.slice(0, 13));
     if (
       x &&
@@ -292,7 +348,7 @@ export const operationTools = [
   {
     name: "acp_actions",
     description:
-      "List operator-enabled structured tools and get a fresh operation ID and expiry for one new intent. Never reissue after a timeout.",
+      "List enabled actions and optional quoted_terms with one fresh operation ID. For a matching quote pass quoted_terms unchanged as terms. Never reissue after a timeout.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -333,11 +389,15 @@ export function actions(inboxes) {
   return inboxes
     .filter((r) => r.personal && Array.isArray(r.operations))
     .flatMap((r) =>
-      r.operations.map((b) => ({
-        r,
-        b,
-        tool: [r.provider, b.connector, b.action].join("/"),
-      })),
+      r.operations.map((entry) => {
+        const b = entry.binding ?? entry;
+        return {
+          r,
+          b,
+          offer: entry.offer,
+          tool: [r.provider, b.connector, b.action].join("/"),
+        };
+      }),
     )
     .filter(
       ({ b, tool }, i, all) =>

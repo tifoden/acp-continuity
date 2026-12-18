@@ -23,7 +23,11 @@ function thumb({ crv, kty, x, y }) {
   return hash(JSON.stringify({ crv, kty, x, y }));
 }
 function jwt(key, header, payload) {
-  const input = encode({ alg: "ES256", ...header }) + "." + encode(payload);
+  const input =
+    encode({ alg: key.signBlind ? "PS384" : "ES256", ...header }) +
+    "." +
+    encode(payload);
+  if (key.signBlind) return key.signBlind(input);
   return (
     input +
     "." +
@@ -42,12 +46,17 @@ function target(url) {
 export function signer(key, iss, aud, sub = nonce()) {
   target(iss);
   target(aud);
-  const kid = thumb(createPublicKey(key).export({ format: "jwk" }));
+  const kid = key.signBlind
+    ? key.kid
+    : thumb(createPublicKey(key).export({ format: "jwk" }));
   let sid = nonce(),
     delegated,
     delegation,
     until = 0;
   return {
+    get sessionId() {
+      return sid;
+    },
     reset() {
       sid = nonce();
       until = 0;
@@ -77,25 +86,28 @@ export function signer(key, iss, aud, sub = nonce()) {
           },
         );
       }
-      return jwt(
-        delegated.privateKey,
-        {
-          typ: "poppy-session+jwt",
-          kid: thumb(delegated.publicKey.export({ format: "jwk" })),
-          poppy_dlg: delegation,
-        },
-        {
-          iss,
-          aud,
-          sub,
-          sid,
-          htm,
-          htu: target(url),
-          iat,
-          jti: nonce(),
-          ...(token && { ath: hash(token) }),
-        },
-      );
+      const signingKey = delegated;
+      const issue = (proof) =>
+        jwt(
+          signingKey.privateKey,
+          {
+            typ: "poppy-session+jwt",
+            kid: thumb(signingKey.publicKey.export({ format: "jwk" })),
+            poppy_dlg: proof,
+          },
+          {
+            iss,
+            aud,
+            sub,
+            sid,
+            htm,
+            htu: target(url),
+            iat,
+            jti: nonce(),
+            ...(token && { ath: hash(token) }),
+          },
+        );
+      return key.signBlind ? delegation.then(issue) : issue(delegation);
     },
   };
 }

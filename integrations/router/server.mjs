@@ -349,7 +349,9 @@ export async function router(
                 ? {
                     ...r,
                     dynamic: true,
-                    operations: await exchange(r, "ops:catalog", {}),
+                    operations: await exchange(r, "ops:catalog", {
+                      includeOffers: true,
+                    }),
                   }
                 : r,
             ),
@@ -367,11 +369,14 @@ export async function router(
       return tool({
         status: "completed",
         ...newProposal(),
-        tools: enabledActions.map(({ tool, b }) => ({
-          tool,
-          ...b,
-          requiredTerms: requiredTerms[b.effect],
-        })),
+        tools: enabledActions
+          .filter((x) => x.offer !== null)
+          .map(({ tool, b, offer }) => ({
+            ...(offer && { quoted_terms: offer }),
+            tool,
+            ...b,
+            requiredTerms: requiredTerms[b.effect],
+          })),
       });
     const match = enabledActions.find((x) => x.tool === d.tool);
     if (!match) return tool({ status: "unavailable" });

@@ -1,3 +1,4 @@
+import { browserReference } from "./extensions.mjs";
 import { nonce } from "./session.mjs";
 
 // Expose only actions to a model. Keep the owner methods and browser in the host.
@@ -117,7 +118,14 @@ export async function controls(context, origin, enabled, valid = () => true) {
     },
   };
 }
-export async function join(engine, endpoint, enabled, authorize, valid) {
+export async function join(
+  engine,
+  endpoint,
+  enabled,
+  authorize,
+  valid,
+  operations,
+) {
   const origin = new URL(endpoint).origin;
   const context = await engine.newContext({
     serviceWorkers: "block",
@@ -169,6 +177,21 @@ export async function join(engine, endpoint, enabled, authorize, valid) {
       new URL(page.url()).origin !== origin
     )
       throw Error("Join failed");
+    if (operations) {
+      const refs = new Set();
+      page.on("response", (r) => {
+        if (!valid() || refs.size >= 32) return;
+        const ref = browserReference(r, origin, operations.sid);
+        if (ref) refs.add(ref);
+      });
+      host.nextOperation = async () => {
+        const ref = refs.values().next().value;
+        if (!ref) return null;
+        const result = await operations.lookup(ref);
+        refs.delete(ref);
+        return result;
+      };
+    }
     return host;
   } catch {
     await context.close();

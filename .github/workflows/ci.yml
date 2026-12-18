@@ -57,6 +57,7 @@ jobs:
         working-directory: integrations/router
         run: |
           npm ci --ignore-scripts
+          node --test poppy/auth.test.mjs
           deps=$(mktemp -d)
           npm install --prefix "$deps" --ignore-scripts --no-save miniflare@4.20260730.0 esbuild@0.28.2
           NODE_PATH="$deps/node_modules" node verify_worker.cjs

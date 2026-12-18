@@ -22,6 +22,8 @@ const company = await connect({
 const inventory = await (await company.api(url)).json();
 ```
 
+[Authentication extensions and sandbox receivers](POPPY-SANDBOX.md) cover mediated sign-in, DPoP, blind signing, resource-specific MCP tokens and the owner approval boundary.
+
 The default user ID is ephemeral for anonymous trials. For recurring use supply a stable random `userId` unique to the user and company. Use one client per account. The [signer](poppy/session.mjs) delegates a P-256 key for one hour, binds each proof to the issuer, method, target and optional bearer token, and rotates the session ID on an ended session. The verifier expects trusted client keys and an independently validated token. Its replay and termination records are in process. Use shared storage across replicas.
 
 ## Account and browser
@@ -69,4 +71,4 @@ This opt-in run uses a random account at the [Cliffside community demo](https://
 | Local Chromium | Controller changes, reload during user control, marked fields, external form controls and submission restrictions |
 | Local protocol fixtures | Delegation, replay, callbacks, device polling, event recovery, SSE, direct threads and signed JSON approval dispatch |
 
-Cliffside required HTTPS callback metadata even for session proofs. Its discovery document did not advertise Browser Control or Operations. No real purchase, booking or message to a human was tested. The [community demos](https://personalagentprotocol.org/docs/demos) provide interoperability evidence for specific paths. There is no certification or guaranteed coverage of all Poppy extensions. This adapter uses bearer grants. PAR, DPoP, mediated sign-in, browser operation references and blind signatures remain outside this profile.
+Cliffside required HTTPS callback metadata even for session proofs. Its discovery document did not advertise Browser Control or Operations. No real purchase, booking or message to a human was tested. The [community demos](https://personalagentprotocol.org/docs/demos) provide interoperability evidence for specific paths. There is no certification or guaranteed coverage of all Poppy extensions. See [the extended profile](POPPY-SANDBOX.md) for subsequent verification and limits.
