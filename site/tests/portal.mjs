@@ -334,7 +334,9 @@ async function visit(page, { path, lang }, width) {
     } else if (section === "sdks") {
       await checkEvidence(page, full);
     } else if (section === "evidence") {
-      assert.equal(await page.locator(".bench").count(), 5);
+      assert.equal(await page.locator(".bench").count(), 6);
+      assert.equal(await page.locator("#routing h3").count(), 3);
+      assert.equal(await page.locator('#routing a[href$="/benchmark.json"]').count(), 1);
       assert.equal(await page.locator("#poppy h3").count(), 3);
       const packet = "wire/acp-spec-0.1.zip";
       assert.equal(await page.locator('#spec-only a[href$=".zip"]').count(), 1);

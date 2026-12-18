@@ -15,7 +15,11 @@ import { callNative, compete } from "./native.mjs";
 const url = "https://library.example";
 const skill = "org.example.library.topic.v1";
 const route = { url, skill, secret: "TOKEN" };
-const env = { TOKEN: "sample-principal-credential" };
+const env = {
+  TOKEN: "sample-principal-credential",
+  alpha: "alpha-local-test-token",
+  bravo: "bravo-local-test-token",
+};
 const subject = "문서 검색";
 const mime = "application/a2a+json";
 const unavailable = { message: "ACP provider unavailable" };
@@ -306,12 +310,18 @@ test("fresh terms change the winner without changing cards or sending losing inp
   const routes = ["alpha", "bravo"].map((provider) => ({
     ...route,
     url: "https://" + provider + ".example",
+    secret: provider,
     provider,
     capability: "library",
     transport: "acp",
     enabled: true,
     effect: "read",
   }));
+  assert.equal(
+    (await compete(routes, subject, { ...env, bravo: env.alpha })).status,
+    "unavailable",
+  );
+  assert.equal(calls.length, 0);
   for (round = 0; round < 2; round++) {
     // Serve each card at the origin that published it.
     const result = await compete(routes, subject, env);
@@ -339,6 +349,7 @@ test("an uncertain winner never discloses the subject again", async (t) => {
   const routes = ["alpha", "bravo"].map((provider) => ({
     ...route,
     url: "https://" + provider + ".example",
+    secret: provider,
     provider,
     capability: "library",
     transport: "acp",
@@ -348,4 +359,67 @@ test("an uncertain winner never discloses the subject again", async (t) => {
   const reply = await compete(routes, subject, env);
   assert.equal(reply.status, "uncertain");
   assert.equal(calls.filter((c) => c.request.op === "accept").length, 1);
+});
+
+test("an explicit host captures the accepted task and the original thread", async (t) => {
+  let saved;
+  const calls = provider(t, (op, data) => {
+    if (op === "result")
+      return Response.json(
+        {
+          task: {
+            id: "long-read",
+            metadata: {
+              [EXTENSION]: { offerId: data.offerId, acceptId: data.inReplyTo },
+            },
+          },
+        },
+        { headers: { "Content-Type": mime } },
+      );
+  });
+  const pending = await callNative(route, subject, env, undefined, {
+    principal: "alice",
+    thread: "thread",
+    runtime: {
+      reserve() {},
+      attach(binding, task, thread) {
+        saved = { binding, task, thread };
+        return binding.acceptId;
+      },
+    },
+  });
+  assert.equal(pending.status, "pending");
+  assert.equal(saved.binding.acceptId, calls[2].request.messageId);
+  assert.equal(saved.binding.offer.offerId, calls[2].request.offerId);
+  assert.equal(saved.thread, "thread");
+  assert.equal(saved.task.id, "long-read");
+});
+
+test("retention, price and context exclusions disclose no subject even when every peer replies", async (t) => {
+  const calls = provider(t, (op, data) => {
+    if (op === "offer") {
+      data.retentionSeconds = 30;
+      data.requiredContext = ["email"];
+      data.priceMicros = 25;
+    }
+  });
+  const routes = ["alpha", "bravo"].map((provider) => ({
+    ...route,
+    url: "https://" + provider + ".example",
+    provider,
+    secret: provider,
+    capability: "library",
+    transport: "acp",
+    enabled: true,
+    effect: "read",
+  }));
+  assert.equal((await compete(routes, subject, env)).status, "unavailable");
+  assert.equal(calls.filter((c) => c.request.op === "propose").length, 2);
+  assert(
+    calls.every(
+      (c) =>
+        c.request.op !== "accept" &&
+        !JSON.stringify(c.request).includes(subject),
+    ),
+  );
 });

@@ -177,6 +177,9 @@ function recordPage(t, site) {
   const proof =
     repo + "/tree/cb9f6effc6094d1c2b945c7578dc7511198791cb/integrations/";
   return `<div class="benchButtons directoryLinks">${a(t.recordGuide, repo + "/blob/main/docs/TRUST.md")}${a(t.recordJoin, repo + "/discussions/1")}</div>
+ <section class="bench" id="routing"><div><div class="kicker">ACP Router</div><h2>${t.routesTitle}</h2>
+ ${a(t.source,repo + "/blob/main/integrations/router/FEDERATION.md")}${a("benchmark.json",repo + "/blob/main/integrations/router/benchmark.json")}</div>
+ <div><h3>DeepWiki + Devin</h3><p>${t.routesRun}</p><h3>ACP 0.1 · HTTP</h3><p>${t.routesWire}</p><h3>A2A Task</h3><p>${t.routesTask}</p></div></section>
  <section class="bench" id="poppy"><div><div class="kicker">2026-12-18 · Poppy</div><h2>${t.poppy}</h2>
  ${a(t.poppyGuide, "../docs/poppy/")}${a(t.source, repo + "/tree/f1cfd0f/integrations/router/poppy")}</div>
  <div><h3>Grok Bot → Stays</h3><p>${t.roomsResult}</p>

@@ -3,7 +3,7 @@ export const cases = {
   en: [
     "Field notes",
     "Across services, in one conversation.",
-    "Summaries of independent runs. Account details and identifiers are omitted.",
+    "Router integrations tested by the project. Account details and identifiers are omitted.",
     "Request",
     "Route",
     "Approval",
@@ -36,7 +36,7 @@ export const cases = {
   ko: [
     "연동 기록",
     "한 대화에서 여러 서비스로.",
-    "직접 검증한 흐름을 요약했습니다. 계정 정보와 식별자는 제외했습니다.",
+    "프로젝트에서 직접 검증한 라우터 연동 사례입니다. 계정 정보와 식별자는 제외했습니다.",
     "요청",
     "경로",
     "승인",
@@ -69,7 +69,7 @@ export const cases = {
   ja: [
     "連携記録",
     "ひとつの会話から複数のサービスへ。",
-    "独自に検証した実行の要約です。アカウント情報と識別子は省略しました。",
+    "プロジェクトで検証したルーターの連携事例です。アカウント情報と識別子は省略しました。",
     "依頼",
     "経路",
     "承認",
@@ -99,7 +99,7 @@ export const cases = {
   "zh-Hans": [
     "联通记录",
     "一段对话，多个服务。",
-    "独立验证的运行摘要，已省略账户信息和标识符。",
+    "项目验证的路由器集成案例，已省略账户信息和标识符。",
     "请求",
     "路由",
     "授权",

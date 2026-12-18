@@ -1,0 +1,35 @@
+{
+  "transport": "HTTP loopback, no TLS, fresh sockets",
+  "node": "v24.2.0",
+  "samplesPerMode": 100,
+  "warmup": 5,
+  "measurements": [
+    {
+      "mode": "direct HTTP",
+      "providers": 1,
+      "requests": 1,
+      "requestBodyBytes": 28,
+      "workloadRecipients": 1,
+      "p50Ms": 0.207,
+      "p95Ms": 0.372
+    },
+    {
+      "mode": "ACP",
+      "providers": 1,
+      "requests": 3,
+      "requestBodyBytes": 646,
+      "workloadRecipients": 1,
+      "p50Ms": 0.871,
+      "p95Ms": 1.448
+    },
+    {
+      "mode": "ACP",
+      "providers": 3,
+      "requests": 7,
+      "requestBodyBytes": 1316,
+      "workloadRecipients": 1,
+      "p50Ms": 1.115,
+      "p95Ms": 1.716
+    }
+  ]
+}

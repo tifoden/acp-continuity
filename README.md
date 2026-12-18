@@ -120,6 +120,12 @@ Building from scratch? Start with the [minimum implementation guide](spec/BASELI
 
 Discovery is limited to services you configure and authorize. Each provider needs to implement the profile or expose an authorized adapter. The host handles sign-in and intent recognition. Payment settlement, background task streams and verification of remote deletion are outside this profile. Model quality depends on the provider.
 
+## Protocol and router
+
+The wire profile standardizes what independent parties disclose before selection and how an acceptance binds one caller, provider and set of terms. The [router](integrations/router/FEDERATION.md) also supports direct connections to services that already have permission. A direct integration can be useful on its own. Only an observed ACP exchange counts as wire interoperability.
+
+For example, ask a development agent for repository status and a social agent about a public release. Each receives its own approved subject. The home can combine their results without sending repository contents to the social agent. A provider must have an authorized way to receive and execute requests.
+
 ## Why this profile
 
 [A2A](https://a2a-protocol.org/latest/specification/) supplies agent cards and message transport. [MCP](https://modelcontextprotocol.io/specification/2026-07-28) connects hosts and tools. ACP lets a provider quote a price, estimate response time and request context before seeing the question. Each offer is bound to its caller and can be redeemed once.

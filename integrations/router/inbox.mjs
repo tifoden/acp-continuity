@@ -23,10 +23,17 @@ function validAnswer(kind, subject, answer) {
   return match && match[1].toLowerCase() === subject.toLowerCase();
 }
 
-export function transition(state, op, data = {}, now = Date.now()) {
+export function transition(
+  state,
+  op,
+  data = {},
+  now = Date.now(),
+  limits = {},
+) {
   state.jobs = state.jobs.filter((item) => item.expires > now);
   expireObserved(state, now);
-  if (op.startsWith("ops:")) return operations(state, op.slice(4), data, now);
+  if (op.startsWith("ops:"))
+    return operations(state, op.slice(4), data, now, limits);
   if (op === "collect" && state.operations)
     operations(state, "inspect", {}, now);
   const jobs = state.jobs;
@@ -52,7 +59,7 @@ export function transition(state, op, data = {}, now = Date.now()) {
         (!item.completed || item.completed + 30_000 > now),
     );
     if (prior) return { job: prior.job };
-    if (jobs.length >= limit) return { status: "busy" };
+    if (jobs.length >= (limits.jobs ?? limit)) return { status: "busy" };
     const job = uuid();
     jobs.push({
       job,

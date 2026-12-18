@@ -104,3 +104,74 @@ export function publishTools(routes) {
   }
   return tools;
 }
+
+// Resolve pinned identities against the entire grant set before policy filters.
+// Unknown remote terms never satisfy a negotiated-only policy.
+export function planRead(
+  routes,
+  { capability, provider, subject },
+  strict = false,
+) {
+  const grants = routes.filter(
+    (r) => active(r) && r.capability === capability && r.effect === "read",
+  );
+  const needsTerms =
+    strict ||
+    routes.some((r) => r.capability === capability && r.requireOffer === true);
+  if (provider !== undefined) {
+    const chosen = selectRoute(routes, { capability, provider });
+    if (chosen.status !== "selected") return chosen;
+    if (needsTerms && chosen.route.transport !== "acp")
+      return { status: "unavailable" };
+    return validateSubject(chosen.route, subject)
+      ? chosen
+      : { status: "invalid" };
+  }
+  if (!grants.length) return { status: "unavailable" };
+  const compatible = grants.filter((r) => validateSubject(r, subject));
+  if (!compatible.length) return { status: "invalid" };
+  const eligible = compatible.filter(
+    (r) => !needsTerms || r.transport === "acp",
+  );
+  if (!eligible.length) return { status: "unavailable" };
+  const native = eligible.filter((r) => r.transport === "acp");
+  // A higher explicit priority may opt into a direct grant. At equal
+  // priority prefer comparable offers. Never fail over after disclosure.
+  if (
+    native.length &&
+    Math.max(...native.map((r) => r.priority ?? 0)) >=
+      Math.max(...eligible.map((r) => r.priority ?? 0))
+  ) {
+    return { status: "negotiate", routes: native };
+  }
+  return selectRoute(eligible, { capability });
+}
+
+export const parallelTool = {
+  name: "acp_parallel_reads",
+  description:
+    "Run 2–4 independent approved reads. Each subject must be supplied separately. Never reuse private information as public input. Returns ordered independent outcomes. Never retry a batch.",
+  inputSchema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["steps"],
+    properties: {
+      steps: {
+        type: "array",
+        minItems: 2,
+        maxItems: 4,
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["tool", "subject"],
+          properties: {
+            tool: { type: "string" },
+            subject: { type: "string" },
+            provider: { type: "string" },
+          },
+        },
+      },
+    },
+  },
+  annotations: { readOnlyHint: true },
+};

@@ -11,7 +11,7 @@ import { oauth } from "./oauth.mjs";
 import { review } from "./review.mjs";
 import { inventory } from "./personal.mjs";
 import { decode, object } from "../../site/engine/wire.js";
-import { publishTools, selectRoute, validateSubject } from "./routing.mjs";
+import { publishTools, planRead, parallelTool } from "./routing.mjs";
 import { callUpstream, discoverRoutes } from "./upstream.mjs";
 import { callNative, compete } from "./native.mjs";
 
@@ -123,7 +123,9 @@ function available(routes, env) {
         ? hash.test(env[r.receiver]) &&
           env[r.receiver] !== env.HOME_HASH &&
           active.filter((a) => env[a.receiver] === env[r.receiver]).length === 1
-        : ["mcp", "acp"].includes(r.transport) &&
+        : (["a2a", "poppy"].includes(r.transport)
+            ? typeof r.readAdapter === "function"
+            : ["mcp", "acp"].includes(r.transport)) &&
           (!r.secret || !!env[r.secret]) &&
           (!r.org || !!env[r.org]);
     return { ...r, enabled: r.enabled === true && ready };
@@ -280,6 +282,7 @@ export async function router(
         },
       ],
       isError: ![
+        "partial",
         "completed",
         "pending",
         "approval_required",
@@ -475,6 +478,7 @@ export async function router(
   );
   if (
     method === "tools/list" ||
+    params.name === parallelTool.name ||
     params.name?.startsWith?.("acp_private_") ||
     indexTools.some((t) => t.name === params.name)
   ) {
@@ -528,6 +532,10 @@ export async function router(
       tools.push(t);
     }
   }
+  const parallel =
+    env.ACP_PARALLEL === "1" &&
+    !tools.some((t) => t.name === parallelTool.name);
+  if (parallel) tools.push(parallelTool);
   if (method === "tools/list") return ok({ tools });
   if (method !== "tools/call") return error(-32601, "Method not found");
   let { name, arguments: args } = params;
@@ -570,76 +578,137 @@ export async function router(
     }
     return tool({ status: "expired" });
   }
-  try {
-    if (name === pollTool.name)
-      return keys(args, ["job"]) ? await result(args.job) : invalid();
-    if (!keys(args, ["subject", "provider"]))
-      return tool({ status: "invalid" });
-    const capability = routes.find(
-      (r) => r.enabled && r.effect === "read" && toolName(r) === name,
-    ).capability;
-    const candidates = routes.filter(
-      (r) => r.enabled && r.effect === "read" && r.capability === capability,
-    );
+  if (name === pollTool.name)
+    return keys(args, ["job"]) ? await result(args.job) : invalid();
+  function plan(name, args) {
     if (
-      args.provider === undefined &&
-      candidates.length > 1 &&
-      candidates.every((r) => r.transport === "acp")
-    ) {
-      const eligible = candidates.filter((r) =>
-        validateSubject(r, args.subject),
-      );
-      if (!eligible.length) return tool({ status: "invalid" });
-      return tool(await compete(eligible, args.subject, env));
+      !keys(args, ["subject", "provider"]) ||
+      !tools.some((t) => t.name === name)
+    )
+      return { status: "invalid" };
+    const capability = routes.find(
+      (r) =>
+        r.enabled &&
+        r.effect === "read" &&
+        r.capability &&
+        toolName(r) === name,
+    )?.capability;
+    if (!capability) return { status: "invalid" };
+    return planRead(
+      routes,
+      { ...args, capability },
+      env.ACP_REQUIRE_OFFERS === "1",
+    );
+  }
+  if (parallel && name === parallelTool.name) {
+    if (
+      !keys(args, ["steps"]) ||
+      !Array.isArray(args.steps) ||
+      args.steps.length < 2 ||
+      args.steps.length > 4
+    )
+      return tool({ status: "invalid" });
+    const steps = [];
+    for (const step of args.steps) {
+      if (
+        !keys(step, ["tool", "subject", "provider"]) ||
+        typeof step.tool !== "string" ||
+        [pollTool, ...indexTools, parallelTool].some(
+          (t) => t.name === step.tool,
+        ) ||
+        steps.some((s) => s.name === step.tool)
+      )
+        return tool({ status: "invalid" });
+      const { tool: name, ...input } = step;
+      const selection = plan(name, input);
+      if (!["selected", "negotiate"].includes(selection.status))
+        return tool({ status: selection.status });
+      steps.push({ name, input, selection });
     }
-    const selection = selectRoute(routes, {
-      capability,
-      provider: args.provider,
-    });
-    if (selection.status !== "selected") return tool(selection);
-    const r = selection.route;
-    if (!validateSubject(r, args.subject)) return tool({ status: "invalid" });
-    if (r.transport === "inbox") {
-      if (r.privateKey) {
-        const original = inboxes.find(
-          (x) => x.provider === r.provider && x.receiver === r.receiver,
-        );
-        return tool({
-          provider: r.provider,
-          ...(await exchange(original, "personal:request", {
-            key: r.privateKey,
-            subject: args.subject,
-          })),
-        });
-      }
-      const queued = await exchange(r, "enqueue", {
-        subject: args.subject,
-        ...(r.wake && { notify: true }),
-        ...(r.action && { action: r.action }),
-      });
-      if (queued.notify) {
+    const outcomes = await Promise.all(
+      steps.map(async ({ name, input, selection }) => {
         try {
-          await wakeReceiver(r, env);
+          const envelope = await (await executeRead(selection, input)).json();
+          return { tool: name, ...JSON.parse(envelope.result.content[0].text) };
         } catch {
+          return { tool: name, status: "uncertain" };
+        }
+      }),
+    );
+    return tool({
+      status: outcomes.every((x) => x.status === "completed")
+        ? "completed"
+        : "partial",
+      outcomes,
+    });
+  }
+  if (!keys(args, ["subject", "provider"])) return tool({ status: "invalid" });
+  return executeRead(plan(name, args), args);
+  async function executeRead(selection, args) {
+    try {
+      if (selection.status === "negotiate")
+        return tool(await compete(selection.routes, args.subject, env));
+      if (selection.status !== "selected") return tool(selection);
+      const r = selection.route;
+
+      if (r.transport === "inbox") {
+        if (r.privateKey) {
+          const original = inboxes.find(
+            (x) => x.provider === r.provider && x.receiver === r.receiver,
+          );
           return tool({
-            status: "uncertain",
             provider: r.provider,
-            job: queued.job,
+            ...(await exchange(original, "personal:request", {
+              key: r.privateKey,
+              subject: args.subject,
+            })),
           });
         }
+        const queued = await exchange(r, "enqueue", {
+          subject: args.subject,
+          ...(r.wake && { notify: true }),
+          ...(r.action && { action: r.action }),
+        });
+        if (queued.notify) {
+          try {
+            await wakeReceiver(r, env);
+          } catch {
+            return tool({
+              status: "uncertain",
+              provider: r.provider,
+              job: queued.job,
+            });
+          }
+        }
+        return queued.job ? await result(queued.job, r) : tool(queued);
       }
-      return queued.job ? await result(queued.job, r) : tool(queued);
+      if (["a2a", "poppy"].includes(r.transport)) {
+        const answer = await r.readAdapter(args.subject);
+        if (
+          typeof answer !== "string" ||
+          !answer.trim() ||
+          answer.length > 6144 ||
+          /[\p{Bidi_Control}\0]/u.test(answer)
+        )
+          throw Error();
+        return tool({
+          status: "completed",
+          provider: r.provider,
+          answer,
+          terms: "unknown",
+        });
+      }
+      const call = r.transport === "acp" ? callNative : callUpstream;
+      const { text, source } = await call(r, args.subject, env);
+      return tool({
+        status: "completed",
+        provider: r.provider,
+        answer: text,
+        source,
+      });
+    } catch {
+      return tool({ status: "uncertain" });
     }
-    const call = r.transport === "acp" ? callNative : callUpstream;
-    const { text, source } = await call(r, args.subject, env);
-    return tool({
-      status: "completed",
-      provider: r.provider,
-      answer: text,
-      source,
-    });
-  } catch {
-    return tool({ status: "uncertain" });
   }
 }
 

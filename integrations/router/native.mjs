@@ -27,7 +27,7 @@ function claim(origin, offer) {
   spent.set(key, now + 120000);
 }
 
-async function receive(response, expected) {
+export async function receive(response, expected) {
   const headers = response.headers;
   const type =
     /^([^ \t;]+)(?:[ \t]*;[ \t]*charset[ \t]*=[ \t]*(?:utf-8|"utf-8"))?$/i.exec(
@@ -52,7 +52,7 @@ async function receive(response, expected) {
   return decode(bytes.subarray(0, offset));
 }
 
-export async function callNative(route, subject, env = {}, choose) {
+export async function callNative(route, subject, env = {}, choose, taskHost) {
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 30000);
   try {
@@ -102,8 +102,18 @@ export async function callNative(route, subject, env = {}, choose) {
       skills(await receive(card, "application/json"), origin).includes(skill),
     );
 
+    let pendingTask, reservation;
     async function send(data) {
       const { id, body } = encode(data);
+      if (taskHost && data.op === "accept") {
+        reservation = {
+          origin,
+          principal: taskHost.principal,
+          offer,
+          acceptId: id,
+        };
+        await taskHost.runtime.reserve(reservation, taskHost.thread);
+      }
       const response = await fetch(origin + "/acp/message:send", {
         ...options,
         method: "POST",
@@ -117,22 +127,33 @@ export async function callNative(route, subject, env = {}, choose) {
           Authorization: "Bearer " + token,
         },
       });
-      return reply(await receive(response, mime), id);
+      const envelope = await receive(response, mime);
+      if (taskHost && data.op === "accept" && envelope.task) {
+        exact(envelope, ["task"]);
+        const job = await taskHost.runtime.attach(
+          reservation,
+          envelope.task,
+          taskHost.thread,
+          true,
+        );
+        pendingTask = job;
+        return null;
+      }
+      return reply(envelope, id);
     }
 
     const offer = parseOffer(await send(desired), desired);
     check(typeof offer !== "string" && offer.requiredContext.length === 0);
     if (choose && !(await choose(offer))) return null;
     claim(origin, offer);
-    const output = result(
-      await send({
-        op: "accept",
-        offerId: offer.offerId,
-        input: { [argument]: subject },
-        context: {},
-      }),
-      offer,
-    );
+    const response = await send({
+      op: "accept",
+      offerId: offer.offerId,
+      input: { [argument]: subject },
+      context: {},
+    });
+    if (pendingTask) return { status: "pending", job: pendingTask };
+    const output = result(response, offer);
     const key = Object.hasOwn(output, "text") ? "text" : "value";
     exact(output, [key]);
     const text = output[key];
@@ -143,6 +164,8 @@ export async function callNative(route, subject, env = {}, choose) {
         !/[\p{Bidi_Control}\0]/u.test(text) &&
         new TextEncoder().encode(text).length <= 6144,
     );
+    if (reservation)
+      await taskHost.runtime.inline(reservation, taskHost.thread);
     return { text, source: origin };
   } catch {
     // A lost acceptance may have executed. Never retry or relay diagnostics.
@@ -158,6 +181,8 @@ export async function compete(routes, subject, env, budgetMs = 3000) {
   if (
     !routes.length ||
     routes.length > 12 ||
+    new Set(routes.map((r) => r.url)).size !== routes.length ||
+    new Set(routes.map((r) => env[r.secret])).size !== routes.length ||
     routes.some(
       (r) =>
         r.transport !== "acp" ||

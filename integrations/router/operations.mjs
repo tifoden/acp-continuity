@@ -88,7 +88,7 @@ const info = (x) => ({
   expires_at: x.expires_at,
   ...(x.receipt && { receipt: x.receipt }),
 });
-export function operations(state, op, d, now) {
+export function operations(state, op, d, now, limits = {}) {
   const list = (state.operations = (state.operations ?? []).filter(
     (x) => x.until > now,
   ));
@@ -104,7 +104,7 @@ export function operations(state, op, d, now) {
     const entries = d.tools;
     if (
       !Array.isArray(entries) ||
-      entries.length > 32 ||
+      entries.length > (limits.catalog ?? 32) ||
       !entries.every(
         (b) =>
           record(b) &&
@@ -271,13 +271,14 @@ export function operations(state, op, d, now) {
         !same(x.binding, binding))
     )
       return conflict;
-    if (!x && list.length >= 12) return { status: "busy" };
+    if (!x && list.length >= (limits.operations ?? 12))
+      return { status: "busy" };
     if (!x && (d.revision !== undefined || Math.abs(created - now) > 300000))
       return conflict;
     const end = Date.parse(expires_at);
     if (
       typeof expires_at !== "string" ||
-      !(end > now && end <= now + 600000) ||
+      !(end > now && end <= now + (limits.approvalMs ?? 600000)) ||
       new Date(end).toISOString() !== expires_at
     )
       return { status: "invalid" };
@@ -292,7 +293,7 @@ export function operations(state, op, d, now) {
           },
         ]
       : [];
-    if (history.length > 8) return conflict;
+    if (history.length > (limits.revisions ?? 8)) return conflict;
     const item = {
       operation_id,
       binding,
@@ -304,7 +305,7 @@ export function operations(state, op, d, now) {
       revision: crypto.randomUUID(),
       status: "approval_required",
       history,
-      until: created + 86400000,
+      until: created + (limits.retentionMs ?? 86400000),
     };
     if (x) list.splice(list.indexOf(x), 1, item);
     else list.push(item);

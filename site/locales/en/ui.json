@@ -269,5 +269,9 @@
   "selectedLive": "Selected",
   "doneLive": "Read exchange passed. This check covers the displayed messages only.",
   "unknownLive": "No verified result. Check provider logs before retrying.",
-  "fixtureLive": "Download the file and run these commands in its folder. Enter the printed origin and temporary token. Use synthetic inputs only. If the browser blocks loopback access, run the site locally or use the CLI."
+  "fixtureLive": "Download the file and run these commands in its folder. Enter the printed origin and temporary token. Use synthetic inputs only. If the browser blocks loopback access, run the site locally or use the CLI.",
+  "routesTitle": "Delegation across services",
+  "routesRun": "One MCP request to the deployed router ran two public repository reads without naming a provider. DeepWiki answered inline. Devin completed through the inbox and the caller retrieved the same job.",
+  "routesWire": "In 100 loopback runs per mode, three providers required seven HTTP requests per run. Only the selected provider received the input. This measures local protocol overhead.",
+  "routesTask": "A local HTTP provider exercised polling, stream notifications, cancellation and recovery. Delivery used an idempotent test receiver."
 }
