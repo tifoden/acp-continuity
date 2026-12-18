@@ -25,7 +25,7 @@ def probe(config, folder):
             raise RuntimeError((run.stderr or run.stdout).replace(config[role], "***")[-800:])
         data = json.loads(run.stdout)
         expected = {
-            "home": {"acp_discover", "acp_request", "acp_result", "acp_threads_search"},
+            "home": {"acp_discover", "acp_request", "acp_result", "acp_threads_search", "acp_actions", "acp_prepare", "acp_status"},
             "receiver": {"acp_claim", "acp_complete", "acp_revision", "acp_report"},
         }
         assert not data["diagnostics"]
@@ -35,7 +35,7 @@ def probe(config, folder):
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder, subprocess.Popen(
-        ["node", str(Path(__file__).with_name("loopback.mjs"))],
+        ["node", str(Path(__file__).with_name("loopback.mjs")), "--operations"],
         stdin=subprocess.PIPE, stdout=subprocess.PIPE,
     ) as child:
         try:

@@ -1,3 +1,4 @@
+import { gateway } from "./gateway.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { transition } from "./inbox.mjs";
 import { serve } from "./server.mjs";
@@ -10,6 +11,9 @@ export class Inbox extends DurableObject {
     const value = transition(state, op, data);
     if (
       ![
+        "ops:catalog",
+        "ops:inspect",
+        "ops:status",
         "observe:read",
         "observe:revision",
         "catalog",
@@ -20,7 +24,11 @@ export class Inbox extends DurableObject {
       (op !== "result" || value.status === "completed")
     ) {
       const changes = [db.put("state", state)];
-      if (state.jobs.length) changes.push(db.setAlarm(state.jobs[0].expires));
+      const alarm = Math.min(
+        ...state.jobs.map((x) => x.expires),
+        ...(state.operations ?? []).map((x) => x.until),
+      );
+      if (Number.isFinite(alarm)) changes.push(db.setAlarm(alarm));
       await Promise.all(changes);
     }
     return value;
@@ -32,7 +40,9 @@ export class Inbox extends DurableObject {
 }
 
 export default {
-  fetch(request, env) {
+  fetch(request, env, ctx) {
+    const response = gateway(request, env, ctx, grants);
+    if (response) return response;
     return serve(request, env, grants, (channel, op, data) =>
       env.INBOX.getByName(channel).exchange(op, data),
     );

@@ -19,12 +19,13 @@ const only = grants.filter(
   (r) => r.transport === "inbox" && r.receiver === "MUSE_HASH",
 );
 only[0].observe = only[0].personal = only[0].executeObserved = true;
+if (process.argv.includes("--operations")) only[0].operations = true;
 const state = { jobs: [] };
 const exchange = (_, op, data) => transition(state, op, data);
 const server = createServer(async (req, res) => {
   if (
     req.headers.host !== address ||
-    !["/mcp", "/receiver/mcp", "/owner"].includes(req.url)
+    !["/mcp", "/receiver/mcp", "/owner", "/operations"].includes(req.url)
   ) {
     res.writeHead(403).end();
     return;

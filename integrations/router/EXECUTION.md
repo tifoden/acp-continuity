@@ -32,7 +32,7 @@ Supply the digest of a unique receiver credential through the deployment secret 
 | Receiver | `/receiver/mcp` | Report metadata, claim once, complete once |
 | Reviewer | `/review` | Authenticate separately and approve an exact request |
 
-Use Streamable HTTP with a server-managed Authorization bearer header. Keep credentials out of model input and URLs. GitHub login authenticates the reviewer only. OAuth-only MCP clients need an operator-managed OAuth gateway mapping each client to its own role. Never expose the private endpoints anonymously.
+Use Streamable HTTP with a server-managed Authorization bearer header. Keep credentials out of model input and URLs. GitHub login authenticates the reviewer only. OAuth clients can use the [optional gateway](GATEWAY.md) for public reads or a separately authorized proposal scope. Never expose the private endpoints anonymously.
 
 For a hosted agent, attach the [discovery instructions](skills/acp-discovery/SKILL.md) and [receiver instructions](skills/acp-receiver/SKILL.md) to an existing trusted hook. A receiver needs a webhook, a host event or an [outbound watcher](RECEIVER.md). A connector alone cannot wake a sleeping agent. Instructions guide the model but cannot enforce account permissions. Use a read-only connector with a fixed account and minimal data access.
 
@@ -86,7 +86,7 @@ python3 integrations/router/verify_openclaw.py
 | Muse | Metadata refresh and a preconfigured public search tested separately. No new observed read exercised. |
 | Hermes Agent 0.19.0 | Actual tool registry dispatch with synthetic data through report, discovery, approval, claim, completion and retrieval. No model or personal connector. |
 | OpenClaw 2026.12.14 | CLI probes listed both sets of MCP tools. No model or job execution tested. |
-| Dots and Duet | Unverified. Check remote MCP authentication and availability of the connector in the intended run context. Test the home role before considering a receiver. |
-| Orca Bot | Unverified. Inspect connection status with `orca bot connectors --json` inside the dedicated bot chat. Keep identity fields local. Bind a supported trigger and recheck tool access there. |
+| Dots and Duet | Dots returned public documentation over OAuth. The Claude account accepted the connector. Duet execution remains a separate check. |
+| Orca Bot | Public documentation read returned via a dedicated bot and OAuth. Inspect connection status with `orca bot connectors --json` inside the dedicated bot chat. Keep identity fields local. Bind a supported trigger and recheck tool access there. |
 
-These are project-run checks. An MCP client is not necessarily an unattended receiver. The adapter does not grant access to hidden tools, implement payments or execute writes.
+These are project-run checks. An MCP client is not necessarily an unattended receiver. This read adapter has no write authority. See [approved operations](OPERATIONS.md) for a separate receiver contract.

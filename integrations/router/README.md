@@ -1,5 +1,7 @@
 # ACP Router
 
+[Connect an OAuth client](GATEWAY.md) · [Approve structured operations](OPERATIONS.md)
+
 Give your usual bot one tool per approved capability. A named request like “Ask Muse to find a public Threads post by @nasa” pins the destination. “Find a public Threads post by @nasa” lets the router select an authorized provider. The host interprets the language and calls the typed tool. The router enforces the grant and validates its input.
 
 **[Start with a direct connection](DIRECT.md)** if the provider already exposes a suitable MCP tool. Configure only the home bot. This requires no shared ACP server. Personal assistant features may differ from the vendor's public API.
@@ -42,6 +44,7 @@ This recipe uses Node.js 22+ and Wrangler 4 from the repository checkout. Review
 
 ```sh
 cd integrations/router
+npm ci --ignore-scripts
 node --test *.test.mjs
 node setup.mjs
 npx wrangler@4 whoami

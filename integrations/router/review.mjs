@@ -13,7 +13,7 @@ export function review(session) {
     : '<form><label>Provider <input id="provider" required autocomplete="off"></label><label>Owner key <input id="token" type="password" required autocomplete="off"></label><button>Review access</button></form>';
   return new Response(
     `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ACP · Access</title>
-<style nonce="${nonce}">body{font:16px/1.55 system-ui;margin:6vh auto;max-width:44rem;padding:0 1rem;color:#181818}select,input,button,a{font:inherit;padding:.45rem .7rem;border:1px solid #bbb;border-radius:6px;background:white;margin:.3rem .4rem .3rem 0}a{text-decoration:none;display:inline-block}button,a{cursor:pointer;background:#161616;color:white}article{border-top:1px solid #ddd;padding:1rem 0;overflow-wrap:anywhere}small{color:#555}h1{letter-spacing:-.04em}label{display:block}</style>
+<style nonce="${nonce}">body{font:16px/1.55 system-ui;margin:6vh auto;max-width:44rem;padding:0 1rem;color:#181818}select,input,button,a{font:inherit;padding:.45rem .7rem;border:1px solid #bbb;border-radius:6px;background:white;margin:.3rem .4rem .3rem 0}a{text-decoration:none;display:inline-block}button,a{cursor:pointer;background:#161616;color:white}article{border-top:1px solid #ddd;padding:1rem 0;overflow-wrap:anywhere}pre{white-space:pre-wrap;overflow-wrap:anywhere;unicode-bidi:plaintext}small{color:#555}h1{letter-spacing:-.04em}label{display:block}</style>
 <small>ACP / OWNER</small><h1>Connector access</h1>
 <p>Listing shares a tool name with the home assistant. Each read needs your approval. The selected provider receives the filter. Your home assistant receives the result and may retain it.</p>
 ${form}
@@ -34,6 +34,19 @@ form.onsubmit=async e=>{
    if(op!=='inspect'){if(['unavailable','conflict'].includes(body.status)){msg.textContent='Selection changed. Refresh before trying again.';return}if(body.status==='uncertain'){msg.textContent='Delivery uncertain. Check status before acting.';return}return run('inspect')}
    if(provider!==$('#provider').value||token!==$('#token')?.value)return;
    out.replaceChildren();msg.textContent=provider+' · '+body.items.length+' eligible for approval';
+   for(const x of body.operations??[]){
+     const card=document.createElement("article"),h=document.createElement("h2"),terms=document.createElement("pre"),meta=document.createElement("small");
+     h.textContent=[provider,x.binding.account,x.binding.connector,x.binding.action,x.binding.effect].join(" / ");
+     terms.textContent=JSON.stringify(x.terms,null,2);
+     meta.textContent=x.status+" · "+x.operation_id+" · Revision "+x.revision+" · Expires "+x.expires_at;
+     card.append(h,terms,meta,document.createElement("br"));
+     if(x.status==="approval_required")for(const [op,label] of [["approveAction","Approve this "+x.binding.effect+" once"],["denyAction","Deny"]]){
+       const b=document.createElement("button");b.textContent=label;
+       b.onclick=()=>run(op,{operation_id:x.operation_id,revision:x.revision});card.append(b);
+     }
+     if(x.receipt){const note=document.createElement("p");note.textContent=x.receipt;card.append(note)}
+     out.append(card);
+   }
    if(body.observations){
      const {tools,stale,updated,revision}=body.observations;
      const section=document.createElement('section');

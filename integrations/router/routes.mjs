@@ -3,6 +3,7 @@
 export const grants = [
   {
     provider: "deepwiki",
+    oauthPublic: true,
     aliases: ["딥위키"],
     capability: "repository.topics",
     description:

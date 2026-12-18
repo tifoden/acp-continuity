@@ -969,3 +969,188 @@ test("an expired report cannot revive an earlier listing or approved read", asyn
     "unavailable",
   );
 });
+
+test("dynamic operations bind exact terms, account and approval across retries", async (t) => {
+  const { runOperation, publishOperations, mcpOperation } =
+    await import("./operation-client.mjs");
+  const { receiver, owner, request, call, advance } = personalSetup(t);
+  receiver.operations = true;
+  const now = 1800000000000;
+  const exchange = (d) => request("/operations", muse, d);
+  const calls = [];
+  const cases = {
+    read: {
+      origin: "Seoul",
+      destinations: ["Busan", "Ulsan"],
+      options: { accessible: true, seats: 2 },
+    },
+    message: { channel: "sandbox", recipient: "example", body: "Testing" },
+    reservation: {
+      location: "Seoul",
+      service: "Train",
+      start: "2031-05-01T15:00:00+09:00",
+      quantity: 2,
+      total_minor: 1200,
+      currency: "KRW",
+      cancellation: "free",
+    },
+    payment: {
+      item: "test",
+      merchant: "sandbox",
+      payment_method: "saved alias",
+      fulfillment: "pickup",
+      cancellation: "free",
+      total_minor: 1200,
+      currency: "KRW",
+      recurring: false,
+    },
+  };
+  let increase = false,
+    timeout = false;
+  const registry = async () =>
+    Object.keys(cases).map((effect) =>
+      mcpOperation({
+        binding: {
+          connector: "demo",
+          action: effect,
+          account: "test",
+          version: "v1",
+          effect,
+        },
+        connected: true,
+        atomicIdempotency: true,
+        preflight: async (terms) => ({
+          terms: increase ? { ...terms, total_minor: 1300 } : terms,
+        }),
+        client: {
+          async callTool(d) {
+            calls.push(d);
+            if (timeout) throw Error();
+            return {
+              structuredContent: { status: "completed", receipt: "ok" },
+            };
+          },
+        },
+      }),
+    );
+  const run = () => runOperation({ exchange, registry, now: () => now });
+  await request("/operations", home, { op: "claim" }, 401);
+  assert.equal((await publishOperations({ exchange, registry })).count, 4);
+  assert.equal((await call("acp_actions", {})).tools.length, 4);
+  const propose = async (effect, terms = cases[effect]) => {
+    const args = {
+      operation_id: now + "-" + crypto.randomUUID(),
+      tool: "muse/demo/" + effect,
+      terms,
+      expires_at: new Date(now + 120000).toISOString(),
+    };
+    return [args, await call("acp_prepare", args)];
+  };
+  for (const effect of Object.keys(cases)) {
+    const [args, p] = await propose(effect);
+    assert.equal(p.status, "approval_required");
+    assert.equal((await run()).status, "empty");
+    assert.equal(
+      (
+        await owner("approveAction", {
+          operation_id: p.operation_id,
+          revision: "old",
+        })
+      ).status,
+      "conflict",
+    );
+    const ref = { operation_id: p.operation_id, revision: p.revision };
+    assert.equal((await owner("approveAction", ref)).status, "queued");
+    const count = calls.length;
+    const results = await Promise.all([run(), run()]);
+    assert.deepEqual(results.map((x) => x.status).sort(), [
+      "completed",
+      "empty",
+    ]);
+    assert.equal(calls.length, count + 1);
+    assert.deepEqual(calls.at(-1).arguments.terms, args.terms);
+    assert.equal((await owner("approveAction", ref)).status, "completed");
+    assert.equal((await call("acp_prepare", args)).receipt, "ok");
+    assert.equal(
+      (
+        await call("acp_status", {
+          tool: args.tool,
+          operation_id: p.operation_id,
+        })
+      ).receipt,
+      "ok",
+    );
+    assert.equal((await run()).status, "empty");
+  }
+  for (const terms of [
+    { ...cases.payment, recurring: true },
+    { ...cases.payment, cvv: "123" },
+    { ...cases.payment, total_minor: -1 },
+  ])
+    assert.equal((await propose("payment", terms))[1].status, "invalid");
+  const [args, p] = await propose("payment");
+  const ref = { operation_id: p.operation_id, revision: p.revision };
+  await owner("approveAction", ref);
+  increase = true;
+  const changed = await run();
+  assert.equal(changed.status, "approval_required");
+  assert.notEqual(changed.revision, p.revision);
+  assert.equal((await owner("approveAction", ref)).status, "conflict");
+  assert.equal((await run()).status, "empty");
+  await owner("approveAction", { ...ref, revision: changed.revision });
+  increase = false;
+  timeout = true;
+  assert.equal((await run()).status, "uncertain");
+  assert.equal((await run()).status, "empty");
+  assert.equal((await call("acp_prepare", args)).status, "conflict");
+  const [, pending] = await propose("message");
+  await owner("approveAction", {
+    operation_id: pending.operation_id,
+    revision: pending.revision,
+  });
+  await exchange({ op: "sync", tools: [] });
+  assert.equal((await run()).status, "empty");
+  await publishOperations({ exchange, registry });
+  const [, last] = await propose("read");
+  advance(120001);
+  assert.equal(
+    (
+      await owner("approveAction", {
+        operation_id: last.operation_id,
+        revision: last.revision,
+      })
+    ).status,
+    "conflict",
+  );
+});
+
+test("delegated proposals cannot see private jobs, claim or approve", async (t) => {
+  const { config, env, receiver } = personalSetup(t);
+  receiver.operations = true;
+  const state = { jobs: [] };
+  const send = async (payload) =>
+    serve(
+      new Request(origin + "/connect/mcp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }),
+      env,
+      config,
+      (_, op, d) => transition(state, op, d),
+      0,
+      true,
+    ).then((r) => r.json());
+  const { result } = await send(rpc("tools/list"));
+  assert.deepEqual(
+    result.tools.map((x) => x.name),
+    ["acp_actions", "acp_prepare", "acp_status"],
+  );
+  for (const name of [
+    "acp_claim",
+    "acp_request",
+    "acp_result",
+    "approveAction",
+  ])
+    assert.ok((await send(tool(name, {}))).error);
+});

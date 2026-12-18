@@ -52,6 +52,14 @@ jobs:
       - name: Run both SDKs, protocol checks and adapter pilots
         if: matrix.python == '3.13'
         run: make check
+      - name: Exercise OAuth metadata and operation concurrency on a local Worker
+        if: matrix.python == '3.13'
+        working-directory: integrations/router
+        run: |
+          npm ci --ignore-scripts
+          deps=$(mktemp -d)
+          npm install --prefix "$deps" --ignore-scripts --no-save miniflare@4.20260730.0 esbuild@0.28.2
+          NODE_PATH="$deps/node_modules" node verify_worker.cjs
       - name: Exercise ACP Connect on desktop and mobile
         if: matrix.python == '3.13'
         run: |
