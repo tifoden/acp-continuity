@@ -109,3 +109,7 @@ Use separate receiver and watch secrets per bot as described in [receiver setup]
 For two to twelve unnamed native candidates advertising the same capability, skill and locale, the router collects live offers concurrently for up to three seconds. Per-route maxima default to zero price, zero retention and 30 seconds estimated execution. Only context-free reads qualify. Rank by price, retention, ETA, descending priority and provider name. Send the subject only to the winner. An uncertain acceptance never triggers a second execution. Pinned requests stay pinned. MCP and inbox routes provide connectivity without issuing ACP offers. Provider retention is a commitment that requires separate auditing.
 
 See [the experimental Task binding](../../docs/A2A-PROPOSAL.md#experimental-task-binding) for longer reads.
+
+## Personal connectors
+
+[Pair a private read provider and review each request](PERSONAL.md). Disabled by default.

@@ -83,7 +83,7 @@ function setup(t, upstream) {
     const data = JSON.parse(reply.result.content[0].text);
     assert.equal(
       reply.result.isError,
-      !["pending", "completed"].includes(data.status),
+      !["pending", "completed", "approval_required"].includes(data.status),
     );
     return data;
   }
@@ -613,4 +613,171 @@ test("only a fresh queue insertion wakes the pinned host without subject or job"
     "uncertain",
   );
   assert.equal(calls.length, 1);
+});
+
+const personalTool = {
+  account: "primary",
+  connector: "files",
+  action: "search",
+  effect: "read",
+  output: "count",
+};
+function personalSetup(t) {
+  const ctx = setup(t);
+  ctx.env.OWNER_HASH = digest(other);
+  ctx.receiver.personal = true;
+  const owner = (op, data = {}) =>
+    ctx.request("/owner", other, { provider: "muse", op, ...data });
+  const sync = (tools) => ctx.request("/inventory", muse, { tools });
+  return { ...ctx, owner, sync };
+}
+test("inventory requires independent publication and one approval per read", async (t) => {
+  const { owner, sync, names, call, claim, request, complete, watch } =
+    personalSetup(t);
+  const before = await names();
+  await request("/inventory", home, { tools: [personalTool] }, 401);
+  await request(
+    "/inventory",
+    muse,
+    { tools: [{ ...personalTool, effect: "write" }] },
+    400,
+  );
+  await sync([personalTool]);
+  assert.deepEqual(await names(), before);
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  await owner("publish", { key });
+  const name = (await names()).find((n) => n.startsWith("acp_private_"));
+  const { job, status } = await call(name, { subject: "project" });
+  assert.equal(status, "approval_required");
+  assert.equal((await watch()).event, null);
+  assert.equal((await claim()).status, "empty");
+  for (const token of [home, muse])
+    await request(
+      "/owner",
+      token,
+      { op: "approve", key, job, provider: "muse" },
+      401,
+    );
+  assert.equal((await owner("inspect")).requests[0].subject, "project");
+  assert.equal((await owner("approve", { key, job })).status, "queued");
+  assert.equal((await owner("approve", { key, job })).status, "conflict");
+  const item = await claim();
+  assert.equal(item.personal.key, key);
+  assert.equal(item.subject, "project");
+  await complete(job, "private contents", 422);
+  await complete(job, "3");
+  assert.equal((await call(poll, { job })).answer, "3");
+  assert.equal((await call(poll, { job })).status, "expired");
+  assert.equal(
+    (await call(name, { subject: "project" })).status,
+    "approval_required",
+  );
+});
+test("denial, withdrawal, expiry and scope changes invalidate private work", async (t) => {
+  const { owner, sync, names, call, advance, claim } = personalSetup(t);
+  await sync([personalTool]);
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  await owner("publish", { key });
+  const name = (await names()).find((n) => n.startsWith("acp_private_"));
+  for (const op of ["deny", "expiry", "withdraw"]) {
+    const { job } = await call(name, { subject: "all" });
+    if (op === "expiry") advance(600001);
+    else await owner(op, { key, job });
+    assert.equal((await call(poll, { job })).status, "expired");
+    assert.notEqual((await owner("approve", { key, job })).status, "queued");
+  }
+  assert.equal((await claim()).status, "empty");
+  await sync([{ ...personalTool, output: "summary" }]);
+  assert.ok(!(await names()).includes(name));
+});
+
+test("native discovery refreshes before execution and never calls disconnected tools", async (t) => {
+  const { receiver: make } = await import("./receiver.mjs");
+  const { owner, names, call, request, watch } = personalSetup(t);
+  let connected = true,
+    reads = 0;
+  const adapter = make({
+    origin,
+    key: muse,
+    list: async () => [
+      { ...personalTool, connected, read: async () => ++reads },
+    ],
+  });
+  t.mock.method(globalThis, "fetch", async (url, init) =>
+    Response.json(
+      await request(
+        new URL(url).pathname,
+        init.headers.Authorization.slice(7),
+        JSON.parse(init.body),
+      ),
+    ),
+  );
+  await adapter.refresh();
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  await owner("publish", { key });
+  const name = (await names()).find((n) => n.startsWith("acp_private_"));
+  for (connected of [true, false]) {
+    const { job } = await call(name, { subject: "all" });
+    assert.equal((await adapter.run()).status, "empty");
+    await owner("approve", { key, job });
+    await adapter.run((await watch()).event);
+    assert.equal(
+      (await call(poll, { job })).status,
+      connected ? "completed" : "unavailable",
+    );
+  }
+  assert.equal(reads, 1);
+  await adapter.refresh();
+  assert.deepEqual((await owner("inspect")).items, []);
+});
+
+test("report a stalled receiver without redispatching or extending expiry", async (t) => {
+  const { call, advance, watch } = setup(t);
+  const { job } = await call(lookup, { subject: "@test" });
+  const { event } = await watch();
+  advance(90000);
+  assert.equal((await call(poll, { job })).delivery, "delayed");
+  assert.deepEqual(await watch(), { event });
+  advance(510000);
+  assert.equal((await call(poll, { job })).status, "expired");
+});
+
+test("MCP inventory handles pagination and requires a local grant before any call", async () => {
+  const { discoverReads } = await import("./receiver.mjs");
+  let calls = 0;
+  const read = { annotations: { readOnlyHint: true } };
+  const client = {
+    listTools: async ({ cursor }) =>
+      cursor
+        ? { tools: [{ name: "files", ...read }] }
+        : {
+            tools: [{ name: "other", ...read }, { name: "change" }],
+            nextCursor: "more",
+          },
+    callTool: async (data) => {
+      calls++;
+      assert.deepEqual(data, { name: "files", arguments: { q: "topic" } });
+      return { structuredContent: { count: 2, secret: "not returned" } };
+    },
+  };
+  const entries = await discoverReads(
+    client,
+    (t) =>
+      t.name === "files" && {
+        ...personalTool,
+        connected: true,
+        input: (q) => ({ q }),
+        project: (r) => r.structuredContent.count,
+      },
+  );
+  assert.equal(calls, 0);
+  assert.equal(entries.length, 1);
+  assert.equal(await entries[0].read("topic"), 2);
+  assert.equal(calls, 1);
 });

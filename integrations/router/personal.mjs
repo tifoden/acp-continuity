@@ -1,0 +1,91 @@
+// Single-owner installations only. Inventory is not authority.
+const label = /^[a-z][a-z0-9_]{0,39}$/;
+export function inventory(tools) {
+  if (!Array.isArray(tools) || tools.length > 32) return null;
+  const items = [];
+  for (const t of tools) {
+    if (
+      !t ||
+      typeof t !== "object" ||
+      Object.keys(t).length !== 5 ||
+      t.effect !== "read" ||
+      !["count", "summary"].includes(t.output) ||
+      ![t.account, t.connector, t.action].every(
+        (v) => typeof v === "string" && label.test(v),
+      )
+    )
+      return null;
+    const { account, connector, action, output } = t;
+    const id = [account, connector, action, output].join(".");
+    if (items.some((x) => x.id === id)) return null;
+    items.push({ id, account, connector, action, output });
+  }
+  return items;
+}
+
+export function personal(state, op, data, now) {
+  const items = (state.items ??= []);
+  const jobs = state.jobs;
+  if (op === "inventory") {
+    state.items = data.items.map(
+      (item) =>
+        items.find((x) => x.id === item.id) ?? {
+          ...item,
+          key: crypto.randomUUID(),
+          visible: false,
+        },
+    );
+    state.jobs = jobs.filter(
+      (j) => !j.privateKey || state.items.some((x) => x.key === j.privateKey),
+    );
+    return { count: state.items.length };
+  }
+  if (op === "inspect")
+    return {
+      items,
+      requests: jobs
+        .filter((j) => j.privateKey)
+        .map(({ job, subject, privateKey, status, expires }) => ({
+          job,
+          subject,
+          key: privateKey,
+          status,
+          expires,
+        })),
+    };
+  if (op === "published") return items.filter((t) => t.visible);
+  const item = items.find((x) => x.key === data.key);
+  if (!item) return { status: "unavailable" };
+  if (op === "publish" || op === "withdraw") {
+    item.visible = op === "publish";
+    if (!item.visible) {
+      state.jobs = jobs.filter((j) => j.privateKey !== item.key);
+      item.key = crypto.randomUUID();
+    }
+    return { status: op };
+  }
+  if (!item.visible) return { status: "unavailable" };
+  if (op === "request") {
+    if (jobs.length >= 12) return { status: "busy" };
+    const job = crypto.randomUUID();
+    jobs.push({
+      job,
+      privateKey: item.key,
+      subject: data.subject,
+      event: crypto.randomUUID(),
+      status: "approval_required",
+      expires: now + 600000,
+    });
+    return { job, status: "approval_required" };
+  }
+  const j = jobs.find((j) => j.job === data.job && j.privateKey === item.key);
+  if (!j || j.status !== "approval_required") return { status: "conflict" };
+  if (op === "deny") {
+    state.jobs = jobs.filter((x) => x !== j);
+    return { status: "denied" };
+  }
+  if (op !== "approve") throw Error();
+  j.status = "queued";
+  j.queuedAt = now;
+  return { job: j.job, status: "queued", notify: true };
+}

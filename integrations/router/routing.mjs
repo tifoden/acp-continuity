@@ -5,6 +5,7 @@ const patterns = new Map([
     "repository",
     /^[A-Za-z0-9][A-Za-z0-9-]{0,38}\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,99}$/,
   ],
+  ["filter", /^[\p{L}\p{N}_@][\p{L}\p{M}\p{N}_ .,@/#+:()-]{0,99}$/u],
   ["text", /^[\p{L}\p{N}_][\p{L}\p{M}\p{N}_ .,'()&+-]{0,99}$/u],
 ]);
 

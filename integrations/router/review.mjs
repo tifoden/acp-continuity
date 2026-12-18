@@ -1,0 +1,47 @@
+export function review() {
+  const nonce = crypto.randomUUID();
+  return new Response(
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ACP · Access</title>
+<style nonce="${nonce}">body{font:16px/1.55 system-ui;margin:6vh auto;max-width:44rem;padding:0 1rem;color:#181818}input,button{font:inherit;padding:.45rem .7rem;border:1px solid #bbb;border-radius:6px;background:white;margin:.3rem .4rem .3rem 0}button{cursor:pointer;background:#161616;color:white}article{border-top:1px solid #ddd;padding:1rem 0;overflow-wrap:anywhere}small{color:#555}h1{letter-spacing:-.04em}label{display:block}</style>
+<small>ACP / OWNER</small><h1>Connector access</h1>
+<p>Listing shares a tool name with the home assistant. Each read needs your approval. The selected provider receives the filter. Your home assistant receives the result and may retain it.</p>
+<form><label>Provider <input id="provider" required autocomplete="off"></label><label>Owner key <input id="token" type="password" required autocomplete="off"></label><button>Review access</button></form>
+<p role="status"></p><main></main>
+<script nonce="${nonce}">
+const $=s=>document.querySelector(s), out=$('main'), msg=$('p[role]'), form=$('form');
+form.oninput=()=>out.replaceChildren();
+form.onsubmit=async e=>{
+ e.preventDefault();
+ const provider=$('#provider').value, token=$('#token').value;
+ const run=async(op,data={})=>{
+  out.replaceChildren();msg.textContent="Checking…";
+  try{
+   const res=await fetch('/owner',{method:'POST',redirect:'error',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({provider,op,...data})});
+   if(!res.ok)throw Error();
+   const body=await res.json();
+   if(op!=='inspect'){if(body.status==='uncertain'){msg.textContent='Delivery uncertain. Check status before acting.';return}return run('inspect')}
+   if(provider!==$('#provider').value||token!==$('#token').value)return;
+   out.replaceChildren();msg.textContent=provider+' · '+body.items.length+' tools';
+   for(const t of body.items){
+    const row=document.createElement('article');row.textContent=[provider,t.account,t.connector,t.action,t.output].join(' / ');out.append(row);
+    function button(label,op,job){const b=document.createElement('button');b.textContent=label;b.onclick=()=>run(op,{key:t.key,job});row.append(b)}
+    row.append(document.createElement('br'));button(t.visible?'Withdraw':'List for home',t.visible?'withdraw':'publish');
+    for(const j of body.requests.filter(j=>j.key===t.key)){
+      const p=document.createElement('p');p.textContent=j.status+' · Filter: '+JSON.stringify(j.subject)+' · Expires '+new Date(j.expires).toLocaleTimeString();row.append(p);
+      if(j.status==='approval_required'){button('Allow once','approve',j.job);button('Deny','deny',j.job)}
+    }
+   }
+  }catch{msg.textContent='Unable to confirm. Check credentials and refresh.'}
+ };await run('inspect')
+};
+</script></html>`,
+    {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "Content-Security-Policy": `default-src 'none'; connect-src 'self'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+      },
+    },
+  );
+}
