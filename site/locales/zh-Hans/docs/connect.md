@@ -1,8 +1,19 @@
 # ACP Connect
 
-借助 ACP，智能体可以在调用连接器之前商定委托条件。选择公开代码仓库或 Threads 公开账号，即可在浏览器中体验。
+在与常用机器人的私聊中提问，直接在原对话中接收回答。使用 ACP 无需安装独立应用或接入中央服务器。
+
+## 设置自动路由
+
+根据对方服务接收请求的方式选择连接方法。授权范围内的查询只需设置一次。权限到期或请求范围变化时，服务可能会要求重新授权。
+
+- **[通过 MCP 直连](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/DIRECT.md)** — 在常用机器人中添加可信服务的 MCP 连接器。按需登录并授予读取权限。给机器人保存一条指令，例如“当我查询公开代码仓库的文档目录时，只将所有者名称和仓库名称发送给 DeepWiki，并在这里回答”。机器人会直接调用该服务的工具。
+- **[个人中继服务](https://github.com/tifoden/acp-continuity/tree/main/integrations/router)** — 如果对方机器人只能向外发送请求，请将两个机器人接入可信的中继服务并分别认证。设置对方机器人定期检查请求并返回结果，再让常用机器人获取回答。对方机器人需要支持收到请求时触发任务或定期检查，才能自动开始工作。
+
+“请 Muse 在 Threads 上查找 @instagram 的一条公开帖子”指定了由 Muse 处理。“在 Threads 上查找 @instagram 的一条公开帖子”则让路由器从已授权的连接中选择具备搜索功能的服务。这两个示例仅支持读取，无法执行购买操作。服务名称仅作示例，不代表相关厂商提供官方支持。
 
 ## 使用公开信息体验
+
+以下体验独立于已保存的路由设置。Threads 示例需要你手动发送消息。
 
 <div id="connect-example"></div>
 
@@ -12,7 +23,7 @@
 
 ## 连接现有机器人
 
-如果机器人可以向外发送 HTTPS 请求，[参考实现](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect) 支持将结果返回原始对话。用户负责发送准备好的消息并核对公开回复。适配器和审批界面都在用户设备上运行。该示例为可选实现。
+以下示例使用独立的[本地中继服务](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect)，供你手动审核请求。你需要将准备好的消息发送给能够向外发起 HTTPS 请求的机器人，核对回复后再将其转回原始对话。适配器和审批界面都在你的设备上运行。
 
 ## 在本机试用
 

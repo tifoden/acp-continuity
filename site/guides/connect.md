@@ -1,8 +1,19 @@
 # ACP Connect
 
-ACP lets an agent agree on the scope of a request before it calls a connector. Try it in the browser with a public repository or a public Threads account.
+Ask your usual bot a question and get the answer in the same private chat. ACP requires no separate app or central server.
+
+## Set up automatic routing
+
+Choose a connection based on how the other service accepts work. Set it up once for the lookups you approve. A service may ask again if permissions expire or the request changes.
+
+- **[Direct MCP](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/DIRECT.md)** — Add a trusted service’s MCP connector to your usual bot. Sign in if required, approve read access and save a routing instruction such as “When I ask for documentation topics in a public repository, send only the owner and repository name to DeepWiki and answer here.” This calls the service’s tool directly.
+- **[Personal relay](https://github.com/tifoden/acp-continuity/tree/main/integrations/router)** — If the other bot can only make outbound requests, connect both bots to a relay you trust. Authenticate each separately. Schedule the other bot to check for work and return results, and have your usual bot retrieve the answer. Without an incoming trigger or scheduled checks, the other bot cannot start automatically.
+
+“Ask Muse for a public Threads post by @instagram” specifies the provider. “Find a public Threads post by @instagram” lets the router choose by capability among approved connections. These read-only examples cannot make purchases. Provider names are illustrative and imply no official support.
 
 ## Try a public request
+
+This interactive example runs independently of your saved routes. The Threads example requires you to send a message manually.
 
 <div id="connect-example"></div>
 
@@ -12,7 +23,7 @@ The repository route calls [DeepWiki MCP](https://docs.devin.ai/work-with-devin/
 
 ## Connect existing bots
 
-For bots that can make outbound HTTPS requests, the optional [reference bridge](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect) supports a return path to the original chat. A user sends the prepared messages and reviews the public reply. Both adapters and the approval screen run on the owner’s device. The protocol works independently of this example.
+The following examples use a separate [local bridge](https://github.com/tifoden/acp-continuity/tree/main/integrations/connect) for manual review. For bots that can make outbound HTTPS requests, you send the prepared messages and review the reply before it returns to the original chat. Both adapters and the approval screen run on your device.
 
 ## Try a local exchange
 

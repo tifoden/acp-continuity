@@ -26,6 +26,7 @@ matrix: typescript
 	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
 
 connect-check:
+	node --test integrations/router/*.test.mjs
 	$(UV) --with mcp==2.3.0 --with certifi==2026.11.20 python -B -m unittest discover -s integrations/connect -p 'test_*.py'
 	$(UV) --with mcp==2.3.0 python -B integrations/connect/pilot.py
 

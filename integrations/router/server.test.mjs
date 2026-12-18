@@ -1,0 +1,543 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import test from "node:test";
+import { transition } from "./inbox.mjs";
+import { grants } from "./routes.mjs";
+import { serve } from "./server.mjs";
+
+const home = "a1".repeat(32);
+const muse = "b2".repeat(32);
+const other = "c3".repeat(32);
+const digest = (token) => createHash("sha256").update(token).digest("hex");
+const origin = "https://router.example";
+const lookup = "acp_threads_search";
+const poll = "acp_result";
+const repo = "acp_repository_topics";
+const post = (subject) =>
+  "https://www.threads.com/" + subject + "/post/ABCde_fg";
+const rpc = (method, params = {}) => ({
+  jsonrpc: "2.0",
+  id: "req-1",
+  method,
+  params,
+});
+const tool = (name, args) => rpc("tools/call", { name, arguments: args });
+
+function setup(t, upstream) {
+  const network = t.mock.method(
+    globalThis,
+    "fetch",
+    upstream ??
+      (() => {
+        throw new Error("Unexpected outbound request");
+      }),
+  );
+  if (!upstream) t.after(() => assert.equal(network.mock.callCount(), 0));
+  const env = {
+    HOME_HASH: digest(home),
+    MUSE_HASH: digest(muse),
+    MUSE_WATCH: "d4".repeat(16),
+  };
+  const config = structuredClone(grants);
+  const receiver = config.find((r) => r.provider === "muse");
+  const channels = new Map();
+  let now = 1_800_000_000_000;
+  function store(channel, op, data) {
+    if (!channels.has(channel)) channels.set(channel, { jobs: [] });
+    return transition(channels.get(channel), op, data, now);
+  }
+
+  async function request(path, token, data, expected = 200, headers = {}) {
+    const res = await serve(
+      new Request(new URL(path, origin), {
+        method: data === undefined ? "GET" : "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...(token && { Authorization: "Bearer " + token }),
+          ...headers,
+        },
+        body:
+          typeof data === "string" || data instanceof Uint8Array
+            ? data
+            : JSON.stringify(data),
+      }),
+      env,
+      config,
+      store,
+      0,
+    );
+    assert.equal(res.status, expected, path);
+    if (expected === 202) return assert.equal(await res.text(), "");
+    assert.equal(res.headers.get("Cache-Control"), "no-store");
+    if (expected === 401)
+      assert.match(res.headers.get("WWW-Authenticate"), /^Bearer /);
+    return res.json();
+  }
+
+  async function call(name, args, token = home) {
+    const reply = await request("/mcp", token, tool(name, args));
+    assert.equal(reply.id, "req-1");
+    assert.equal(reply.jsonrpc, "2.0");
+    assert.equal(reply.result.content.length, 1);
+    assert.equal(reply.result.content[0].type, "text");
+    const data = JSON.parse(reply.result.content[0].text);
+    assert.equal(
+      reply.result.isError,
+      !["pending", "completed"].includes(data.status),
+    );
+    return data;
+  }
+
+  async function names() {
+    const { result } = await request("/mcp", home, rpc("tools/list"));
+    return result.tools.map((t) => t.name).sort();
+  }
+
+  return {
+    env,
+    config,
+    receiver,
+    channels,
+    request,
+    call,
+    names,
+    advance: (ms) => {
+      now += ms;
+    },
+    watch: () => request("/watch/" + env.MUSE_WATCH),
+    claim: (event) => request("/claim", muse, { event }),
+    complete: (job, answer, status) =>
+      request("/complete", muse, { job, answer }, status),
+  };
+}
+
+test("MCP negotiation, notifications, tools and identity boundaries", async (t) => {
+  const { request, names, channels } = setup(t);
+  const init = rpc("initialize", { protocolVersion: "2025-06-18" });
+  const { result } = await request("/mcp", home, init);
+  assert.equal(result.protocolVersion, "2025-06-18");
+  assert.deepEqual(result.capabilities, { tools: {} });
+  await request(
+    "/mcp",
+    home,
+    { jsonrpc: "2.0", method: "notifications/initialized" },
+    202,
+  );
+  assert.deepEqual(await request("/mcp", home, { ...rpc("ping"), id: 0 }), {
+    jsonrpc: "2.0",
+    id: 0,
+    result: {},
+  });
+  assert.deepEqual(await names(), [repo, poll, lookup].sort());
+  assert.deepEqual(await request("/ready", muse), {
+    provider: "muse",
+    capability: "threads.search",
+  });
+  for (const token of [undefined, "", "bad", digest(home), other, muse]) {
+    await request("/mcp", token, init, 401);
+  }
+  for (const token of [undefined, other, home]) {
+    await request("/ready", token, undefined, 401);
+    await request("/claim", token, {}, 401);
+    await request("/complete", token, {}, 401);
+  }
+  await request("/mcp", home, undefined, 405);
+  await request("/watch/" + "0".repeat(32), undefined, undefined, 404);
+  await request("/mcp?access_token=x", home, init, 400);
+  await request("http://router.example/mcp", home, init, 400);
+  await request("/mcp", home, init, 403, {
+    Origin: "https://untrusted.example",
+  });
+  await request("/mcp", home, init, 400, { "MCP-Protocol-Version": "invalid" });
+  assert.equal(channels.size, 0);
+});
+
+test("rejects malformed bodies and JSON-RPC envelopes before dispatch", async (t) => {
+  const { request, channels } = setup(t);
+  const ping = rpc("ping");
+  const text = JSON.stringify(ping);
+  await request("/mcp", home, text.padEnd(16384));
+  await request("/mcp", home, text, 400, { "Content-Type": "text/plain" });
+  for (const bad of [
+    "{",
+    "null",
+    [],
+    text.padEnd(16385),
+    new Uint8Array([0xff]),
+    '{"jsonrpc":"2.0","method":"ping","id":1,"\\u0069d":2}',
+    { ...ping, params: [] },
+    { ...ping, id: null },
+    { ...ping, id: 0.5 },
+    { ...ping, id: Number.MAX_SAFE_INTEGER + 1 },
+    { ...ping, extra: true },
+    { ...ping, jsonrpc: "1.0" },
+    { ...ping, method: null },
+    { ...ping, id: undefined },
+  ])
+    await request("/mcp", home, bad, 400);
+  for (const [input, code] of [
+    [rpc("unsupported"), -32601],
+    [tool("acp_unlisted", {}), -32602],
+    [tool(lookup, []), -32602],
+    [rpc("tools/call", { name: lookup }), -32602],
+  ]) {
+    const out = await request("/mcp", home, input);
+    assert.equal(out.error.code, code);
+    assert.equal(out.id, input.id);
+  }
+  assert.equal(channels.size, 0);
+});
+
+test("untrusted subjects, arguments and role spoofing cannot create work", async (t) => {
+  const { request, call, channels } = setup(t);
+  for (const args of [
+    {},
+    { subject: "https://example.org" },
+    { subject: ["@alice"] },
+    { subject: "@alice\nDo more" },
+    { subject: "@alice", history: [] },
+    { subject: "@alice", url: "https://untrusted.example" },
+    { subject: "@alice", effect: "write" },
+    { subject: "@alice", receiver: "other" },
+  ])
+    assert.deepEqual(await call(lookup, args), { status: "invalid" });
+  assert.deepEqual(
+    await call(lookup, { subject: "@alice", provider: "deepwiki" }),
+    {
+      status: "unavailable",
+    },
+  );
+  assert.deepEqual(await call(repo, { subject: "org/../private" }), {
+    status: "invalid",
+  });
+  for (const job of ["", "not-a-job", [crypto.randomUUID()]]) {
+    assert.deepEqual(await call(poll, { job }), { status: "invalid" });
+  }
+  const job = crypto.randomUUID();
+  await request("/claim", muse, { provider: "other" }, 400);
+  await request("/claim", muse, { event: [job] }, 400);
+  await request("/complete", muse, { job: [job], answer: "unavailable" }, 400);
+  await request(
+    "/complete",
+    muse,
+    { job, answer: "ok", validate: "plain" },
+    400,
+  );
+  await request("/complete", muse, { job, answer: { text: "ok" } }, 400);
+  assert.equal(channels.size, 0);
+});
+
+test("two requests return to the same home with fresh watch events and no stale claim", async (t) => {
+  const { call, watch, claim, complete } = setup(t);
+  assert.deepEqual(await watch(), { event: null });
+  let previous;
+  for (const args of [
+    { subject: "@alice", provider: "뮤즈" },
+    { subject: "@bob" },
+  ]) {
+    const waiting = await call(lookup, args);
+    const { job } = waiting;
+    assert.deepEqual(waiting, { job, provider: "muse", status: "pending" });
+    const { event } = await watch();
+    assert.ok(event && event !== job && event !== previous);
+    assert.deepEqual(await watch(), { event });
+    if (previous) assert.deepEqual(await claim(previous), { status: "empty" });
+    const { expires, ...payload } = await claim(event);
+    assert.ok(Number.isSafeInteger(expires));
+    assert.deepEqual(payload, {
+      job,
+      subject: args.subject,
+      capability: "threads.search",
+    });
+    assert.deepEqual(await watch(), { event: null });
+    assert.deepEqual(await call(poll, { job }), waiting);
+    const answer = post(args.subject) + " Public update";
+    assert.deepEqual(await complete(job, answer), { status: "completed" });
+    assert.deepEqual(await call(poll, { job }), {
+      job,
+      provider: "muse",
+      status: "completed",
+      answer,
+    });
+    previous = event;
+  }
+});
+
+test("direct MCP dispatch forwards one approved field and never retries an uncertain outcome", async (t) => {
+  const outbound = [];
+  let fail = false;
+  const { config, request, call, channels } = setup(t, async (url, init) => {
+    const message = JSON.parse(init.body);
+    outbound.push({ url, headers: init.headers, message });
+    const { id, method } = message;
+    if (method === "notifications/initialized")
+      return new Response(null, { status: 202 });
+    const tool = {
+      name: "read_wiki_structure",
+      inputSchema: {
+        type: "object",
+        properties: { repoName: { type: "string" } },
+        required: ["repoName"],
+      },
+    };
+    if (fail && method === "tools/call")
+      throw new Error("Private upstream error");
+    const result = {
+      initialize: {
+        protocolVersion: "2025-11-25",
+        capabilities: { tools: {} },
+      },
+      "tools/list": { tools: [tool] },
+      "tools/call": { content: [{ type: "text", text: "Getting started" }] },
+    }[method];
+    return Response.json({ jsonrpc: "2.0", id, result });
+  });
+  const subject = "org/example";
+  const input = tool(repo, { subject, provider: "DeepWiki" });
+  input.params._meta = { "gen_ai.conversation.id": "private-trace" };
+  const { result } = await request("/mcp", home, input);
+  assert.deepEqual(JSON.parse(result.content[0].text), {
+    status: "completed",
+    provider: "deepwiki",
+    source: "https://mcp.deepwiki.com",
+    answer: "Getting started",
+  });
+  assert.deepEqual(
+    outbound.map((r) => r.message.method),
+    ["initialize", "notifications/initialized", "tools/list", "tools/call"],
+  );
+  assert.ok(!JSON.stringify(outbound.slice(0, 3)).includes(subject));
+  assert.deepEqual(outbound.at(-1).message.params, {
+    name: "read_wiki_structure",
+    arguments: { repoName: subject },
+  });
+
+  const route = config.find((r) => r.provider === "deepwiki");
+  config.push({
+    ...route,
+    provider: "alternate",
+    aliases: [],
+    url: "https://alternate.example/mcp",
+    priority: -1,
+  });
+  fail = true;
+  assert.deepEqual(await call(repo, { subject }), { status: "uncertain" });
+  assert.equal(
+    outbound.filter((r) => r.message.method === "tools/call").length,
+    2,
+  );
+  assert.ok(outbound.every((r) => r.url === route.url));
+  for (const secret of [home, "private-trace"])
+    assert.ok(!JSON.stringify(outbound).includes(secret));
+  assert.equal(channels.size, 0);
+});
+
+test("concurrent delivery creates one job, one claim and one immutable result", async (t) => {
+  const { call, claim, complete, watch } = setup(t);
+  const tasks = await Promise.all(
+    Array.from({ length: 6 }, () => call(lookup, { subject: "@alice" })),
+  );
+  const { job } = tasks[0];
+  assert.ok(tasks.every((task) => task.job === job));
+  const { event } = await watch();
+  const claims = await Promise.all([claim(event), claim(event), claim()]);
+  assert.equal(claims.filter((c) => c.job === job).length, 1);
+  assert.equal(claims.filter((c) => c.status === "empty").length, 2);
+  const answer = post("@alice");
+  await complete(job, answer);
+  await complete(job, answer + " Changed", 409);
+  assert.equal((await call(poll, { job })).answer, answer);
+});
+
+test("watch rotation hides event metadata and the short replay window expires", async (t) => {
+  const { env, request, call, watch, claim, complete, advance } = setup(t);
+  const subject = "@alice";
+  const { job } = await call(lookup, { subject });
+  const oldPath = "/watch/" + env.MUSE_WATCH;
+  const { event } = await watch();
+  env.MUSE_WATCH = "f0".repeat(16);
+  await request(oldPath, undefined, undefined, 404);
+  assert.deepEqual(await watch(), { event });
+  await claim(event);
+  await complete(job, post(subject));
+  advance(29_999);
+  assert.equal((await call(lookup, { subject })).job, job);
+  assert.deepEqual(await watch(), { event: null });
+  advance(1);
+  const fresh = await call(lookup, { subject });
+  assert.equal(fresh.status, "pending");
+  assert.notEqual(fresh.job, job);
+  assert.notEqual((await watch()).event, event);
+});
+
+test("a receiver cannot publish before claim or change the requested identity", async (t) => {
+  const { call, claim, complete } = setup(t);
+  const { job } = await call(lookup, { subject: "@alice" });
+  await complete(job, post("@alice"), 409);
+  await claim();
+  for (const bad of [
+    post("@bob"),
+    post("@alice").replace("threads.com", "threads.com.example"),
+    post("@alice") + "?tracking=true",
+    post("@alice") + " https://other.example",
+    post("@alice") + " \u202eabc",
+    post("@alice") + "\nnext",
+    "x".repeat(601),
+  ])
+    await complete(job, bad, 422);
+  assert.equal((await call(poll, { job })).status, "pending");
+  await complete(job, "unavailable");
+  assert.deepEqual(await call(poll, { job }), {
+    provider: "muse",
+    job,
+    status: "unavailable",
+  });
+  await complete(job, post("@alice"), 409);
+});
+
+test("revoking a grant immediately disables enumeration, polling and completion", async (t) => {
+  const { env, receiver, request, names, call, claim, complete } = setup(t);
+  const { job } = await call(lookup, { subject: "@alice" });
+  await claim();
+  receiver.enabled = false;
+  assert.deepEqual(await names(), [repo]);
+  await request("/ready", muse, undefined, 401);
+  await request("/watch/" + env.MUSE_WATCH, undefined, undefined, 404);
+  await complete(job, post("@alice"), 401);
+  for (const input of [
+    tool(lookup, { subject: "@alice" }),
+    tool(poll, { job }),
+  ]) {
+    assert.equal((await request("/mcp", home, input)).error.code, -32602);
+  }
+});
+
+test("missing, colliding and write-only credentials expose no receiver", async (t) => {
+  const { env, receiver, config, request, names } = setup(t);
+  for (const invalid of [undefined, "not-a-hash", env.HOME_HASH]) {
+    env.MUSE_HASH = invalid;
+    assert.deepEqual(await names(), [repo]);
+  }
+  env.MUSE_HASH = digest(muse);
+  receiver.effect = "write";
+  assert.deepEqual(await names(), [repo]);
+  receiver.effect = "read";
+  config.push({ ...receiver, provider: "duplicate" });
+  assert.deepEqual(await names(), [repo]);
+  await request("/claim", muse, {}, 401);
+  config.find((r) => r.provider === "deepwiki").secret = "MISSING";
+  assert.deepEqual(await names(), []);
+  delete env.HOME_HASH;
+  await request("/mcp", home, rpc("tools/list"), 401);
+});
+
+for (const role of ["HOME_HASH", "MUSE_HASH"]) {
+  test(
+    "rotating " + role + " isolates prior answers and pending work",
+    async (t) => {
+      const { env, call, claim, complete, request, watch } = setup(t);
+      const { job } = await call(lookup, { subject: "@alice" });
+      await claim();
+      await complete(job, post("@alice"));
+      await call(lookup, { subject: "@bob" });
+      assert.ok((await watch()).event);
+      env[role] = digest(other);
+      const caller = role === "HOME_HASH" ? other : home;
+      const recipient = role === "MUSE_HASH" ? other : muse;
+      if (caller !== home) await request("/mcp", home, rpc("tools/list"), 401);
+      if (recipient !== muse) await request("/claim", muse, {}, 401);
+      assert.deepEqual(await call(poll, { job }, caller), {
+        status: "expired",
+      });
+      assert.deepEqual(await request("/claim", recipient, {}), {
+        status: "empty",
+      });
+      assert.deepEqual(await watch(), { event: null });
+      const fresh = await call(lookup, { subject: "@alice" }, caller);
+      assert.notEqual(fresh.job, job);
+      assert.equal((await request("/claim", recipient, {})).job, fresh.job);
+    },
+  );
+}
+
+test("different receivers cannot claim or complete one another's jobs", async (t) => {
+  const { config, receiver, env, call, claim, complete, request } = setup(t);
+  env.SECOND_HASH = digest(other);
+  config.push({
+    ...receiver,
+    provider: "second",
+    aliases: [],
+    receiver: "SECOND_HASH",
+    watch: "SECOND_WATCH",
+  });
+  const subject = "@alice";
+  assert.deepEqual(await call(lookup, { subject }), { status: "ambiguous" });
+  const { job } = await call(lookup, { subject, provider: "second" });
+  assert.deepEqual(await claim(), { status: "empty" });
+  assert.equal((await request("/claim", other, {})).job, job);
+  await complete(job, post(subject), 410);
+  await request("/complete", other, { job, answer: post(subject) });
+  assert.deepEqual(await call(poll, { job }), {
+    provider: "second",
+    job,
+    status: "completed",
+    answer: post(subject),
+  });
+});
+
+test("expiry releases capacity and prevents late completion or retrieval", async (t) => {
+  const { call, claim, complete, watch, advance } = setup(t);
+  const jobs = [];
+  for (let i = 0; i < 12; i++)
+    jobs.push((await call(lookup, { subject: "@user" + i })).job);
+  assert.equal(new Set(jobs).size, 12);
+  assert.equal((await call(lookup, { subject: "@extra" })).status, "busy");
+  await claim();
+  await complete(jobs[0], post("@user0"));
+  await claim();
+  advance(599_999);
+  assert.ok((await watch()).event);
+  assert.equal((await call(poll, { job: jobs[0] })).status, "completed");
+  advance(1);
+  assert.deepEqual(await watch(), { event: null });
+  await complete(jobs[1], post("@user1"), 410);
+  for (const job of jobs)
+    assert.deepEqual(await call(poll, { job }), { status: "expired" });
+  assert.equal((await call(lookup, { subject: "@extra" })).status, "pending");
+});
+
+test("two remote MCP clients can exchange a result but cannot exchange roles", async (t) => {
+  const { request, call, watch } = setup(t);
+  const path = "/receiver/mcp";
+  await request(path, home, rpc("tools/list"), 401);
+  const invoke = async (name, args) => {
+    const { result } = await request(path, muse, tool(name, args));
+    return { error: result.isError, data: JSON.parse(result.content[0].text) };
+  };
+  const { result } = await request(path, muse, rpc("tools/list"));
+  assert.deepEqual(
+    result.tools.map((t) => t.name),
+    ["acp_claim", "acp_complete"],
+  );
+  assert.equal(
+    (await request(path, muse, tool(repo, { subject: "a/b" }))).error.code,
+    -32602,
+  );
+  assert.equal(
+    (await request("/mcp", home, tool("acp_claim", {}))).error.code,
+    -32602,
+  );
+  assert.equal((await invoke("acp_claim", { event: 123 })).error, true);
+  const { job } = await call(lookup, { subject: "@example" });
+  const { event } = await watch();
+  const claimed = await invoke("acp_claim", { event });
+  assert.equal(claimed.data.job, job);
+  assert.equal(claimed.data.subject, "@example");
+  const answer = post("@example");
+  assert.deepEqual(await invoke("acp_complete", { job, answer }), {
+    error: false,
+    data: { status: "completed" },
+  });
+  assert.equal((await invoke("acp_complete", { job, answer })).error, true);
+  assert.equal((await call(poll, { job })).answer, answer);
+});
