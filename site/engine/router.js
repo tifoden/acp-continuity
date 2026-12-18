@@ -45,7 +45,7 @@ async function before(deadline, action) {
         clearTimeout(timer);
     }
 }
-async function collect(peers, deadline, first, quote) {
+async function collect(peers, deadline, totalDeadline, first, quote) {
     const controller = new AbortController();
     const quotes = new Array(peers.length);
     let skipped = 'quote-timeout';
@@ -69,7 +69,8 @@ async function collect(peers, deadline, first, quote) {
         }));
     }
     catch (error) {
-        if (!(error instanceof DelegationError && error.code === 'deadline'))
+        // Preserve a total timeout even if the timer fires just before the next clock tick.
+        if (deadline === totalDeadline || !(error instanceof DelegationError && error.code === 'deadline'))
             throw error;
     }
     finally {
@@ -142,7 +143,7 @@ export class Router {
         });
         if (desired.effect === 'write' && !approve)
             throw new DelegationError('approval-required');
-        const quotes = await collect(this.#peers, quoteEnd, first, async (peer, signal) => {
+        const quotes = await collect(this.#peers, quoteEnd, deadline, first, async (peer, signal) => {
             if (peer.skills && !peer.skills.includes(skill))
                 return 'peer-policy';
             try {
