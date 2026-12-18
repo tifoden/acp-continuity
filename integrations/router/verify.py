@@ -25,7 +25,7 @@ async def connected(config, role):
                 await session.initialize()
                 listing = await session.list_tools()
                 expected = {
-                    "home": {"acp_threads_search", "acp_result"},
+                    "home": {"acp_threads_search", "acp_result", "acp_discover", "acp_request"},
                     "receiver": {"acp_claim", "acp_complete", "acp_revision", "acp_report"},
                 }
                 assert {tool.name for tool in listing.tools} == expected[role]
@@ -67,6 +67,35 @@ async def round_trip(home, receiver, subject, named):
     assert received == sent
 
 
+async def observed_read(config, home, receiver):
+    async def owner(op, **data):
+        headers = {"Authorization": "Bearer " + config["owner"]}
+        async with httpx.AsyncClient(headers=headers, trust_env=False) as client:
+            response = await client.post("http://" + config["address"] + "/owner",
+                                         json=dict(provider="muse", op=op, **data))
+            response.raise_for_status()
+            return response.json()
+
+    pair = dict(connector="index", action="lookup")
+    declaration = dict(**pair, state="connected", effect="read")
+    receipt = await receiver("acp_report", revision=3, tools=[declaration])
+    assert not (await home("acp_discover"))["tools"]
+    assert (await owner("listObserved", revision=receipt["revision"], **pair))["status"] == "listed"
+    tool, = (await home("acp_discover"))["tools"]
+    result = await home("acp_request", tool=tool["name"], subject="sample")
+    assert result["status"] == "approval_required"
+    assert (await receiver("acp_claim"))["status"] == "empty"
+    pending, = (await owner("inspect"))["requests"]
+    assert pending["subject"] == "sample" and pending["job"] == result["job"]
+    await owner("approve", key=pending["key"], job=pending["job"])
+    work = await receiver("acp_claim")
+    assert work["personal"]["action"] == pair["action"]
+    assert work["personal"]["source"] == "observed"
+    await receiver("acp_complete", job=work["job"], answer="Example")
+    assert (await home("acp_result", job=result["job"]))["answer"] == "Example"
+    assert (await home("acp_result", job=result["job"]))["status"] == "expired"
+
+
 async def main():
     child = await asyncio.create_subprocess_exec(
         "node", str(Path(__file__).with_name("loopback.mjs")),
@@ -83,6 +112,7 @@ async def main():
                     assert state["revision"] == rev + 1 and state["count"] == len(tools)
                     assert state["changed"] == (rev != 1)
                 assert (await receiver("acp_report", revision=1, tools=[entry]))["status"] == "conflict"
+                await observed_read(config, home, receiver)
                 await round_trip(home, receiver, "@example_a", True)
                 await round_trip(home, receiver, "@example_b", False)
                 refused = await home("acp_threads_search", subject="@example_c", provider="other")
@@ -92,7 +122,7 @@ async def main():
         child.stdin.close()
         await child.wait()
     assert child.returncode == 0
-    print("PASS  two MCP clients · self-report sync · named and automatic routes · no fallback · synthetic replies")
+    print("PASS  two MCP clients · approved observed read · named and automatic routes · no fallback · synthetic replies")
 
 
 if __name__ == "__main__":

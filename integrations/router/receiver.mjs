@@ -1,7 +1,7 @@
 // Keep the native connector session and its data on the provider side.
 // list() returns authorized local descriptors with read(filter) closures.
 import { inventory } from "./personal.mjs";
-export function receiver({ origin, key, list }) {
+export function receiver({ origin, key, list, observed }) {
   if (
     !/^https:\/\/[a-z0-9.-]+$/.test(origin) ||
     new URL(origin).origin !== origin ||
@@ -55,6 +55,22 @@ export function receiver({ origin, key, list }) {
           : post("/complete", { job: claim.job, answer: "unavailable" });
       if (!claim.personal || !claim.job || !(claim.expires > Date.now()))
         throw Error("Expected a live private claim");
+      if (claim.personal.source === "observed") {
+        let answer = "unavailable";
+        try {
+          const result = await observed(claim);
+          if (
+            typeof result === "string" &&
+            result.trim() &&
+            result.length <= 600 &&
+            !/[\p{Cc}\p{Cs}\p{Bidi_Control}]/u.test(result)
+          )
+            answer = result;
+        } catch {
+          /* Do not disclose local errors. */
+        }
+        return post("/complete", { job: claim.job, answer });
+      }
       let answer = "unavailable";
       try {
         const { metadata, tools } = await catalog();

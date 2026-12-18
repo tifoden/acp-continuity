@@ -28,7 +28,7 @@ Keep the original OWNER_HASH for queue isolation. Setting OAUTH_CLIENT disables 
 
 Set `personal: true` on one trusted inbox route per receiver and use a short lowercase provider identifier. Set OWNER_HASH to the lowercase SHA-256 hex digest of a fresh, independent 64-character lowercase hex token, hashing its ASCII representation without a newline. Store that token separately from both bot keys. Enabling the flag or rotating the owner hash selects a new queue. Drain pending jobs first and refresh public and private catalogs. Only enable a receiver that separates personal claims from public ones and enforces local read policy.
 
-The receiver posts a complete snapshot to `/inventory` with its existing credential. Send metadata only after consent. Use stable non-identifying account aliases, never reuse an alias for another account, and withdraw before changing the meaning of an action. Up to 32 descriptors are allowed. An empty snapshot removes all entries.
+The receiver posts a complete snapshot to `/inventory` with its existing credential. Send metadata only after consent. Use stable non-identifying account aliases, never reuse an alias for another account, and withdraw before changing the meaning of an action. Up to 32 descriptors are allowed. An empty snapshot removes the receiver's inventory entries. Separately [owner-listed observations](EXECUTION.md) have their own lifecycle.
 
 ```json
 {"tools":[{"account":"primary","connector":"files","action":"count_matches","effect":"read","output":"count"}]}

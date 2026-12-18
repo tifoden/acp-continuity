@@ -31,7 +31,7 @@ form.onsubmit=async e=>{
    const res=await fetch('/owner',{method:'POST',redirect:'error',headers:{...(token?{Authorization:'Bearer '+token}:{'X-ACP-Review':'1'}),'Content-Type':'application/json'},body:JSON.stringify({provider,op,...data})});
    if(res.status===401&&!token){location.reload();return}if(!res.ok)throw Error();
    const body=await res.json();
-   if(op!=='inspect'){if(body.status==='uncertain'){msg.textContent='Delivery uncertain. Check status before acting.';return}return run('inspect')}
+   if(op!=='inspect'){if(['unavailable','conflict'].includes(body.status)){msg.textContent='Selection changed. Refresh before trying again.';return}if(body.status==='uncertain'){msg.textContent='Delivery uncertain. Check status before acting.';return}return run('inspect')}
    if(provider!==$('#provider').value||token!==$('#token')?.value)return;
    out.replaceChildren();msg.textContent=provider+' · '+body.items.length+' eligible for approval';
    if(body.observations){
@@ -45,7 +45,11 @@ form.onsubmit=async e=>{
        if(!items.length)continue;
        const group=document.createElement('details'),summary=document.createElement('summary');
        summary.textContent=name+' ('+items.length+')';group.append(summary);section.append(group);
-       for(const t of items){const line=document.createElement('div');line.textContent=[t.connector,t.action,t.effect,t.state].join(' / ');group.append(line)}
+       for(const t of items){const line=document.createElement('div');line.textContent=[t.connector,t.action,t.effect,t.state].join(' / ');if(body.observations.canList&&!stale&&state==='connected'&&t.effect==='read'&&!body.items.some(x=>x.connector===t.connector&&x.action===t.action)){
+         const b=document.createElement('button');b.textContent='List for home';
+         b.onclick=()=>run('listObserved',{revision,connector:t.connector,action:t.action});line.append(' ',b)
+       }
+       group.append(line)}
      }
      out.append(section);
      const title=document.createElement('h2');title.textContent='Eligible for approval';out.append(title)

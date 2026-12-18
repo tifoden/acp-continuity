@@ -55,7 +55,7 @@ Each accepted report increments the revision, even if unchanged. The receipt inc
 
 Reports are unverified and stored as the latest snapshot per receiver. They cannot list a new tool for the home bot. A reported disconnection or write withdraws matching private entries and drops outstanding jobs. A previously connected pair that disappears or loses connected read status has the same effect. This matches by connector and action across account aliases. Already started reads cannot be undone. Reconnection does not restore a grant.
 
-For execution, use a [trusted local receiver](RECEIVER.md) and [owner approval](PERSONAL.md). Recheck access before every private read. A declared connection alone says nothing about access to any particular record.
+For execution, [list an observed read](EXECUTION.md) or use a [trusted local receiver](RECEIVER.md) and [owner approval](PERSONAL.md). Recheck access before every private read. A declared connection alone says nothing about access to any particular record.
 
 ## Reproduce locally
 

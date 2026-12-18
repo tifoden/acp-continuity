@@ -885,3 +885,87 @@ test("bot observations stay owner-only, reject stale updates and withdraw a disc
   await request("/observations", muse, { revision: 2, tools: [tool] });
   assert.deepEqual(await names(), before);
 });
+
+test("owner lists an observed action without a new adapter, then approves exactly one job", async (t) => {
+  const { receiver, request, owner, sync, call, claim, complete, names } =
+    personalSetup(t);
+  receiver.observe = receiver.executeObserved = true;
+  delete receiver.capability;
+  delete receiver.pattern;
+  assert.ok(!(await names()).includes(lookup));
+  const entry = {
+    connector: "atlas",
+    action: "find.records",
+    effect: "read",
+    state: "connected",
+  };
+  const data = {
+    connector: entry.connector,
+    action: entry.action,
+    revision: 1,
+  };
+  const report = (revision, tools) =>
+    request("/observations", muse, { revision, tools });
+  await report(0, [
+    entry,
+    { ...entry, action: "edit", effect: "write" },
+    { ...entry, action: "list", state: "available" },
+  ]);
+  for (const invalid of [
+    { revision: 0 },
+    { action: "edit" },
+    { action: "list" },
+  ])
+    assert.equal(
+      (await owner("listObserved", { ...data, ...invalid })).status,
+      "unavailable",
+    );
+  assert.deepEqual((await call("acp_discover", {})).tools, []);
+  assert.equal((await owner("listObserved", data)).status, "listed");
+  await sync([]);
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  const {
+    tools: [{ name: tool }],
+  } = await call("acp_discover", {});
+  const args = { tool, subject: "alpha" };
+  const { job } = await call("acp_request", args);
+  assert.equal((await claim()).status, "empty");
+  await owner("approve", { key, job });
+  const work = await claim();
+  assert.equal(work.personal.source, "observed");
+  assert.equal(work.personal.action, entry.action);
+  assert.equal(work.subject, "alpha");
+  assert.equal((await claim()).status, "empty");
+  await complete(job, "result");
+  assert.equal((await call(poll, { job })).answer, "result");
+  assert.equal((await call(poll, { job })).status, "expired");
+  await report(1, []);
+  assert.equal((await call("acp_request", args)).status, "unavailable");
+});
+
+test("an expired report cannot revive an earlier listing or approved read", async (t) => {
+  const { receiver, request, owner, call, claim, advance } = personalSetup(t);
+  receiver.observe = receiver.executeObserved = true;
+  const pair = { connector: "weather", action: "forecast" };
+  const tools = [{ ...pair, state: "connected", effect: "read" }];
+  await request("/observations", muse, { revision: 0, tools });
+  await owner("listObserved", { revision: 1, ...pair });
+  const {
+    items: [{ key }],
+  } = await owner("inspect");
+  const {
+    tools: [{ name: tool }],
+  } = await call("acp_discover", {});
+  advance(86400000 - 1000);
+  const { job } = await call("acp_request", { tool, subject: "Seoul" });
+  assert.equal((await owner("approve", { key, job })).status, "queued");
+  advance(1001);
+  assert.equal((await claim()).status, "empty");
+  await request("/observations", muse, { revision: 1, tools });
+  assert.equal(
+    (await call("acp_request", { tool, subject: "Seoul" })).status,
+    "unavailable",
+  );
+});

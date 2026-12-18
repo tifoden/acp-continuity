@@ -23,9 +23,48 @@ export function inventory(tools) {
   return items;
 }
 
+// Only the owner can promote a fresh observation. Keep these separate from
+// receiver-pushed inventory, which has its own identifiers and lifecycle.
+export function expireObserved(state, now) {
+  if (now - (state.observations?.updated ?? 0) < 86400000) return;
+  const stale = new Set(
+    state.items?.filter((t) => t.source === "observed").map((t) => t.key),
+  );
+  if (!stale.size) return;
+  state.items = state.items.filter((t) => !stale.has(t.key));
+  state.jobs = state.jobs.filter((j) => !stale.has(j.privateKey));
+}
+
 export function personal(state, op, data, now) {
   const items = (state.items ??= []);
   const jobs = state.jobs;
+  if (op === "listObserved") {
+    const o = state.observations;
+    const t = o?.tools.find(
+      (x) => x.connector === data.connector && x.action === data.action,
+    );
+    if (
+      !t ||
+      o.revision !== data.revision ||
+      now - o.updated >= 86400000 ||
+      t.state !== "connected" ||
+      t.effect !== "read" ||
+      items.some((x) => x.connector === t.connector && x.action === t.action)
+    )
+      return { status: "unavailable" };
+    const id = "observed:" + t.connector + "/" + t.action;
+    items.push({
+      id,
+      account: "current",
+      connector: t.connector,
+      action: t.action,
+      source: "observed",
+      output: "summary",
+      key: crypto.randomUUID(),
+      visible: true,
+    });
+    return { status: "listed" };
+  }
   if (op === "inventory") {
     state.items = data.items.map(
       (item) =>
@@ -34,6 +73,15 @@ export function personal(state, op, data, now) {
           key: crypto.randomUUID(),
           visible: false,
         },
+    );
+    state.items.push(
+      ...items.filter(
+        (x) =>
+          x.source === "observed" &&
+          !data.items.some(
+            (t) => t.connector === x.connector && t.action === x.action,
+          ),
+      ),
     );
     state.jobs = jobs.filter(
       (j) => !j.privateKey || state.items.some((x) => x.key === j.privateKey),
@@ -60,7 +108,9 @@ export function personal(state, op, data, now) {
     item.visible = op === "publish";
     if (!item.visible) {
       state.jobs = jobs.filter((j) => j.privateKey !== item.key);
-      item.key = crypto.randomUUID();
+      if (item.source === "observed")
+        state.items = items.filter((t) => t !== item);
+      else item.key = crypto.randomUUID();
     }
     return { status: op };
   }
