@@ -606,7 +606,7 @@ test("only a fresh queue insertion wakes the pinned host without subject or job"
   assert.equal((await call(lookup, { subject: "@test" })).job, first.job);
   assert.equal(calls.length, 1);
   assert.equal(calls[0].options.body, '{"event":"pending"}');
-  assert.equal(calls[0].options.redirect, "error");
+  assert.equal(calls[0].options.redirect, "manual");
   env.DEST = "https://other.example/";
   assert.equal(
     (await call(lookup, { subject: "@different" })).status,

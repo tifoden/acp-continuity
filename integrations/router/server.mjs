@@ -340,7 +340,7 @@ async function router(request, env, routes, exchange, wait, target) {
             throw Error();
           const response = await fetch(endpoint.href, {
             method: "POST",
-            redirect: "error",
+            redirect: "manual",
             signal: AbortSignal.timeout(5000),
             headers: {
               "Content-Type": "application/json",
