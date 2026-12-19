@@ -113,7 +113,7 @@ export class Provider {
 
   #card(origin: string) {
     const card = snapshot({
-      name:this.#name, version:'0.2.0-draft.1', description:'ACP Continuity read provider',
+      name:this.#name, version:'0.3.0-draft.1', description:'ACP Continuity read provider',
       supportedInterfaces:[{url:origin + '/acp',protocolBinding:'HTTP+JSON',protocolVersion:'1.0'}],
       capabilities:{extensions:[{uri:EXTENSION, required:true, params:{version:'0.1'}}]},
       securitySchemes:{access:{httpAuthSecurityScheme:{scheme:'Bearer'}}},
