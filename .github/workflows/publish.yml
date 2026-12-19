@@ -2,6 +2,10 @@ name: Publish reviewed packages
 on:
   workflow_dispatch:
     inputs:
+      release_tag:
+        type: string
+        description: Existing release tag for npm staging from main
+        required: false
       target:
         type: choice
         required: true
@@ -24,11 +28,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+          RESTAGE: ${{ github.ref == 'refs/heads/main' && inputs.target == 'npm-stage' && inputs.release_tag != '' }}
+          OVERRIDE: ${{ inputs.release_tag }}
           REF_TYPE: ${{ github.ref_type }}
         run: |
           set -euo pipefail
-          test "$REF_TYPE" = tag
+          [[ "$RESTAGE" = true || ( "$REF_TYPE" = tag && -z "$OVERRIDE" ) ]]
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-draft\.[0-9]+)?$ ]]
           gh release download "$TAG" --repo "$REPOSITORY" --pattern 'SHA256SUMS' --pattern '*.whl' --pattern '*.tgz'
           grep -E '^[0-9a-f]{64}  (acp_continuity-[0-9a-z.]+-py3-none-any.whl|acp-continuity-client-[0-9a-z.-]+.tgz)$' SHA256SUMS > packages.sha256
@@ -83,4 +89,4 @@ jobs:
           node-version: "24"
           package-manager-cache: false
       - run: npm install --global --ignore-scripts npm@11.21.3
-      - run: npm stage publish packages/*.tgz --access public --tag next --ignore-scripts
+      - run: npm stage publish ./packages/*.tgz --access public --tag next --ignore-scripts
