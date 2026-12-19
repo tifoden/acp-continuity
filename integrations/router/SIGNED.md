@@ -72,3 +72,22 @@ Use packData and unpackData in TypeScript, or pack_data and unpack_data in Pytho
 Run `node integrations/router/comparison.mjs` after building the SDK. [Recorded results](comparison.json) compare a fixed HTTP destination, a bespoke A2A-style message fixture and ACP 0.1 over loopback. Each runs 100 measured lookups after five warm-ups. Two eligible peers alternate the lower quoted ETA. A third requests a disallowed field. Every run checks the actual recipient and rejects leakage of the private marker. The fixed destination does one request and wins the lower ETA half the time. Both negotiating implementations make seven requests and choose the lower eligible ETA every time.
 
 The bilateral fixture implements just this contract. Its abbreviated card and messages do not represent a full A2A implementation. Local latency includes JavaScript validation and excludes TLS, inference, simulated wait time and human review. Lower quoted ETA is a selection metric. These measurements cannot establish adoption cost, internet latency or external interoperability.
+
+## Paired cloud inbox
+
+The Worker applies the v1 negotiation, policy and receipt envelope formats to public inbox reads. This is an internal binding between two gateway roles. Both keys belong to the operator. The remote bot authenticates using its existing paired receiver credential. Its vendor does not sign the answer. For an independently controlled provider key use the SDK transport above.
+
+1. The existing MCP permission and capability checks select an inbox. The gateway signs a quote and offer for the local queue service, with zero gateway fee and a ten-minute job lifetime. These terms describe queue access only. They place no price or deletion commitment on another service.
+2. The signed grant covers the inbox identity, subject and action. The queue reserves it with the new job under a Durable Object input gate. Its expiry bounds admission. Claims recheck the signed scope and active key generation. Duplicate submissions follow the existing job deduplication policy.
+3. After receiver authentication and answer validation, the gateway signs the job ID and answer in a receipt. Result collection verifies the stored grant, terms, receipt and current generation before returning the answer. MCP clients receive the existing fields plus a signed object containing by, verified, epoch, grant, receipt and digest. These identifiers summarize the gateway check. They do not constitute a portable proof for a third party. A pending request still needs the home to collect its result.
+4. Private reads, approved operations, OAuth and direct tools retain their separate contracts. Drain pending public jobs before upgrading an unsigned deployment. Public jobs without a proof cannot complete on this path.
+
+### Key administration
+
+Use the separate owner bearer over HTTPS at /admin/inbox-keys. Never give it to a model. GET returns revision and publicKeys. POST with X-ACP-Action set to rotate and If-Match set to the decimal revision atomically replaces both role keys. Stale rotation returns 409. A successful rotation immediately invalidates old jobs on the next check, including receipts awaiting collection. Wait for outstanding work to finish for a planned rotation. For emergency revocation rotate immediately.
+
+A single durable authority serializes rotation and signing. Each inbox obtains fresh public state by internal RPC. A disconnected inbox cannot authorize from a stale cache. This is a single trust domain with online checks. It requires authority availability and adds RPC overhead. It provides no independent cross-operator consensus. Private key material lives in authority storage. Replacing the live key record does not guarantee erasure from infrastructure backups. The job lifetime controls logical availability, not physical erasure.
+
+POST with X-ACP-Action set to probe exercises two isolated durable inboxes with synthetic jobs and no external dispatch. Run before and after a rotation. Both epochs should advance and both prior results should be unavailable. A second probe should report completed for the new generation. The probe tests distinct objects and does not assert geographic separation.
+
+Run `node --test integrations/router/cloud-signed.test.mjs` for tamper and replay checks. With esbuild and Miniflare supporting the programmatic workers configuration on NODE_PATH, run `node integrations/router/verify_worker.cjs` for concurrent rotation, MCP collection and existing operation checks.

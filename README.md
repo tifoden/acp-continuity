@@ -67,9 +67,9 @@ Read the developer guides in [English](https://tifoden.github.io/acp-continuity/
 
 ## Evaluate the developer preview
 
-The [wire specification](spec/PROTOCOL.md) is an independent A2A 1.0 extension draft, version 0.1. The [developer preview](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1) is `v0.2.0-draft.1`. See [what has been verified](#what-has-been-verified) for the scope of the published results.
+The [wire specification](spec/PROTOCOL.md) is an independent A2A 1.0 extension draft, version 0.1. The [developer preview](https://github.com/tifoden/acp-continuity/releases/tag/v0.3.0-draft.1) is `v0.3.0-draft.1`. See [what has been verified](#what-has-been-verified) for the scope of the published results.
 
-1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install from [npm](https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1) or [PyPI](https://pypi.org/project/acp-continuity/0.2.0a1/). The release includes a Python wheel, npm archive, Java JAR and checksums.
+1. [Choose an SDK](https://tifoden.github.io/acp-continuity/sdks/) for Python, TypeScript, Go, Rust, Java or Swift. Python and TypeScript also implement providers. Install from [npm](https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1) or [PyPI](https://pypi.org/project/acp-continuity/0.3.0a1/). The [signed SDK release](https://github.com/tifoden/acp-continuity/releases/tag/v0.3.0-draft.1) includes a Python wheel, npm archive and checksums. See [signed delegation and cloud key rotation](integrations/router/SIGNED.md).
 2. Follow the [45-minute pilot](docs/PILOT.md) to test your own implementation. [Inspect JSON messages and reports locally](https://tifoden.github.io/acp-continuity/interop/). Compare results with the [12 project-maintained pairings](spec/evidence/six-clients.json). The reference runs use synthetic input.
 3. [Search the registry](https://tifoden.github.io/acp-continuity/registry/), [submit a provider with domain proof](registry/README.md) or [try account linking with OAuth](integrations/oauth/README.md). You control which origins and credentials your home agent can use.
 4. [Propose a change](https://tifoden.github.io/acp-continuity/process/) and [review the decision rules](proposals/README.md).
@@ -115,7 +115,7 @@ example="$PWD/examples/installed.py"
 (
   cd "$(mktemp -d)" || exit 1
   python3 -m venv .venv &&
-  .venv/bin/python -m pip install acp-continuity==0.2.0a1 &&
+  .venv/bin/python -m pip install acp-continuity==0.3.0a1 &&
   npm install --ignore-scripts --no-audit --no-fund acp-continuity-client@0.2.0-draft.1 &&
   .venv/bin/python -I "$example"
 )

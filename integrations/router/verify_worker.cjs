@@ -58,6 +58,30 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
   });
   try {
     const base = "https://example.org";
+    const admin = (action, epoch, who = 2) =>
+      mf.dispatchFetch(base + "/admin/inbox-keys", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + keys[who],
+          "x-acp-action": action,
+          "If-Match": String(epoch),
+        },
+      });
+    assert.equal((await admin("rotate", 1, 0)).status, 403);
+    const probe = async () => (await admin("probe", 1)).json();
+    assert.deepEqual(
+      (await probe()).map((n) => n.epoch),
+      [1, 1],
+    );
+    const races = await Promise.all([admin("rotate", 1), admin("rotate", 1)]);
+    assert.deepEqual(races.map((x) => x.status).sort(), [200, 409]);
+    assert.deepEqual(
+      await probe(),
+      Array(2).fill({ epoch: 2, verified: true, prior: "unavailable" }),
+    );
+    console.log(
+      "PASS concurrent rotation and revocation on two separate inboxes",
+    );
     const meta = await mf.dispatchFetch(
       base + "/.well-known/oauth-protected-resource/connect/mcp",
     );
@@ -104,6 +128,42 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
           })
         ).result.content[0].text,
       );
+    const receive = async (path, body) =>
+      (
+        await mf.dispatchFetch(base + path, {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + keys[1],
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(body),
+        })
+      ).json();
+    const pendingRead = mcp("acp_threads_search", {
+      subject: "@alice",
+      provider: "muse",
+    });
+    let claimedRead;
+    for (let i = 0; i < 25; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      claimedRead = await receive("/claim", {});
+      if (claimedRead.job) break;
+    }
+    assert.equal(claimedRead.subject, "@alice");
+    const answer = "https://www.threads.com/@alice/post/123456 Public update";
+    assert.equal(
+      (await receive("/complete", { job: claimedRead.job, answer })).status,
+      "completed",
+    );
+    const initial = await pendingRead;
+    const signedRead = await mcp("acp_result", { job: claimedRead.job });
+    assert.equal(initial.job, signedRead.job);
+    assert.equal(signedRead.answer, answer);
+    assert.equal(signedRead.signed.verified, true);
+    assert.equal(signedRead.signed.epoch, 2);
+    console.log(
+      "PASS signed MCP request, receiver claim, completion and receipt",
+    );
     await post(1, {
       op: "sync",
       tools: [

@@ -1,4 +1,10 @@
 import {
+  probe,
+  authority,
+  control,
+  signedTransition,
+} from "./cloud-signed.mjs";
+import {
   scheduleDelivery,
   takeDelivery,
   delivered,
@@ -14,10 +20,26 @@ import { grants } from "./routes.mjs";
 
 export class Inbox extends DurableObject {
   #listeners = new Set();
+  keyProbe() {
+    return this.ctx.blockConcurrencyWhile(() => probe(this));
+  }
+  keyOperation(op, rev, body) {
+    return this.ctx.blockConcurrencyWhile(() =>
+      authority(this.ctx.storage, op, rev, body),
+    );
+  }
   async exchange(op, data) {
+    if (["enqueue", "claim", "complete", "result"].includes(op)) {
+      return this.ctx.blockConcurrencyWhile(() => this.#run(op, data, true));
+    }
+    return this.#run(op, data, false);
+  }
+  async #run(op, data, signed) {
     const db = this.ctx.storage;
     const state = (await db.get("state")) ?? { jobs: [] };
-    const value = transition(state, op, data);
+    const value = signed
+      ? await signedTransition(this, state, op, data ?? {}, transition)
+      : transition(state, op, data);
     let task;
     if (op === "collect") {
       if (data?.job) settle(state, data.job, data.result, Date.now());
@@ -94,6 +116,8 @@ export class Inbox extends DurableObject {
 
 export default {
   fetch(request, env, ctx) {
+    const admin = control(request, env);
+    if (admin) return admin;
     const document = metadata(request, env);
     if (document) return document;
     const response = gateway(request, env, ctx, grants);
