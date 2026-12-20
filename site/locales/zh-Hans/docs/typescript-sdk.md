@@ -5,7 +5,7 @@ npm CLI 使用内置的 Python 桥接器。请安装 uv 或将 ACP_PYTHON 指向
 这个适用于 Node.js 22 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。两者均无需 Python 或其他运行时依赖。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz
+npm install acp-continuity-client@0.4.0-draft.1
 ```
 
 ## 尝试一次真实交互

@@ -5,7 +5,7 @@ npm CLI는 내장 Python 브리지를 실행합니다. uv를 설치하거나 ACP
 이 Node.js 22 이상용 ESM 패키지는 ACP Continuity 0.1 통신 초안의 홈 에이전트 라우터와 읽기 전용 제공자를 모두 구현합니다. 둘 다 Python이나 별도 런타임 의존성 없이 동작합니다.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz
+npm install acp-continuity-client@0.4.0-draft.1
 ```
 
 ## 실제 메시지 교환해 보기

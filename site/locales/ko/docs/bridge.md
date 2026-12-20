@@ -13,7 +13,7 @@ python -m pip install 'acp-continuity[mcp]==0.4.0a1'
 ```
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz
+npm install acp-continuity-client@0.4.0-draft.1
 npx acp-bridge --help
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```
