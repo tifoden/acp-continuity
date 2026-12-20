@@ -1,0 +1,21 @@
+{
+  "at": "2026-12-20T18:17:19.244Z",
+  "query": "CORS Access-Control-Allow-Origin HTTP response header",
+  "rows": [
+    {
+      "reason": "initial order",
+      "provider": "1/workers",
+      "evidence": true
+    },
+    {
+      "reason": "synthetic downvote",
+      "provider": "1/learn",
+      "evidence": true
+    },
+    {
+      "reason": "owner pin",
+      "provider": "1/workers",
+      "evidence": true
+    }
+  ]
+}

@@ -14,6 +14,12 @@ The [packaged run](mapped-report.json) used the same public inputs and three rot
 
 Router startup took 1792 ms. The median difference was 76 ms. All routed and direct responses included the reference sections, with the Workers page third in each search. These runs do not measure billing, generated answer quality or external adoption. Repeat with `node bench.mjs --mapped` or pass the installed router.mjs path as another argument.
 
+### Same question, different destinations
+
+In a separate [live check](shared-read.json) using the package downloaded from npm, two public search tools shared one skill for a general CORS question. With no prior ratings, the configured first tool handled the query. A synthetic negative rating moved the next call to the other source. An explicit pin then returned the third call to the first source. Each result included the expected documentation domain and response header name. This verifies policy behavior. The synthetic rating says nothing about the relative quality of either service.
+
+Run `node shared-read.mjs` after installing dependencies, or pass an installed router.mjs path. The probe uses temporary grants and history, sends only the fixed public question and removes its files on exit.
+
 ### Tool catalog overhead
 
 In a separate [local fixture](latency.json), two interchangeable tools waited 40 ms and 1 ms per request. Twenty warm calls per mode produced these medians.
