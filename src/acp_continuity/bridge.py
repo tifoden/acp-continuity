@@ -6,9 +6,9 @@ import json
 import os
 import re
 import secrets
+import sys
 import threading
 import time
-import sys
 from contextlib import AsyncExitStack
 from urllib.parse import urlsplit
 
@@ -69,7 +69,7 @@ def a2a_reader(endpoint, *, token=None, diagnostic=None):
                 diagnostic(
                     "Expected a SendMessageResponse with a message field. Check the A2A binding."
                 )
-            raise ValueError("Missing message")
+            raise TypeError("Missing message")
         msg = reply["message"]
         parts = msg["parts"]
         w.check(

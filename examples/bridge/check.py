@@ -28,7 +28,7 @@ calls = []
 
 def run(*args, reject=False):
     proc = subprocess.run(
-        [*cli, *args], env=env, timeout=35, capture_output=True, text=True
+        [*cli, *args], check=False, env=env, timeout=35, capture_output=True, text=True
     )
     assert all(t not in proc.stdout + proc.stderr for t in (token, upstream))
     if reject:
