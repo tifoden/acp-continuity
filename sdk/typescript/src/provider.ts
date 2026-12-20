@@ -35,6 +35,14 @@ export interface ProviderOptions {
   capacity?: number;
 }
 
+// Internal CLI only. Keep the public Provider read-only and never accept
+// effect escalation via an option on a caller-supplied skill.
+const writes = new WeakSet<ReadSkill>();
+export function reviewedWrite(source: ReadSkill) {
+  writes.add(source);
+  return source;
+}
+
 function configure(source: ReadSkill) {
   const { id, description, effect = 'read', locales = ['en'], requiredContext = [],
     priceMicros = 0, retentionSeconds = 0, etaMs = 100, handler, validateInput, validateOutput } = source;
@@ -48,7 +56,7 @@ function configure(source: ReadSkill) {
   check(bounded(priceMicros) && bounded(retentionSeconds) && bounded(etaMs));
   check(validateInput === undefined || typeof validateInput === 'function');
   check(validateOutput === undefined || typeof validateOutput === 'function');
-  return Object.freeze({id, description, locales: [...locales], requiredContext: [...requiredContext],
+  return Object.freeze({id, effect: writes.has(source) ? "write" : "read", description, locales: [...locales], requiredContext: [...requiredContext],
     priceMicros, retentionSeconds, etaMs, handler, validateInput, validateOutput});
 }
 
@@ -113,14 +121,14 @@ export class Provider {
 
   #card(origin: string) {
     const card = snapshot({
-      name:this.#name, version:'0.4.0-draft.1', description:'ACP Continuity read provider',
+      name:this.#name, version:'0.4.0-draft.2', description:'ACP Continuity provider',
       supportedInterfaces:[{url:origin + '/acp',protocolBinding:'HTTP+JSON',protocolVersion:'1.0'}],
       capabilities:{extensions:[{uri:EXTENSION, required:true, params:{version:'0.1'}}]},
       securitySchemes:{access:{httpAuthSecurityScheme:{scheme:'Bearer'}}},
       securityRequirements:[{schemes:{access:{list:[]}}}],
       defaultInputModes:['application/json'], defaultOutputModes:['application/json'],
       skills:[...this.#skills.values()].map(s => ({
-        id:s.id, name:s.id, description:s.description, tags:['read', ...s.locales],
+        id:s.id, name:s.id, description:s.description, tags:[s.effect, ...s.locales],
       })),
     });
     const body = Buffer.from(JSON.stringify(card));
@@ -146,7 +154,7 @@ export class Provider {
       const skill = this.#skills.get(data.skill);
       if (!skill || !account.grants.has(data.skill)) return decline('skill');
       if (!skill.locales.includes(data.locale)) return decline('locale');
-      if (data.effect !== 'read') return decline('effect');
+      if (data.effect !== skill.effect) return decline('effect');
       if (skill.priceMicros > data.maxPriceMicros) return decline('price');
       if (skill.retentionSeconds > data.maxRetentionSeconds) return decline('retention');
       if (skill.etaMs > data.maxEtaMs) return decline('latency');
@@ -156,7 +164,7 @@ export class Provider {
       }
       const offerId = randomUUID(), expiresAt = now + this.#ttl;
       this.#pending.set(offerId,{account, skill, locale:data.locale, expiresAt});
-      return reply({op:'offer', offerId, expiresAt, skill:skill.id, locale:data.locale, effect:'read',
+      return reply({op:'offer', offerId, expiresAt, skill:skill.id, locale:data.locale, effect:skill.effect,
         priceMicros:skill.priceMicros, retentionSeconds:skill.retentionSeconds, etaMs:skill.etaMs,
         requiredContext:skill.requiredContext});
     }
@@ -211,9 +219,9 @@ export class Provider {
 }
 
 /** Start an ephemeral IPv4 loopback HTTP server for development. */
-export async function serve(provider: Provider) {
+export async function serve(provider: Provider, port = 0) {
   const server = createServer({requestTimeout:15000,headersTimeout:10000});
-  server.listen(0, '127.0.0.1');
+  server.listen(port, '127.0.0.1');
   await once(server,'listening');
   try {
     const address = server.address();

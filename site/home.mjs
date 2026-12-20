@@ -59,5 +59,5 @@ export function overview({ t, lang, path }, icon) {
   </div>
   <div class="guide-list">${entries}</div>
 </section>
-<script type="module" src="${site}assets/overview.js?v=wave3"></script>`;
+<script type="module" src="${site}assets/overview.js?v=wave4"></script>`;
 }

@@ -10,31 +10,65 @@ let visible = false,
   height,
   count;
 
-// One travelling bundle. Sample its centre and spread once per column,
-// then interpolate the strands without per-frame layout or DOM writes.
-const columns = 160;
-const centre = new Float32Array(columns + 1),
-  spread = new Float32Array(columns + 1);
+// A single folded sheet. The two folds drift independently while the
+// tangent at the waist stays continuous across every filament.
 function paint() {
   ctx.clearRect(0, 0, width, height);
-  for (let i = 0; i <= columns; i++) {
-    const x = i / columns,
-      a = 2 * Math.PI * x - phase;
-    centre[i] =
-      height *
-      (0.5 + 0.195 * Math.sin(a) + 0.038 * Math.sin(2 * a + phase * 0.52));
-    spread[i] =
-      height *
-      (0.146 +
-        0.096 * Math.cos(a + 1.22) +
-        0.017 * Math.sin(a * 2 - phase * 0.3));
-  }
+  const t = phase,
+    sway = Math.sin(t),
+    lift = Math.cos(t * 0.73);
+  const waist = 0.5 + 0.023 * sway,
+    y = 0.5 + 0.062 * Math.sin(t * 0.86);
+  const baseLeft = 0.236 + 0.021 * Math.sin(t * 0.77 + 0.6);
+  const baseRight = 0.764 + 0.024 * Math.sin(t * 0.64 - 0.4);
   for (let line = 0; line < count; line++) {
-    const k = (2 * line) / (count - 1) - 1;
-    ctx.globalAlpha = 0.26 + 0.42 * (1 - Math.abs(k));
+    const u = line / (count - 1),
+      k = 2 * u - 1;
+    const bend = 1 - k * k;
+    const left = baseLeft + k * (0.049 + 0.014 * lift);
+    const right = baseRight + k * (0.046 + 0.014 * sway);
+    const tilt = 0.066 * Math.cos(t + 2.3 * k);
+    const a = 0.5 - 0.355 * k + 0.075 * sway;
+    const b = 0.5 + 0.355 * k - 0.075 * lift;
+    const l = 0.48 + 0.33 * k + 0.12 * bend + 0.052 * lift;
+    const r = 0.52 - 0.33 * k - 0.12 * bend + 0.052 * sway;
+    const mid = y + 0.043 * k + 0.083 * bend * lift;
+    const slope = 0.121 * k + 0.109 * bend + tilt;
+    ctx.globalAlpha = 0.23 + 0.51 * u + 0.11 * Math.cos(k * 4 - t);
     ctx.beginPath();
-    for (let i = 0; i <= columns; i++)
-      ctx.lineTo((i * width) / columns, centre[i] + k * spread[i]);
+    ctx.moveTo(0, a * height);
+    ctx.bezierCurveTo(
+      left * 0.54 * width,
+      a * height,
+      (left - 0.082) * width,
+      l * height,
+      left * width,
+      l * height,
+    );
+    ctx.bezierCurveTo(
+      (left + 0.11) * width,
+      l * height,
+      (waist - 0.105) * width,
+      (mid + slope) * height,
+      waist * width,
+      mid * height,
+    );
+    ctx.bezierCurveTo(
+      (waist + 0.105) * width,
+      (mid - slope) * height,
+      (right - 0.11) * width,
+      r * height,
+      right * width,
+      r * height,
+    );
+    ctx.bezierCurveTo(
+      (right + 0.082) * width,
+      r * height,
+      (right + (1 - right) * 0.46) * width,
+      b * height,
+      width,
+      b * height,
+    );
     ctx.stroke();
   }
 }
@@ -50,13 +84,13 @@ function resize() {
   canvas.width = Math.round(width * scale);
   canvas.height = Math.round(height * scale);
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  count = width < 620 ? 24 : 44;
-  ctx.lineWidth = width < 620 ? 0.64 : 0.78;
+  count = width < 620 ? 29 : 59;
+  ctx.lineWidth = width < 620 ? 0.72 : 0.86;
   ctx.strokeStyle = getComputedStyle(figure).color;
   paint();
 }
 function tick(now) {
-  if (previous) phase += Math.min(now - previous, 65) * 0.00039;
+  if (previous) phase += Math.min(now - previous, 65) * 0.00048;
   previous = now;
   paint();
   frame = requestAnimationFrame(tick);
