@@ -1,5 +1,9 @@
 # Release notes
 
+## 0.4.0 · ACP Bridge
+
+Approve a write once and resume a Task by ID. [MCP · A2A](https://tifoden.github.io/acp-continuity/docs/bridge/)
+
 ## 0.2.0 Developer preview · 2026-12-16
 
 Six home SDKs now run against two providers. Inspect local reports in the browser, filter the optional registry, try OAuth account linking and submit changes through the public register. The wire remains at 0.1. All twelve pairings come from this project.

@@ -1,4 +1,4 @@
-"""Wrap one reviewed read-only specialist without changing its server."""
+"""Bridge MCP or A2A reads, approved actions and resumable Tasks."""
 
 import argparse
 import asyncio
@@ -9,7 +9,7 @@ import secrets
 import sys
 import threading
 import time
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, asynccontextmanager
 from urllib.parse import urlsplit
 
 from . import OutcomeUnknown, Peer, Policy, Provider, Router, serve
@@ -87,6 +87,46 @@ def a2a_reader(endpoint, *, token=None, diagnostic=None):
     return invoke
 
 
+@asynccontextmanager
+async def _connection(command, token, legacy, tasks=False):
+    from mcp import Client, StdioServerParameters
+
+    async with AsyncExitStack() as stack:
+        if isinstance(command, str):
+            import httpx2
+            from mcp.client.streamable_http import streamable_http_client
+
+            async def pin(request):
+                w.check(str(request.url) == command)
+
+            http = await stack.enter_async_context(
+                httpx2.AsyncClient(
+                    trust_env=False,
+                    headers={"Authorization": "Bearer " + token} if token else {},
+                    event_hooks={"request": [pin]},
+                    timeout=15,
+                )
+            )
+            server = streamable_http_client(command, http_client=http)
+        else:
+            server = StdioServerParameters(command=command[0], args=list(command[1:]))
+        if tasks:
+            from mcp.client.stdio import stdio_client
+
+            from .actions import TaskSession
+
+            transport = server if isinstance(command, str) else stdio_client(server)
+            streams = await stack.enter_async_context(transport)
+            session = TaskSession(streams[0], streams[1])
+            await session.initialize()
+            yield session
+            return
+        client = await stack.enter_async_context(
+            Client(server, mode="legacy" if legacy else "auto")
+        )
+        yield client
+
+
 def mcp_reader(
     command,
     tool,
@@ -98,7 +138,7 @@ def mcp_reader(
     legacy=False,
 ):
     """One MCP stdio tool, one string input, one text output."""
-    from mcp import Client, StdioServerParameters, types
+    from mcp import types
 
     w.check(command and tool)
     if isinstance(command, str):
@@ -108,30 +148,9 @@ def mcp_reader(
 
     async def run(question, stage):
         async with asyncio.timeout(20), AsyncExitStack() as stack:
-            if isinstance(command, str):
-                import httpx2
-                from mcp.client.streamable_http import streamable_http_client
-
-                w.check(not token or token not in question)
-
-                async def pin(request):
-                    w.check(str(request.url) == command)
-
-                http = await stack.enter_async_context(
-                    httpx2.AsyncClient(
-                        trust_env=False,
-                        headers={"Authorization": "Bearer " + token} if token else {},
-                        event_hooks={"request": [pin]},
-                        timeout=15,
-                    )
-                )
-                server = streamable_http_client(command, http_client=http)
-            else:
-                server = StdioServerParameters(
-                    command=command[0], args=list(command[1:])
-                )
+            w.check(not token or token not in question)
             client = await stack.enter_async_context(
-                Client(server, mode="legacy" if legacy else "auto")
+                _connection(command, token, legacy)
             )
             stage[0] = (
                 "MCP discovery failed. Check --mcp and the server's tool list. No tool call sent."
@@ -221,7 +240,9 @@ def read_provider(
 
 
 def main():
-    p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    p = argparse.ArgumentParser(
+        prog="acp-bridge", description=__doc__, allow_abbrev=False
+    )
     upstream = p.add_mutually_exclusive_group(required=True)
     upstream.add_argument(
         "--mcp", metavar="TOOL", help="stdio tool name. Append -- COMMAND ARG..."
@@ -258,6 +279,24 @@ def main():
     p.add_argument(
         "--price", type=int, default=0, help="price in micros or caller limit"
     )
+    p.add_argument(
+        "--action",
+        choices=["reservation", "payment", "message"],
+        help="Review and run one write using --input and --id",
+    )
+    p.add_argument(
+        "--input", metavar="FILE", help="Exact JSON arguments for an action or Task"
+    )
+    p.add_argument("--id", help="Stable local operation ID for replay protection")
+    p.add_argument("--task", action="store_true", help="Request an asynchronous Task")
+    p.add_argument(
+        "--resume",
+        action="store_true",
+        help="Poll a previously approved Task without resubmission",
+    )
+    p.add_argument(
+        "--wait", type=int, default=15, help="Task polling budget in seconds (0–60)"
+    )
     p.add_argument("command", nargs=argparse.REMAINDER)
     a = p.parse_args()
     if a.command[:1] == ["--"]:
@@ -268,6 +307,10 @@ def main():
         or (not a.mcp and (a.argument or a.field or a.legacy))
     ):
         p.error("Use --mcp TOOL with either --mcp-url URL or a final -- COMMAND ARG...")
+    if a.action or a.task or a.resume or a.input or a.id or a.wait != 15:
+        from .actions import run_cli
+
+        return run_cli(a, p)
     if not a.ask and not a.read_only:
         p.error("Review the upstream permissions first, then pass --read-only")
     if a.ask and not a.check:

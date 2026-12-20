@@ -51,6 +51,7 @@ def _post(
     key: str | None,
     *,
     a2a=False,
+    poll=False,
     diagnostic=None,
 ) -> w.Json:
     url = urlsplit(origin)
@@ -66,7 +67,12 @@ def _post(
     if key is not None:
         headers["Authorization"] = "Bearer " + key
     try:
-        conn.request("POST", path, body=payload, headers=headers)
+        conn.request(
+            "GET" if poll else "POST",
+            path,
+            body=None if poll else payload,
+            headers=headers,
+        )
         with conn.getresponse() as res:
             if res.status != 200 and diagnostic:
                 diagnostic(

@@ -1,15 +1,21 @@
 # 为现有智能体添加 ACP
 
-无需修改服务器即可接入一个只读 MCP 工具或 A2A 智能体。桥接器通过本机 HTTP 协商 ACP 0.1 条款，仅向选定的服务发送问题。请准备 Python 3.11 或更高版本、Git 和 uv，并在新目录中开始。
+无需修改服务器即可连接现有的 MCP 工具和 A2A 智能体。可以从读取或单次审批开始。支持异步处理的服务器可以返回 Task。
 
 ## 安装
 
-此版本固定到一个 Git 提交。已发布的 0.3.0a1 尚未包含这个命令。
+选择 Python 3.11 以上或 Node 22 以上。两者提供相同的 CLI。npm 启动器使用 uv 或 ACP_PYTHON 指定的 Python。MCP 需要 mcp==2.3.0。JavaScript SDK 本身仅需 Node。
 
 ```sh
-uv venv --python 3.13
-uv pip install 'acp-continuity[mcp] @ git+https://github.com/tifoden/acp-continuity.git@f11ab924d9cf3f0360356bbe399f2e4703e88aab'
+python3 -m venv .venv
 . .venv/bin/activate
+python -m pip install 'acp-continuity[mcp]==0.4.0a1'
+```
+
+```sh
+npm install acp-continuity-client@0.4.0-draft.1
+npx acp-bridge --help
+export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 请选择下列一种方式。仅接入可信、隔离且已限制为只读的服务。示例假定免费且不保留数据。将 `--retention` 设为实际最长保留秒数，将 `--price` 设为以微单位表示的价格。若无法确定条款请停止。桥接器无法强制上游履行承诺。
@@ -54,7 +60,7 @@ POST 请求发送 `A2A-Version: 1.0`，并将 `Content-Type` 和 `Accept` 设为
 {"message":{"role":"ROLE_AGENT","messageId":"reply-123","parts":[{"text":"Open until 18:00"}]}}
 ```
 
-在另一个终端通过 `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011` 启动[示例服务器](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py)。预期结果为 `Open until 18:00`。此方式只接受一个包含单一文本部分的直接消息。Task、流式传输和 JSON-RPC 需要其他适配器。
+在另一个终端通过 `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011` 启动[示例服务器](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py)。预期结果为 `Open until 18:00`。此方式只接受一个包含单一文本部分的直接消息。异步结果请使用下文的 Task 模式。不支持流式传输和 JSON-RPC。
 
 ## 持续运行
 
@@ -82,4 +88,27 @@ reader = a2a_reader("https://agent.example/desk", token=os.getenv("ACP_UPSTREAM_
 provider = read_provider(reader, access_token=access_token, retention_s=60)
 ```
 
-同一个提供方也可配合 SDK 的 ASGI 适配器使用。MCP 请换用 `mcp_reader(["python", "catalog.py"], "stock")`。桥接器提供英语 `acp.continuity.answer.v1` 契约。请按用途分离可信提供方。此方式不支持上游自主签名或写入。
+同一个提供方也可配合 SDK 的 ASGI 适配器使用。MCP 请换用 `mcp_reader(["python", "catalog.py"], "stock")`。桥接器提供英语 `acp.continuity.answer.v1` 契约。请按用途分离可信提供方。写入请使用下方的审批流程。
+
+## 审批操作
+
+仅使用限定单个操作和账号的可信端点。把准确参数保存在私有 JSON 文件中，选择 reservation、payment 或 message。请核对收款人、货币、费用、取消条款、日期或收件人。重要条件缺失时请勿批准。请勿包含密钥或银行卡信息。示例使用虚构沙箱。
+
+```sh
+echo '{"to":"demo@example.invalid","body":"Review the attached plan."}' > message.json
+acp-bridge --action message --id demo-001 --retention 60 --input message.json --mcp send --mcp-url https://sandbox.example/mcp
+```
+
+发送前在终端核对目标、参数和条款，输入一次性确认码或拒绝。MCP 收到工具参数，A2A 收到数据部分。操作名称不会转换参数或强制商户履约。请仅连接支持此格式的服务。桥接费用与实际交易金额分开计算。
+
+## 恢复任务而不重复提交
+
+只在支持 A2A 1.0 Task 或 MCP 2025-11-25 Tasks 时添加 --task。异步读取用 --read-only 替代 --action。首次批准涵盖状态查询。给相同命令加上 --resume 即可查询待处理结果。示例首次不等待。结果必须为单个文本产物或指定的 MCP 文本字段。
+
+```sh
+echo '{"date":"2030-01-01","rooms":1,"totalMinor":15000,"currency":"USD"}' > stay.json
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays --resume
+```
+
+~/.acp/bridge 保存操作 ID、请求指纹和待处理任务引用。请保护该目录。恢复需要相同的本地状态、凭据和参数，以及能跨会话保存 Task 的服务器。提交结果不明时先向上游核实。无法保证跨服务恰好执行一次。

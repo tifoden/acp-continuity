@@ -11,6 +11,7 @@ export function overview({ t, lang, path }, icon) {
   const c = cases[lang];
   const entries = [
     ["sdks/", t.sdks, "Python, TypeScript, Go, Java, Rust, Swift"],
+    ["docs/bridge/", t.bridge, t.bridgeDesc],
     ["docs/connect/", t.connect, t.connectDesc],
     ["docs/poppy/", "Poppy", t.poppyDesc],
     ["docs/consult/", t.hosts, t.hostsDesc],

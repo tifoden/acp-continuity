@@ -1,5 +1,9 @@
 # 发行说明
 
+## 0.4.0 · ACP Bridge
+
+一次授权写入，凭 ID 恢复 Task。 [MCP · A2A](https://tifoden.github.io/acp-continuity/docs/bridge/)
+
 ## 0.2.0 开发者预览版 · 2026-12-16
 
 已验证六种主智能体 SDK 与两种提供方的互操作性。可在浏览器中查看本地报告、筛选注册表、体验 OAuth 账号关联并公开提交提案。通信协议仍为 0.1。所有十二种组合均使用本项目的实现。

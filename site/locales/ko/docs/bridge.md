@@ -1,15 +1,21 @@
 # 기존 에이전트에 ACP 추가하기
 
-서버 코드를 바꾸지 않고 읽기 전용 MCP 도구 하나나 A2A 에이전트를 연결합니다. 브리지는 로컬 HTTP에서 ACP 0.1 조건을 협상하고 선택한 에이전트에만 질문을 전달합니다. Python 3.11 이상과 Git, uv를 준비하고 새 디렉터리에서 시작하세요.
+기존 MCP 도구와 A2A 에이전트를 서버 코드 변경 없이 연결합니다. 읽기부터 시작하거나 개별 작업을 검토하세요. 지원하는 서버는 나중에 조회할 수 있는 Task를 반환합니다.
 
 ## 설치
 
-특정 Git 커밋으로 설치합니다. 기존 0.3.0a1 배포본에는 이 명령이 없습니다.
+Python 3.11 이상 또는 Node 22 이상을 선택하세요. 두 배포본은 같은 CLI를 제공합니다. npm 실행기는 uv 또는 ACP_PYTHON으로 지정한 Python을 사용합니다. MCP에는 mcp==2.3.0이 필요합니다. JavaScript SDK 자체는 Node만 사용합니다.
 
 ```sh
-uv venv --python 3.13
-uv pip install 'acp-continuity[mcp] @ git+https://github.com/tifoden/acp-continuity.git@f11ab924d9cf3f0360356bbe399f2e4703e88aab'
+python3 -m venv .venv
 . .venv/bin/activate
+python -m pip install 'acp-continuity[mcp]==0.4.0a1'
+```
+
+```sh
+npm install acp-continuity-client@0.4.0-draft.1
+npx acp-bridge --help
+export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 아래에서 한 가지 방식을 선택하세요. 이미 읽기 전용으로 제한된 신뢰할 수 있는 격리 환경만 연결하세요. 예제는 무료이며 보관 기간이 0초입니다. `--retention`에는 실제 최대 보관 시간(초), `--price`에는 마이크로 단위의 가격을 입력합니다. 조건을 모르면 진행하지 마세요. 브리지는 상대 서비스의 약속을 강제할 수 없습니다.
@@ -54,7 +60,7 @@ POST 요청은 `A2A-Version: 1.0`을 보내고 `Content-Type`와 `Accept`에 `ap
 {"message":{"role":"ROLE_AGENT","messageId":"reply-123","parts":[{"text":"Open until 18:00"}]}}
 ```
 
-[예제 서버](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py)는 다른 터미널에서 `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011`로 실행합니다. 예상 응답은 `Open until 18:00`입니다. 텍스트 한 부분을 담은 에이전트의 직접 메시지 하나만 지원합니다. Task, 스트리밍, JSON-RPC에는 별도 어댑터가 필요합니다.
+[예제 서버](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py)는 다른 터미널에서 `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011`로 실행합니다. 예상 응답은 `Open until 18:00`입니다. 텍스트 한 부분을 담은 에이전트의 직접 메시지 하나만 지원합니다. 비동기 결과는 아래 Task 모드를 사용하세요. 스트리밍과 JSON-RPC는 지원하지 않습니다.
 
 ## 계속 실행하기
 
@@ -82,4 +88,27 @@ reader = a2a_reader("https://agent.example/desk", token=os.getenv("ACP_UPSTREAM_
 provider = read_provider(reader, access_token=access_token, retention_s=60)
 ```
 
-SDK의 ASGI 어댑터에도 같은 제공자를 사용할 수 있습니다. MCP는 `mcp_reader(["python", "catalog.py"], "stock")`로 바꾸세요. 영어 `acp.continuity.answer.v1` 계약을 제공합니다. 용도별로 신뢰할 수 있는 제공자 그룹을 분리하세요. 자체 서명과 쓰기 작업은 지원하지 않습니다.
+SDK의 ASGI 어댑터에도 같은 제공자를 사용할 수 있습니다. MCP는 `mcp_reader(["python", "catalog.py"], "stock")`로 바꾸세요. 영어 `acp.continuity.answer.v1` 계약을 제공합니다. 용도별로 신뢰할 수 있는 제공자 그룹을 분리하세요. 쓰기는 아래의 별도 승인 경로를 사용합니다.
+
+## 작업 승인
+
+한 작업과 한 계정으로 제한된 신뢰할 수 있는 엔드포인트를 사용하세요. 실제 인자를 비공개 JSON 파일에 담고 reservation, payment, message 중 하나를 선택하세요. 수취인, 통화, 수수료, 취소 조건, 날짜, 수신자 등 해당 조건을 확인하세요. 중요한 조건이 누락되면 승인하지 마세요. 비밀키나 카드 정보는 넣지 마세요. 예제는 가상 샌드박스 주소를 사용합니다.
+
+```sh
+echo '{"to":"demo@example.invalid","body":"Review the attached plan."}' > message.json
+acp-bridge --action message --id demo-001 --retention 60 --input message.json --mcp send --mcp-url https://sandbox.example/mcp
+```
+
+외부 요청 전에 터미널에 대상과 인자, 제안 조건이 표시됩니다. 확인 코드를 한 번 입력하거나 거절하세요. MCP에는 도구 인자가, A2A에는 데이터 파트가 전달됩니다. 작업 이름은 스키마를 변환하거나 가맹점 약속을 강제하지 않습니다. 해당 형식을 지원하는 서비스만 사용하세요. 브리지 비용은 거래 총액과 별개입니다.
+
+## 재전송 없이 결과 회수
+
+A2A 1.0 Task 또는 MCP 2025-11-25 Tasks를 지원하는 경우에만 --task를 붙이세요. 비동기 읽기는 --action 대신 --read-only를 사용합니다. 최초 승인은 상태 조회까지 포함합니다. 같은 명령에 --resume을 추가하면 대기 중인 결과를 조회합니다. 예제는 처음에 기다리지 않습니다. 완료된 Task는 텍스트 결과물 하나 또는 선택된 MCP 텍스트 필드를 반환해야 합니다.
+
+```sh
+echo '{"date":"2030-01-01","rooms":1,"totalMinor":15000,"currency":"USD"}' > stay.json
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays --resume
+```
+
+~/.acp/bridge의 로컬 기록에는 작업 ID, 요청 지문, 대기 중인 Task 참조가 저장됩니다. 이 디렉터리를 보호하세요. 복구에는 같은 로컬 기록, 인증 정보, 인자와 세션 간 Task를 유지하는 서버가 필요합니다. 처리 여부가 불분명하면 새 작업 전에 외부 서비스에서 확인하세요. 서비스 간 정확히 한 번 실행은 보장하지 않습니다.

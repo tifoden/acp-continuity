@@ -1,9 +1,11 @@
 # ACP Continuity for TypeScript
 
+The optional npm CLI uses the bundled Python bridge. Install uv or set ACP_PYTHON to a Python 3.11+ interpreter with mcp==2.3.0 for MCP. [Connect existing agents, approve a write and resume a Task](https://tifoden.github.io/acp-continuity/docs/bridge/).
+
 This Node.js 22+ ESM package implements both a home router and a read-only provider for the ACP Continuity 0.1 wire draft. Both work without Python or runtime dependencies.
 
 ```sh
-npm install acp-continuity-client@0.3.0-draft.1
+npm install acp-continuity-client@0.4.0-draft.1
 ```
 
 ## Try a real exchange
@@ -20,7 +22,7 @@ The last command starts a Python provider on a loopback port with a temporary to
 
 ## Use in an application
 
-Run `npm pack` after `npm ci` and install the resulting tarball in the consuming project. For example, from the consuming project run `npm install /path/to/acp-continuity-client-0.3.0-draft.1.tgz`. Configure a canonical HTTPS origin with no trailing slash or path and a distinct provider-issued bearer token for each peer. The example assumes that the provider implements the lookup skill used by the interoperability test.
+Run `npm pack` after `npm ci` and install the resulting tarball in the consuming project. For example, from the consuming project run `npm install /path/to/acp-continuity-client-0.4.0-draft.1.tgz`. Configure a canonical HTTPS origin with no trailing slash or path and a distinct provider-issued bearer token for each peer. The example assumes that the provider implements the lookup skill used by the interoperability test.
 
 ```ts
 import { Router } from "acp-continuity-client";

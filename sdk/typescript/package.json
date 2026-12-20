@@ -1,6 +1,6 @@
 {
   "name": "acp-continuity-client",
-  "version": "0.3.0-draft.1",
+  "version": "0.4.0-draft.1",
   "description": "ACP Continuity 0.1 router and read provider for Node.js",
   "license": "Apache-2.0",
   "type": "module",
@@ -14,12 +14,14 @@
       "import": "./dist/index.js"
     }
   },
+  "bin": {"acp-bridge":"bridge.mjs"},
   "files": [
+    "bridge.mjs",
     "dist"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "prepack": "npm run build",
+    "prepack": "npm run build && node pack-bridge.mjs",
     "test": "npm run build && node --test test/client.test.mjs test/provider.test.mjs",
     "test:interop": "npm run build && python3 -B test/interop.py"
   },

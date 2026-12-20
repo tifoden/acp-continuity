@@ -29,6 +29,7 @@
   "groupTesting": "测试与运维",
   "groupProject": "项目",
   "quickstart": "快速开始",
+  "bridgeDesc": "一次授权写入，凭 ID 恢复 Task。",
   "bridge": "接入现有 MCP 或 A2A",
   "concepts": "核心概念",
   "python": "Python 教程",

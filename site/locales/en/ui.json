@@ -29,6 +29,7 @@
   "groupTesting": "Testing & operations",
   "groupProject": "Project",
   "quickstart": "Quickstart",
+  "bridgeDesc": "Approve a write once and resume a Task by ID.",
   "bridge": "Existing MCP or A2A",
   "concepts": "Core concepts",
   "python": "Python tutorial",

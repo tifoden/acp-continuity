@@ -29,6 +29,7 @@
   "groupTesting": "テストと運用",
   "groupProject": "プロジェクト",
   "quickstart": "クイックスタート",
+  "bridgeDesc": "書き込みを一度承認し、ID で Task を再開します。",
   "bridge": "既存の MCP・A2A 連携",
   "concepts": "基本概念",
   "python": "Python チュートリアル",

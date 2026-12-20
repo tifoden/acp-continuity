@@ -20,14 +20,14 @@ const sdkList = [
     "Python",
     "3.11+",
     "docs/python-sdk/",
-    "python3 -m pip install acp-continuity==0.3.0a1",
+    "python3 -m pip install acp-continuity==0.4.0a1",
   ],
   [
     "typescript",
     "TypeScript",
     "Node 22+",
     "docs/typescript-sdk/",
-    "npm install acp-continuity-client@0.3.0-draft.1",
+    "npm install acp-continuity-client@0.4.0-draft.1",
   ],
   [
     "go",
@@ -159,7 +159,7 @@ function sdkPage(t, site) {
     if (results.length !== 2 || report.failed || !report.passed)
       throw new Error(key + " missing evidence");
     return `<section class="sdkLine"><div><h2>${name}</h2><small>${runtime} · ${t.home}${both ? " + " + t.provider : ""}</small>
-      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.3.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.3.0-draft.1") : ""}</div>
+      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.4.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.4.0-draft.1") : ""}</div>
       ${code(t, name === "Swift" ? "Package.swift" : t.install, command)}
       <div>${a(report.passed + " / " + report.passed, site + "wire/evidence/" + key + ".json")}<small>${results.map((c) => (c.provider === "typescript" ? "TypeScript" : "Python")).join(" + ")}</small></div>
      </section>`;
@@ -179,7 +179,7 @@ function recordPage(t, site) {
   return `<div class="benchButtons directoryLinks">${a(t.recordGuide, repo + "/blob/main/docs/TRUST.md")}${a(t.recordJoin, repo + "/discussions/1")}</div>
  <section class="bench" id="routing"><div><div class="kicker">ACP Router</div><h2>${t.routesTitle}</h2>
  ${a(t.source,repo + "/blob/main/integrations/router/FEDERATION.md")}${a("benchmark.json",repo + "/blob/main/integrations/router/benchmark.json")}</div>
- <div><h3>DeepWiki + Devin</h3><p>${t.routesRun}</p><h3>ACP 0.1 · HTTP</h3><p>${t.routesWire}</p><h3>A2A Task</h3><p>${t.routesTask}</p></div></section>
+ <div><h3><a href="../docs/bridge/">ACP Bridge</a></h3><p>${t.bridgeDesc}</p><h3>ACP Router</h3><p>${t.routesRun}</p><h3>ACP 0.1 · HTTP</h3><p>${t.routesWire}</p><h3>A2A Task</h3><p>${t.routesTask}</p></div></section>
  <section class="bench" id="poppy"><div><div class="kicker">2026-12-18 · Poppy</div><h2>${t.poppy}</h2>
  ${a(t.poppyGuide, "../docs/poppy/")}${a(t.source, repo + "/tree/f1cfd0f/integrations/router/poppy")}</div>
  <div><h3>Grok Bot → Stays</h3><p>${t.roomsResult}</p>

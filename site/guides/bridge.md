@@ -1,15 +1,21 @@
 # Add ACP to an existing agent
 
-Wrap a single read-only MCP tool or an A2A specialist without editing its server. The bridge negotiates an ACP 0.1 offer over loopback HTTP, then sends the question only to the accepted specialist. You need Python 3.11+, Git and uv. Use a new directory.
+Use existing MCP tools and A2A agents without changing their server code. Start with a read or review a single action. A compatible server can return a Task for later collection.
 
 ## Install
 
-This preview is pinned to a Git commit. The published 0.3.0a1 wheel predates this command.
+Choose Python 3.11+ or Node 22+. Both commands install the same CLI. The npm launcher needs uv or a Python interpreter selected via ACP_PYTHON with mcp==2.3.0 for MCP. The JavaScript SDK itself needs only Node.
 
 ```sh
-uv venv --python 3.13
-uv pip install 'acp-continuity[mcp] @ git+https://github.com/tifoden/acp-continuity.git@f11ab924d9cf3f0360356bbe399f2e4703e88aab'
+python3 -m venv .venv
 . .venv/bin/activate
+python -m pip install 'acp-continuity[mcp]==0.4.0a1'
+```
+
+```sh
+npm install acp-continuity-client@0.4.0-draft.1
+npx acp-bridge --help
+export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 Choose one path. Only use a trusted, isolated upstream already restricted to reads. The examples assume no charge and zero retention. Set `--retention` to the actual maximum seconds and `--price` to the price in micros. Stop if you cannot establish these terms. The bridge cannot enforce the upstream's declarations.
@@ -54,7 +60,7 @@ The POST sends `A2A-Version: 1.0` with `Content-Type` and `Accept` set to `appli
 {"message":{"role":"ROLE_AGENT","messageId":"reply-123","parts":[{"text":"Open until 18:00"}]}}
 ```
 
-The [sample server](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py) runs with `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011` in another terminal. Expect `Open until 18:00`. This binding accepts one direct agent message containing one text part. Tasks, streaming and JSON-RPC require another adapter.
+The [sample server](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/desk.py) runs with `uv run --no-project --with a2a-sdk==1.4.1 python desk.py 8011` in another terminal. Expect `Open until 18:00`. This binding accepts one direct agent message containing one text part. Use the Task mode below for delayed results. Streaming and JSON-RPC are outside this binding.
 
 ## Keep it running
 
@@ -82,4 +88,27 @@ reader = a2a_reader("https://agent.example/desk", token=os.getenv("ACP_UPSTREAM_
 provider = read_provider(reader, access_token=access_token, retention_s=60)
 ```
 
-Use the same provider with the SDK's ASGI adapter. For MCP, substitute `mcp_reader(["python", "catalog.py"], "stock")`. The bridge exposes the English `acp.continuity.answer.v1` contract. Use separate trusted pools for different purposes. It does not turn an upstream into a native signer or support writes.
+Use the same provider with the SDK's ASGI adapter. For MCP, substitute `mcp_reader(["python", "catalog.py"], "stock")`. The bridge exposes the English `acp.continuity.answer.v1` contract. Use separate trusted pools for different purposes. For writes use the separate reviewed path below.
+
+## Review an action
+
+Use a trusted endpoint restricted to one operation and account. Put the exact upstream arguments in a private JSON file. Use reservation, payment or message. Verify all terms including payee, currency, fees, cancellation, dates or recipient as applicable. Do not approve if any consequential term is missing. Never include secrets or card data. The example uses a fictional sandbox endpoint.
+
+```sh
+echo '{"to":"demo@example.invalid","body":"Review the attached plan."}' > message.json
+acp-bridge --action message --id demo-001 --retention 60 --input message.json --mcp send --mcp-url https://sandbox.example/mcp
+```
+
+The terminal shows the destination, arguments and proposed terms before any upstream request. Type the displayed code once or decline. MCP receives the exact tool arguments. A2A receives a data part. The operation label does not translate schemas or enforce a merchant contract. Only use a service that accepts this payload. The bridge price is separate from the transaction total.
+
+## Resume without resubmission
+
+Add --task only for an A2A 1.0 Task endpoint or MCP 2025-11-25 Tasks tool. Use --read-only instead of --action for asynchronous reads. The initial review covers polling. Repeat the identical command with --resume to retrieve a pending result. The example requests no initial wait. A successful Task must return one text artifact or selected MCP text field.
+
+```sh
+echo '{"date":"2030-01-01","rooms":1,"totalMinor":15000,"currency":"USD"}' > stay.json
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays
+acp-bridge --action reservation --task --wait 0 --id stay-001 --retention 60 --input stay.json --a2a https://sandbox.example/stays --resume
+```
+
+The local journal in ~/.acp/bridge stores operation IDs, request fingerprints and pending task references. Protect this directory. Recovery requires the same local state, credential, parameters and a server that retains the Task across sessions. If submission is uncertain, reconcile with the service before any new operation. No cross-service exactly-once guarantee.

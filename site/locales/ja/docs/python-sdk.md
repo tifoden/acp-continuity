@@ -1,9 +1,11 @@
 # Python SDK
 
-[PyPI · 0.3.0a1](https://pypi.org/project/acp-continuity/0.3.0a1/)
+MCP を使うには mcp オプションを追加します。 [ACP Bridge](https://tifoden.github.io/acp-continuity/docs/bridge/).
+
+[PyPI · 0.4.0a1](https://pypi.org/project/acp-continuity/0.4.0a1/)
 
 ```sh
-python3 -m pip install acp-continuity==0.3.0a1
+python3 -m pip install acp-continuity==0.4.0a1
 ```
 
 Python 3.11 以降の仮想環境で、チェックアウトしたコードを `python -m pip install .` でインストールするか、付属の wheel をインストールします。配布名は `acp-continuity`、インポート名は `acp_continuity` です。サードパーティーの実行時依存関係は不要です。リファレンス実装のトランスポートは同期式です。非同期ホストでは `asyncio.to_thread` を使って委任処理を実行します。

@@ -26,6 +26,7 @@ matrix: typescript
 	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
 
 bridge-check:
+	$(UV) --with mcp==2.3.0 python -B examples/bridge/actions_check.py
 	$(UV) --with mcp==2.3.0 --with a2a-sdk==1.4.1 --with uvicorn python -B examples/bridge/check.py
 
 connect-check: bridge-check
