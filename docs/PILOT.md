@@ -1,6 +1,6 @@
 # Run a 45-minute independent interoperability pilot
 
-Use this pilot to check how an **Agent Connect Protocol (ACP)** implementation compares offers, shares a question with one specialist and handles a repeated request. Bring a home agent, a provider or both. Record what each side received and which operations ran.
+Use this pilot to check how an **Agent Coordination Protocol (ACP)** implementation compares offers, shares a question with one specialist and handles a repeated request. Bring a home agent, a provider or both. Record what each side received and which operations ran.
 
 **Target** [v0.2.0-draft.1](https://github.com/tifoden/acp-continuity/releases/tag/v0.2.0-draft.1) · [wire 0.1](../spec/PROTOCOL.md) · A2A 1.0 HTTP+JSON · `org.example.lookup.v1` · synthetic data only.
 
@@ -98,4 +98,4 @@ A report digest identifies the file. It cannot authenticate the submitter. The h
 
 **MCP distribution.** An existing host can try the [read-only MCP bridge](../integrations/consult/README.md). The [MCP Registry](https://modelcontextprotocol.io/registry/about) catalogs publicly installable or reachable MCP servers. A bridge publisher can prepare `server.json` and follow the [package ownership checks](https://modelcontextprotocol.io/registry/package-types). Keep private peer configurations and credentials local. The [ACP provider catalog](../registry/README.md) describes provider candidates under a different trust model.
 
-Identify the profile in reports as **Agent Connect Protocol (ACP)**, A2A extension **ACP Continuity** version `0.1`, and include the full [extension URI](../spec/fixtures/card.json). This distinguishes the profile from [AGNTCY’s Agent Connect Protocol](https://github.com/agntcy/acp-spec), a separate specification with the same name. The initials also refer to [Agent Client Protocol](https://agentclientprotocol.com/get-started/introduction), [Agentic Commerce Protocol](https://www.agenticcommerce.dev/) and the archived [Agent Communication Protocol](https://github.com/i-am-bee/acp), which joined A2A.
+Identify the profile in reports as **Agent Coordination Protocol (ACP)**, A2A extension **ACP Continuity** version `0.1`, and include the full [extension URI](../spec/fixtures/card.json). This distinguishes the profile from [AGNTCY’s Agent Coordination Protocol](https://github.com/agntcy/acp-spec), a separate specification with the same name. The initials also refer to [Agent Client Protocol](https://agentclientprotocol.com/get-started/introduction), [Agentic Commerce Protocol](https://www.agenticcommerce.dev/) and the archived [Agent Communication Protocol](https://github.com/i-am-bee/acp), which joined A2A.

@@ -613,3 +613,15 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
  .docs article { animation: arrive .26s ease-out }
  body,.top,.stage,.rail,.lab-grid,.controls { transition:background-color .23s ease,color .23s ease }
 }
+
+@media (max-width: 420px) {
+  .home .cover .label-line {
+    flex-wrap: wrap;
+    gap: 7px;
+    font-size: 12px;
+  }
+  .home .cover .label-line b {
+    padding-right: 7px;
+    font-size: 13px;
+  }
+}

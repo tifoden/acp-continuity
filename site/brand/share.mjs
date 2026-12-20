@@ -11,7 +11,7 @@ function font(name) {
     src: url(data:font/woff2;base64,${bytes.toString("base64")}) format("woff2"); }`;
 }
 
-const logo = readFileSync(new URL("acp.svg", import.meta.url), "utf8");
+const logo = readFileSync(new URL("symbol.svg", import.meta.url), "utf8");
 const browser = await launch();
 try {
   const page = await browser.newPage({
@@ -22,13 +22,14 @@ try {
       ${font("google-sans-flex")}
       ${font("inter")}
       body { margin: 0; background: white; color: #111214 }
-      header svg { position: absolute; left: 70px; top: 60px; width: 316px; height: auto }
+      header { position: absolute; left: 70px; top: 60px; display:flex; gap: 14px; align-items:center; font: 520 26px google-sans-flex; letter-spacing:-.035em }
+      header svg { width: 48px; height: auto }
       main { position: absolute; left: 70px; top: 164px }
       h1 { margin: 0 0 36px -5px; font: 530 116px/.98 google-sans-flex; letter-spacing: -.065em }
       p { margin: 0; font: 420 30px/1.34 inter; letter-spacing: -.03em; color: #34373c }
       aside svg { position: absolute; width: 540px; right: 46px; top: 155px }
     </style>
-    <header>${logo}</header>
+    <header>${logo}Agent Coordination Protocol</header>
     <main><h1>ACP<br>Continuity</h1><p>An open protocol for delegating<br>work across AI services.</p></main>
     <aside>${drawing()}</aside>
   </html>`);

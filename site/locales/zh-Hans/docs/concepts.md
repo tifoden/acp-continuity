@@ -46,7 +46,7 @@
 
 ACP 使用 [A2A 扩展](https://a2a-protocol.org/latest/topics/extensions/)在发送图书标识符前协商费用和共享范围。双方需要直接支持相同的扩展和技能，或通过获得授权的适配器接入。图书馆可以调用已获授权的 MCP 工具查书。MCP 宿主也可以通过 ACP 桥向专业智能体提问。
 
-通信规范以 **ACP Continuity 0.1** 的名称发布。连接时请核对[扩展 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)。[AGNTCY 的 Agent Connect Protocol](https://github.com/agntcy/acp-spec) 是另一套独立的规范。
+通信规范以 **ACP Continuity 0.1** (Agent Coordination Protocol) 的名称发布。连接时请核对[扩展 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)。[AGNTCY 的 Agent Connect Protocol](https://github.com/agntcy/acp-spec) 是另一套独立的规范。
 
 如需使用已连接的服务，请参阅 [Poppy 集成指南](./poppy.md)。
 

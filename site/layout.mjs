@@ -55,7 +55,7 @@ export function layout({
   <nav aria-label="${t.language}">${languages.map((l) => `<a lang="${l.lang}" hreflang="${l.lang}" href="${site}${l.path}${slug}" ${l.lang === lang ? 'aria-current="page"' : ""}>${l.label}</a>`).join("")}</nav></details>`;
   const full =
     title === "ACP"
-      ? "ACP Continuity — Agent Connect Protocol"
+      ? "ACP Continuity — Agent Coordination Protocol"
       : title.includes("ACP Continuity") ? title : title + " · ACP Continuity";
   const nav = [
     ["docs/", t.documentation],
@@ -73,7 +73,7 @@ export function layout({
 <html lang="${lang}" data-root="${p}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#121212"><script>try{document.documentElement.dataset.theme=localStorage.getItem("acp-theme")||"dark"}catch{}</script>
 <link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${site}assets/touch.png"><link rel="canonical" href="${url}">
-<meta property="og:site_name" content="ACP Continuity"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png?v=continuity"><meta property="og:image:alt" content="ACP Continuity — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="ACP Continuity"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png?v=coordination"><meta property="og:image:alt" content="ACP Continuity — Agent Coordination Protocol"><meta name="twitter:card" content="summary_large_image">
 ${alternate}
 <link rel="alternate" hreflang="x-default" href="${base}/${slug}">
 <link rel="preload" href="${site}assets/Inter.woff2" as="font" type="font/woff2" crossorigin>

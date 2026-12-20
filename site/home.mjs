@@ -32,7 +32,7 @@ export function overview({ t, lang, path }, icon) {
     .join("");
   return `
 <section class="wrap cover">
-  <div class="label-line"><b>ACP Continuity</b><span>Agent Connect Protocol</span></div>
+  <div class="label-line"><b>ACP Continuity</b><span>Agent Coordination Protocol</span></div>
   <div class="opening">
     <h1>${t.headingA}<br>${t.headingB}</h1>
     <p><strong>${t.pitch}</strong> ${t.brief}</p>

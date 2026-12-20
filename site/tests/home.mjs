@@ -51,7 +51,7 @@ async function fits(page) {
 
 async function checkBrand(page, cdp, base) {
   assert.equal(await page.locator(".top .brand").innerText(), "ACP Continuity");
-  assert.equal(await page.title(), "ACP Continuity — Agent Connect Protocol");
+  assert.equal(await page.title(), "ACP Continuity — Agent Coordination Protocol");
   assert.equal(await page.locator('meta[property="og:site_name"]').getAttribute("content"), "ACP Continuity");
   const logo = page.locator(".top .brand img");
   await logo.waitFor();

@@ -46,7 +46,7 @@ If the connection drops after acceptance, the note might already exist. Preserve
 
 ACP uses [A2A extensions](https://a2a-protocol.org/latest/topics/extensions/) to agree on terms before sending the book identifier. The home and provider must support the same extension and skill, directly or through an authorized adapter. A provider can call a permitted MCP tool to look up the book. An MCP host can also use the ACP bridge to ask a specialist for an answer.
 
-The wire profile is published as **ACP Continuity 0.1**. Match its [extension URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) when connecting. [AGNTCY's Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification.
+The wire profile is published as **ACP Continuity 0.1** (Agent Coordination Protocol). Match its [extension URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) when connecting. [AGNTCY's Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification.
 
 For a connected service, follow the [Poppy integration guide](./poppy.md).
 

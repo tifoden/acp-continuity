@@ -46,7 +46,7 @@ ACP를 쓰면 비서는 대화와 선호 사항, 계획을 한곳에 유지하�
 
 ACP는 [A2A 확장](https://a2a-protocol.org/latest/topics/extensions/)을 이용해 책의 식별자를 보내기 전에 비용과 공유 범위를 협의합니다. 양측이 같은 확장과 스킬을 지원하거나 권한을 받은 어댑터가 이를 처리해야 합니다. 도서관은 접근 권한이 있는 MCP 도구로 책을 찾을 수 있습니다. MCP 호스트에서도 ACP 브리지를 통해 전문 에이전트에게 질문할 수 있습니다.
 
-통신 규격의 공개 명칭은 **ACP Continuity 0.1**입니다. 연결할 때 [확장 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)를 확인하세요. [AGNTCY의 Agent Connect Protocol](https://github.com/agntcy/acp-spec)은 별개의 규격입니다.
+통신 규격의 공개 명칭은 **ACP Continuity 0.1** (Agent Coordination Protocol)입니다. 연결할 때 [확장 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json)를 확인하세요. [AGNTCY의 Agent Connect Protocol](https://github.com/agntcy/acp-spec)은 별개의 규격입니다.
 
 이미 연결한 서비스를 활용하려면 [Poppy 연동 가이드](./poppy.md)를 참고하세요.
 

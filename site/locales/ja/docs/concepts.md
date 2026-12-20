@@ -46,7 +46,7 @@ ACP を使うと、アシスタントは会話、好み、予定を一か所に�
 
 ACP は [A2A の拡張](https://a2a-protocol.org/latest/topics/extensions/)を使い、書籍の識別子を送る前に料金や共有範囲を取り決めます。双方が同じ拡張とスキルに直接対応するか、認可されたアダプターを使う必要があります。図書館は許可された MCP ツールで検索できます。MCP ホストからも ACP ブリッジを経由して専門のエージェントに質問できます。
 
-通信仕様は **ACP Continuity 0.1** として公開されています。接続時に[拡張 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) を確認してください。[AGNTCY の Agent Connect Protocol](https://github.com/agntcy/acp-spec) は別の仕様です。
+通信仕様は **ACP Continuity 0.1** (Agent Coordination Protocol) として公開されています。接続時に[拡張 URI](https://github.com/tifoden/acp-continuity/blob/main/spec/fixtures/card.json) を確認してください。[AGNTCY の Agent Connect Protocol](https://github.com/agntcy/acp-spec) は別の仕様です。
 
 接続済みのサービスを利用するには [Poppy 連携ガイド](./poppy.md)をご覧ください。
 
