@@ -229,7 +229,13 @@ export async function signedTransition(self, state, op, data, transition) {
   }
   const g = await validateGrant(ring, proof, channel, item);
   const result = transition(state, op, data, time);
-  if (op === "claim") check(!result.job || result.job === item.job);
+  if (op === "claim" && result.job) {
+    check(result.job === item.job);
+    item.claimedAt = time;
+  }
+  if (op === "result" && result.status === "pending")
+    result.phase =
+      item.status === "claimed" ? "receiver_processing" : "awaiting_receiver";
   if (op === "complete" && result.status === "completed") {
     proof.receipt = await sign(env, proof.rev, {
       op: "receipt",
@@ -241,7 +247,15 @@ export async function signedTransition(self, state, op, data, transition) {
       request: await hash(g),
       price: 0,
       revision: g.revision,
-      output: { answer: item.answer, job: item.job },
+      output: {
+        answer: item.answer,
+        job: item.job,
+        ...(Number.isSafeInteger(item.claimedAt) && {
+          queuedMs: String(item.queuedAt),
+          claimedMs: String(item.claimedAt),
+          completedMs: String(item.completed),
+        }),
+      },
       completed: Math.floor(item.completed / 1000),
     });
   }
@@ -258,7 +272,19 @@ export async function signedTransition(self, state, op, data, transition) {
         r.output.job === result.job &&
         r.output.answer === result.answer,
     );
+    const timing = {};
+    if (item.claimedAt !== undefined || r.output.claimedMs !== undefined) {
+      for (const [field, value] of Object.entries({
+        queuedMs: item.queuedAt,
+        claimedMs: item.claimedAt,
+        completedMs: item.completed,
+      })) {
+        check(Number.isSafeInteger(value) && r.output[field] === String(value));
+        timing[field] = value;
+      }
+    }
     result.signed = {
+      ...timing,
       by: "ACP Router",
       verified: true,
       epoch: ring.revision,

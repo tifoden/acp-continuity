@@ -91,3 +91,9 @@ A single durable authority serializes rotation and signing. Each inbox obtains f
 POST with X-ACP-Action set to probe exercises two isolated durable inboxes with synthetic jobs and no external dispatch. Run before and after a rotation. Both epochs should advance and both prior results should be unavailable. A second probe should report completed for the new generation. The probe tests distinct objects and does not assert geographic separation.
 
 Run `node --test integrations/router/cloud-signed.test.mjs` for tamper and replay checks. With esbuild and Miniflare supporting the programmatic workers configuration on NODE_PATH, run `node integrations/router/verify_worker.cjs` for concurrent rotation, MCP collection and existing operation checks.
+
+### Distinguish waiting from execution
+
+For public reads, pending results include `phase`. An `awaiting_receiver` job is queued. A `receiver_processing` job has been claimed. If a queue stalls, check that the paired monitor is awake, can reach its existing watch endpoint and observes the correct account. Restore the original monitor and keep collecting the same job. Never start a second worker for an already claimed job. A local monitor can miss a full job lifetime during suspension. For unattended operation use an always-on receiver or a provider-supported wake endpoint.
+
+Newly claimed reads bind three decimal Unix millisecond strings to the receipt output. The verified MCP summary returns those times as numbers. `queuedMs` is admission, `claimedMs` is receiver pickup and `completedMs` is accepted completion. To measure concurrent handling, subtract the latest claim from the earliest completion. A positive difference indicates overlapping claim windows subject to clock skew between inboxes. This does not measure time inside an external API. Older receipts can omit timing fields.

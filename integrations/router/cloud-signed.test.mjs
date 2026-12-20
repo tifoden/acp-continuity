@@ -25,7 +25,9 @@ test("inbox binds route, grant, result, receipt and current generation", async (
     edit(fake.jobs[0]);
     await assert.rejects(run("claim", {}, fake));
   }
+  assert.equal((await run("result", { job })).phase, "awaiting_receiver");
   assert.equal((await run("claim")).job, job);
+  assert.equal((await run("result", { job })).phase, "receiver_processing");
   assert.equal(
     (await run("complete", { job, answer: "branch main", validate: "plain" }))
       .status,
@@ -33,8 +35,13 @@ test("inbox binds route, grant, result, receipt and current generation", async (
   );
   const result = await run("result", { job });
   assert.equal(result.signed.verified, true);
+  assert.ok(
+    result.signed.queuedMs <= result.signed.claimedMs &&
+      result.signed.claimedMs <= result.signed.completedMs,
+  );
   assert.deepEqual(await run("result", { job }), result);
   for (const edit of [
+    (j) => j.claimedAt++,
     (j) => delete j.proof,
     (j) => (j.answer = "altered"),
     (j) => (j.proof.receipt.body.output.answer = "altered"),
