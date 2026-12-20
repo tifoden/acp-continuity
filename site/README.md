@@ -45,7 +45,7 @@ The English specification and schemas remain authoritative. Translations are pro
 3. Supply synthetic JSON input and exactly the required context. Review the destination and values before approving. Editing the payload invalidates the preview. If a result is missing, check the provider before trying again.
 4. Expand the log to inspect message bodies locally. Exported checks include origins, stages, timings, status and outcomes. Clear the session when done. A successful exchange verifies the observed messages. Use the [full provider probe](../spec/README.md#test-another-provider) separately for negative tests including replay and principal isolation.
 
-To try this with the published SDK, download [provider.mjs](provider.mjs) into an empty directory, install `acp-continuity-client@0.2.0-draft.1` with npm and run `node provider.mjs`. Set `PLAYGROUND_ORIGIN=http://127.0.0.1:4321` for local preview. Stop the process to revoke its temporary token.
+To try this with the published SDK, download [provider.mjs](provider.mjs) into an empty directory, install `acp-continuity-client@0.3.0-draft.1` with npm and run `node provider.mjs`. Set `PLAYGROUND_ORIGIN=http://127.0.0.1:4321` for local preview. Stop the process to revoke its temporary token.
 
 **Local examples** runs the home router and three local worker providers. The provider records are fixtures. No API keys, hosted model or billing account are needed. See [browser tests](tests/README.md) for full scenario and wire validation.
 

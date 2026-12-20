@@ -20,14 +20,14 @@ const sdkList = [
     "Python",
     "3.11+",
     "docs/python-sdk/",
-    "python3 -m pip install acp-continuity==0.2.0a1",
+    "python3 -m pip install acp-continuity==0.3.0a1",
   ],
   [
     "typescript",
     "TypeScript",
     "Node 22+",
     "docs/typescript-sdk/",
-    "npm install acp-continuity-client@0.2.0-draft.1",
+    "npm install acp-continuity-client@0.3.0-draft.1",
   ],
   [
     "go",
@@ -159,7 +159,7 @@ function sdkPage(t, site) {
     if (results.length !== 2 || report.failed || !report.passed)
       throw new Error(key + " missing evidence");
     return `<section class="sdkLine"><div><h2>${name}</h2><small>${runtime} · ${t.home}${both ? " + " + t.provider : ""}</small>
-      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.2.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.2.0-draft.1") : ""}</div>
+      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.3.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.3.0-draft.1") : ""}</div>
       ${code(t, name === "Swift" ? "Package.swift" : t.install, command)}
       <div>${a(report.passed + " / " + report.passed, site + "wire/evidence/" + key + ".json")}<small>${results.map((c) => (c.provider === "typescript" ? "TypeScript" : "Python")).join(" + ")}</small></div>
      </section>`;

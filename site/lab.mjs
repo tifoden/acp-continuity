@@ -28,7 +28,7 @@ Access-Control-Allow-Headers: Authorization, Content-Type, A2A-Version, A2A-Exte
 <p role="status" id="note">${t.idleLive}</p>
 <div id="events"></div><ol id="plan"><li>GET  /.well-known/agent-card.json</li><li>propose → offer / decline</li><li>accept → result</li></ol><details class="help"><summary>${t.quickstart} · Node.js 22+</summary>
 <a href="${site}assets/provider.mjs" download>provider.mjs ↓</a>
-<pre>npm install acp-continuity-client@0.2.0-draft.1
+<pre>npm install acp-continuity-client@0.3.0-draft.1
 <span id="startCommand"></span>node provider.mjs</pre><p>${t.fixtureLive}</p></details>
 <section id="consent" hidden><h3>${t.reviewLive}</h3><p id="destination"></p><pre id="preview"></pre><div class="actions"><button class="primary button" id="approve">${t.onceLive}</button><button id="cancel">${t.cancelLive}</button></div></section>
 <section id="output" hidden><h3>${t.returnLive}</h3><pre id="returned"></pre></section>

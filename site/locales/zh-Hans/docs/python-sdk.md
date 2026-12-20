@@ -1,9 +1,9 @@
 # Python SDK
 
-[PyPI · 0.2.0a1](https://pypi.org/project/acp-continuity/0.2.0a1/)
+[PyPI · 0.3.0a1](https://pypi.org/project/acp-continuity/0.3.0a1/)
 
 ```sh
-python3 -m pip install acp-continuity==0.2.0a1
+python3 -m pip install acp-continuity==0.3.0a1
 ```
 
 在 Python 3.11 或更高版本的虚拟环境中，用 `python -m pip install .` 安装本地仓库副本，或安装随附的 wheel 包。发行包名为 `acp-continuity`，导入名为 `acp_continuity`。运行时不需要第三方依赖。参考传输实现采用同步方式。在异步宿主中，请使用 `asyncio.to_thread` 包装委托调用。
