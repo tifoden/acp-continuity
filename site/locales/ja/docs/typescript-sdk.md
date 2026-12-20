@@ -5,7 +5,7 @@ npm CLI は同梱の Python ブリッジを使います。uv を入れるか ACP
 この Node.js 22 以降向け ESM パッケージは、ACP Continuity 通信仕様 0.1 ドラフトに対応したホームエージェントのルーターと読み取り専用プロバイダーを実装しています。どちらも Python や追加の実行時依存関係なしで動作します。
 
 ```sh
-npm install acp-continuity-client@0.4.0-draft.1
+npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz
 ```
 
 ## 実際の通信を試す

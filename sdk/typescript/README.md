@@ -5,7 +5,7 @@ The optional npm CLI uses the bundled Python bridge. Install uv or set ACP_PYTHO
 This Node.js 22+ ESM package implements both a home router and a read-only provider for the ACP Continuity 0.1 wire draft. Both work without Python or runtime dependencies.
 
 ```sh
-npm install acp-continuity-client@0.4.0-draft.1
+npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz
 ```
 
 ## Try a real exchange

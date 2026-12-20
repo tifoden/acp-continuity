@@ -244,7 +244,7 @@ async function checkEvidence(page, full) {
   );
   assert.equal(
     await rows.nth(1).locator("pre code").textContent(),
-    "npm install acp-continuity-client@0.4.0-draft.1",
+    "npm install https://github.com/tifoden/acp-continuity/releases/download/v0.4.0-draft.1/acp-continuity-client-0.4.0-draft.1.tgz",
   );
   for (const sdk of sdks) {
     const row = rows.filter({
@@ -335,7 +335,8 @@ async function visit(page, { path, lang }, width) {
       await checkEvidence(page, full);
     } else if (section === "evidence") {
       assert.equal(await page.locator(".bench").count(), 6);
-      assert.equal(await page.locator("#routing h3").count(), 3);
+      assert.equal(await page.locator("#routing h3").count(), 4);
+      assert.equal(await page.locator('#routing a[href$="docs/bridge/"]').count(), 1);
       assert.equal(await page.locator('#routing a[href$="/benchmark.json"]').count(), 1);
       assert.equal(await page.locator("#poppy h3").count(), 3);
       const packet = "wire/acp-spec-0.1.zip";
