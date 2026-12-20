@@ -18,9 +18,11 @@ where = ["src"]
 acp_continuity = ["py.typed", "extensions.schema.json"]
 
 [project.optional-dependencies]
+mcp = ["mcp==2.3.0"]
 signed = ["cryptography>=44", "jsonschema>=4.23"]
 
 [project.scripts]
+acp-bridge = "acp_continuity.bridge:main"
 acp-adapt = "acp_continuity.adapt:main"
 acp-registry = "acp_continuity.registry:main"
 

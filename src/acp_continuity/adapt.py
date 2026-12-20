@@ -44,7 +44,7 @@ def _render(value: Any, question: str, seen: list[bool]) -> Any:
     return value
 
 
-def _post(origin: str, path: str, payload: bytes, key: str | None) -> w.Json:
+def _post(origin: str, path: str, payload: bytes, key: str | None, *, a2a=False) -> w.Json:
     url = urlsplit(origin)
     cls = (
         http.client.HTTPSConnection
@@ -53,6 +53,8 @@ def _post(origin: str, path: str, payload: bytes, key: str | None) -> w.Json:
     )
     conn = cls(url.netloc, timeout=20)
     headers = {"Content-Type": "application/json", "Accept": "application/json"}
+    if a2a:
+        headers.update({"Content-Type": w.MIME, "Accept": w.MIME, "A2A-Version": "1.0"})
     if key is not None:
         headers["Authorization"] = "Bearer " + key
     try:
@@ -60,7 +62,7 @@ def _post(origin: str, path: str, payload: bytes, key: str | None) -> w.Json:
         with conn.getresponse() as res:
             w.check(res.status == 200)
             w.check(
-                _media_type(res.getheader("Content-Type", ""), "application/json")
+                _media_type(res.getheader("Content-Type", ""), w.MIME if a2a else "application/json")
             )
             w.check(res.getheader("Content-Encoding", "identity") == "identity")
             n = res.length
