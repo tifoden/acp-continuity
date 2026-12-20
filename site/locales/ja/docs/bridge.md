@@ -2,6 +2,20 @@
 
 既存の MCP ツールや A2A エージェントをサーバーの変更なしで接続します。読み取りまたは個別承認から始めます。対応サーバーは後で取得できる Task を返します。
 
+## ACP Router
+
+Node.js 22.13 以降で複数の読み取りツールを接続します。scan はサーバーを起動しません。init で選択したコマンドは利用者の権限で実行されるので、先に設定を確認してください。
+
+```sh
+npm install acp-continuity-router@0.1.0
+npx acp-router scan
+npx acp-router init
+```
+
+信頼できるサーバーと読み取りツールを番号で選択します。保存後、表示された項目を MCP ホストに追加し再起動します。元の設定は保持します。ホストがツールを選ぶと Router が権限を確認し、呼び出しごとに一つの宛先へ送信します。書き込みには以下のブリッジを使います。
+
+[Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+
 ## インストール
 
 npm CLI は Node.js 22.13 以降のみで動作します。Python や uv は不要です。PyPI CLI は Python 3.11 以降に対応します。接続先は既存の環境で実行します。
@@ -9,7 +23,7 @@ npm CLI は Node.js 22.13 以降のみで動作します。Python や uv は不�
 ### Node.js
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```

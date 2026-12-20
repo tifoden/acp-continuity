@@ -5,7 +5,7 @@ npm CLI 仅需 Node.js 22.13 或更高版本，无需 Python 或 uv。PyPI CLI �
 这个适用于 Node.js 22.13 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 ```
 
 ## 尝试一次真实交互

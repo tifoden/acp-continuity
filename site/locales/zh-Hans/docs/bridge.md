@@ -2,6 +2,20 @@
 
 无需修改服务器即可连接现有的 MCP 工具和 A2A 智能体。可以从读取或单次审批开始。支持异步处理的服务器可以返回 Task。
 
+## ACP Router
+
+使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
+
+```sh
+npm install acp-continuity-router@0.1.0
+npx acp-router scan
+npx acp-router init
+```
+
+按编号选择可信服务器和只读工具。保存后将输出的条目添加到 MCP 主机并重启主机，保留原始配置。主机选择工具，Router 检查授权并为每次调用选择一个目标。需要逐次确认的写入请使用下方的桥接器。
+
+[Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+
 ## 安装
 
 npm CLI 仅需 Node.js 22.13 或更高版本，无需 Python 或 uv。PyPI CLI 使用 Python 3.11 或更高版本。服务端沿用原有运行环境。
@@ -9,7 +23,7 @@ npm CLI 仅需 Node.js 22.13 或更高版本，无需 Python 或 uv。PyPI CLI �
 ### Node.js
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```

@@ -2,6 +2,20 @@
 
 Use existing MCP tools and A2A agents without changing their server code. Start with a read or review a single action. A compatible server can return a Task for later collection.
 
+## ACP Router
+
+Use Node.js 22.13+ to connect multiple read tools. Scan reads local settings without starting servers. Inspect the source files before selecting any server in init. A selected command runs with your permissions.
+
+```sh
+npm install acp-continuity-router@0.1.0
+npx acp-router scan
+npx acp-router init
+```
+
+Choose trusted servers and read tools by number. Save and add the printed entry to your MCP host, then restart the host. Keep the original definitions available. The host chooses tools. The router checks grants and selects a single destination for each call. Use the separate bridge below for reviewed writes.
+
+[Docker setup](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [Measured results](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+
 ## Install
 
 The npm CLI runs on Node.js 22.13+ without Python or uv. The PyPI CLI runs on Python 3.11+. Each server keeps its own runtime.
@@ -9,7 +23,7 @@ The npm CLI runs on Node.js 22.13+ without Python or uv. The PyPI CLI runs on Py
 ### Node.js
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
 export PATH="$PWD/node_modules/.bin:$PATH"
 ```

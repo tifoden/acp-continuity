@@ -5,7 +5,7 @@ npm CLI는 Node.js 22.13 이상만으로 실행됩니다. Python이나 uv가 필
 이 Node.js 22.13 이상용 ESM 패키지는 ACP Continuity 0.1 통신 초안의 홈 에이전트 라우터와 읽기 전용 제공자를 모두 구현합니다.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 ```
 
 ## 실제 메시지 교환해 보기

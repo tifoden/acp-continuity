@@ -5,7 +5,7 @@ npm CLI は Node.js 22.13 以降のみで動作します。Python や uv は不�
 この Node.js 22.13 以降向け ESM パッケージは、ACP Continuity 通信仕様 0.1 ドラフトに対応したホームエージェントのルーターと読み取り専用プロバイダーを実装しています。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npm install acp-continuity-client@0.4.0-draft.2
 ```
 
 ## 実際の通信を試す

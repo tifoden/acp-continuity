@@ -27,7 +27,7 @@ const sdkList = [
     "TypeScript",
     "Node 22+",
     "docs/typescript-sdk/",
-    "npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz",
+    "npm install acp-continuity-client@0.4.0-draft.2",
   ],
   [
     "go",
@@ -159,7 +159,7 @@ function sdkPage(t, site) {
     if (results.length !== 2 || report.failed || !report.passed)
       throw new Error(key + " missing evidence");
     return `<section class="sdkLine"><div><h2>${name}</h2><small>${runtime} · ${t.home}${both ? " + " + t.provider : ""}</small>
-      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.4.0a1/") : key === "typescript" ? a("npm", "https://github.com/tifoden/acp-continuity/releases/tag/npm-v0.4.0-draft.2") : ""}</div>
+      ${a(t.sdkGuide, both ? "../" + url : url)}${key === "python" ? a("PyPI", "https://pypi.org/project/acp-continuity/0.4.0a1/") : key === "typescript" ? a("npm", "https://www.npmjs.com/package/acp-continuity-client/v/0.4.0-draft.2") : ""}</div>
       ${code(t, name === "Swift" ? "Package.swift" : t.install, command)}
       <div>${a(report.passed + " / " + report.passed, site + "wire/evidence/" + key + ".json")}<small>${results.map((c) => (c.provider === "typescript" ? "TypeScript" : "Python")).join(" + ")}</small></div>
      </section>`;

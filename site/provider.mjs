@@ -1,4 +1,4 @@
-// Run with Node.js 22+ after installing https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz.
+// Run with Node.js 22+ after installing acp-continuity-client@0.4.0-draft.2.
 // Disposable read-only example. Only synthetic inputs belong here.
 import { Provider } from "acp-continuity-client";
 import { randomUUID } from "node:crypto";
