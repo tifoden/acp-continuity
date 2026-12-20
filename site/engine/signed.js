@@ -190,7 +190,11 @@ export class SignedRouter {
         });
     }
     async delegate(skill, input, options) {
-        const { effect, journal, allow, approve, validate } = options;
+        const { record, response } = await this.start(skill, input, options);
+        return this.resume(record, options, response);
+    }
+    async start(skill, input, options) {
+        const { effect, journal, allow, approve } = options;
         const args = snapshot(input), context = snapshot(options.context);
         flat(args);
         const refs = Object.hasOwn(args, "acpData")
@@ -323,7 +327,33 @@ export class SignedRouter {
         catch {
             response = undefined;
         }
-        return this.resume(record, { journal, validate }, response);
+        return { record, response };
+    }
+    // The host authenticates and selects the subscription before decoding.
+    async receiveReturn(request, scope, issuer, validate) {
+        const reply = (status) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
+        try {
+            check(request.method === "POST" && request.body);
+            const env = await read(new Response(request.body, { headers: request.headers }));
+            check(object(env.body) &&
+                env.body.op === "receipt" &&
+                env.body.from === issuer &&
+                id(env.body.grant));
+            const { record } = scope.load(env.body.grant);
+            const offer = record.offer;
+            check(object(offer) &&
+                object(offer.body) &&
+                offer.body.from === issuer &&
+                typeof offer.body.skill === "string" &&
+                bounded(offer.body.retention) &&
+                offer.body.retention > 0);
+            const skill = offer.body.skill;
+            const result = await this.resume(record, { journal: scope.journal, validate: (out) => validate(out, skill) }, env);
+            return reply(result.acknowledged ? 204 : 503);
+        }
+        catch {
+            return reply(400);
+        }
     }
     async resume(saved, { journal, validate }, initial) {
         const record = snapshot(saved);
@@ -386,6 +416,7 @@ export class SignedRouter {
             check(unpackData(r.output).attachments.every((a) => a.issuer === p.issuer && a.audience === p.home && a.expires > now()));
         }
         check(validate(r.output) === true);
+        check((await current(p)) === key);
         check((await journal.commit(record, env)) === true);
         const ack = await sign(snapshot({ ...request, op: "ack", receipt: r.id, digest: await hash(r) }), p.privateKey);
         check((await current(p)) === key);
