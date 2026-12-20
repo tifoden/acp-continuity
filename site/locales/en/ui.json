@@ -53,7 +53,7 @@
   "contributing": "Contributing",
   "releases": "Release notes",
   "security": "Security",
-  "summary": "Delegate across AI services with ACP. Discover capabilities, compare offers and review the exact terms before approving an action.",
+  "summary": "Delegate across AI services with ACP Continuity. Discover capabilities, compare offers and review the exact terms before approving an action.",
   "intro": "ACP is an open protocol for delegating work across AI services. Your agent finds a provider, compares terms and brings the result back to your conversation.",
   "connectDesc": "Try a public lookup and inspect the ACP messages.",
   "hosts": "MCP hosts",

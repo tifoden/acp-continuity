@@ -1,8 +1,8 @@
-# ACP
+# ACP Continuity
 
-<a name="acp-continuity"></a>
+<a name="acp"></a>
 
-**Agent Connect Protocol (ACP)** lets a home agent ask what a service needs, what it will charge and how long it will keep data before sharing a task. The home chooses one offer per step and keeps the conversation.
+**ACP Continuity** is an independent A2A extension for delegating work across AI services. It lets a home agent ask what a service needs, what it will charge and how long it will keep data before sharing a task. The home chooses one offer per step and keeps the conversation.
 
 [Website](https://tifoden.github.io/acp-continuity/) · [Quickstart](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Specification](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
 
@@ -158,9 +158,9 @@ For example, ask a development agent for repository status and a social agent ab
 
 [A2A](https://a2a-protocol.org/latest/specification/) supplies agent cards and message transport. [MCP](https://modelcontextprotocol.io/specification/2026-07-28) connects hosts and tools. ACP lets a provider quote a price, estimate response time and request context before seeing the question. Each offer is bound to its caller and can be redeemed once.
 
-**Protocol identity.** The [A2A profile](spec/PROTOCOL.md) retains its existing name, **ACP Continuity**. Match the [agent card](spec/fixtures/card.json) by extension URI `urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9` and version `0.1`. The Python package `acp-continuity`, npm package `acp-continuity-client` and skill identifiers remain unchanged.
+Use **ACP Continuity** for the project and the [A2A profile](spec/PROTOCOL.md). **ACP** stands for Agent Connect Protocol and serves as shorthand after the first mention. Match the [agent card](spec/fixtures/card.json) by extension URI `urn:uuid:59a738f8-64fc-4d53-b416-7c56bb15dcf9` and version `0.1`. The Python package `acp-continuity`, npm package `acp-continuity-client` and skill identifiers remain unchanged.
 
-[AGNTCY’s Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification with the same name. Other uses of ACP include the [Agent Communication Protocol](https://research.ibm.com/projects/agent-communication-protocol) and [Agent Client Protocol](https://zed.dev/acp). This project is independent of those efforts.
+[AGNTCY’s Agent Connect Protocol](https://github.com/agntcy/acp-spec) is a separate specification. Other uses of ACP include the [Agent Communication Protocol](https://research.ibm.com/projects/agent-communication-protocol) and [Agent Client Protocol](https://zed.dev/acp). This project is independent of those efforts.
 
 ## What has been verified?
 

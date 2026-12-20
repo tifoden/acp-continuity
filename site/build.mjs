@@ -242,15 +242,10 @@ for (const language of languages) {
         translated + " heading structure",
       );
     }
-    // Use the short public name in navigation and headings. Published
-    // profile documents, examples and links retain their original identifiers.
     const h1 =
       page.id === "specification"
-        ? "ACP " + strings.spec
-        : source
-            .split("\n")[0]
-            .replace(/^# /, "")
-            .replace("ACP Continuity", "ACP");
+        ? "ACP Continuity " + strings.spec
+        : source.split("\n")[0].replace(/^# /, "");
     const toc = [];
     const renderer = new marked.Renderer();
     renderer.code = ({ text, lang }) => {

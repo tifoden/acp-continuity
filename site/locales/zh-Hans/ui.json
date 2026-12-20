@@ -53,7 +53,7 @@
   "contributing": "贡献指南",
   "releases": "版本说明",
   "security": "安全",
-  "summary": "使用 ACP 发现 AI 服务的能力、比较提案，并在批准操作前核对具体条件。",
+  "summary": "使用 ACP Continuity 发现 AI 服务的能力、比较提案，并在批准操作前核对具体条件。",
   "intro": "ACP 是用于跨 AI 服务委派任务的开放协议。常用的智能体会寻找合适的服务，比较条件，并把结果带回当前对话。",
   "connectDesc": "查询公开信息并查看 ACP 消息。",
   "hosts": "MCP 宿主",

@@ -32,7 +32,7 @@ export const icon = (key, n = 18) =>
 export const copy = (t) =>
   `<button class="copy" type="button" aria-label="${t.copy}" title="${t.copy}">${icon("copy", 16)}<span hidden>${t.copied}</span></button>`;
 export const brand = (p, site) =>
-  `<a class="brand" href="${p}"><img src="${site}assets/acp.svg" alt="Agent Connect Protocol" width="5554" height="520"></a>`;
+  `<a class="brand" href="${p}"><img src="${site}assets/symbol.svg" alt="" width="840" height="520">ACP Continuity</a>`;
 export function layout({
   locale,
   slug = "",
@@ -54,7 +54,9 @@ export function layout({
   const switcher = `<details class="languages"><summary aria-label="${t.language} · ${label}" title="${t.language}">${icon("globe", 19)}<span>${label}</span>${icon("chevron", 13)}</summary>
   <nav aria-label="${t.language}">${languages.map((l) => `<a lang="${l.lang}" hreflang="${l.lang}" href="${site}${l.path}${slug}" ${l.lang === lang ? 'aria-current="page"' : ""}>${l.label}</a>`).join("")}</nav></details>`;
   const full =
-    title === "ACP" ? "ACP — Agent Connect Protocol" : title + " · ACP";
+    title === "ACP"
+      ? "ACP Continuity — Agent Connect Protocol"
+      : title.includes("ACP Continuity") ? title : title + " · ACP Continuity";
   const nav = [
     ["docs/", t.documentation],
     ["specification/", t.spec],
@@ -71,7 +73,7 @@ export function layout({
 <html lang="${lang}" data-root="${p}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(full)}</title><meta name="description" content="${esc(desc)}"><meta name="theme-color" content="#121212"><script>try{document.documentElement.dataset.theme=localStorage.getItem("acp-theme")||"dark"}catch{}</script>
 <link rel="icon" href="${site}assets/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="${site}assets/touch.png"><link rel="canonical" href="${url}">
-<meta property="og:site_name" content="ACP"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png"><meta property="og:image:alt" content="ACP — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:site_name" content="ACP Continuity"><meta property="og:type" content="website"><meta property="og:url" content="${url}"><meta property="og:title" content="${esc(full)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:image" content="${base}/assets/share.png?v=continuity"><meta property="og:image:alt" content="ACP Continuity — Agent Connect Protocol"><meta name="twitter:card" content="summary_large_image">
 ${alternate}
 <link rel="alternate" hreflang="x-default" href="${base}/${slug}">
 <link rel="preload" href="${site}assets/Inter.woff2" as="font" type="font/woff2" crossorigin>
@@ -82,7 +84,7 @@ ${alternate}
 <link rel="stylesheet" href="${site}assets/home.css?v=wave3">`
       : ""
   }
-<link rel="stylesheet" href="${site}assets/surface.css">${mode === "play" ? `<link rel="stylesheet" href="${site}assets/lab.css">` : ""}<script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
+<link rel="stylesheet" href="${site}assets/surface.css?v=continuity">${mode === "play" ? `<link rel="stylesheet" href="${site}assets/lab.css">` : ""}<script defer src="${site}assets/index-${lang}.js"></script><script defer src="${site}assets/ui.js"></script></head>
 <body class="${mode}"><a class="skip" href="#content">${t.skip}</a>
 <header class="top"><div class="wrap bar">
 ${brand(p, site)}
@@ -119,7 +121,7 @@ export function playground(locale) {
     title: t.play,
     desc: t.playDesc,
     body: `
-<div class="wrap lab"><div class="label-line"><b>ACP</b><span>${t.play}</span></div><div class="lab-intro"><h1>${t.trace}</h1><p class="lead">${t.lead}</p></div>
+<div class="wrap lab"><div class="label-line"><b>ACP Continuity</b><span>${t.play}</span></div><div class="lab-intro"><h1>${t.trace}</h1><p class="lead">${t.lead}</p></div>
 ${lab(t, locale.path ? "../../" : "../")}<div id="examples" hidden><div class="lab-grid"><div class="controls">
 <label for="scenario">${t.scenario}</label><select id="scenario"><option value="places">${t.places}</option><option value="code">${t.code}</option><option value="research">${t.research}</option></select>
 <label class="task-lang" for="task-language">${t.taskLanguage}</label><select id="task-language">${languages.map((l) => `<option lang="${l.lang}" value="${l.wire}" ${l.lang === locale.lang ? "selected" : ""}>${l.label}</option>`).join("")}</select>

@@ -23,13 +23,13 @@ try {
       ${font("inter")}
       body { margin: 0; background: white; color: #111214 }
       header svg { position: absolute; left: 70px; top: 60px; width: 316px; height: auto }
-      main { position: absolute; left: 70px; top: 192px }
-      h1 { margin: 0 0 20px -7px; font: 510 208px/1 google-sans-flex; letter-spacing: -.065em }
+      main { position: absolute; left: 70px; top: 164px }
+      h1 { margin: 0 0 36px -5px; font: 530 116px/.98 google-sans-flex; letter-spacing: -.065em }
       p { margin: 0; font: 420 30px/1.34 inter; letter-spacing: -.03em; color: #34373c }
-      aside svg { position: absolute; width: 576px; right: 58px; top: 164px }
+      aside svg { position: absolute; width: 540px; right: 46px; top: 155px }
     </style>
     <header>${logo}</header>
-    <main><h1>ACP</h1><p>An open protocol for delegating<br>work across AI services.</p></main>
+    <main><h1>ACP<br>Continuity</h1><p>An open protocol for delegating<br>work across AI services.</p></main>
     <aside>${drawing()}</aside>
   </html>`);
   await page.evaluate(() => document.fonts.ready);

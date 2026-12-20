@@ -44,9 +44,16 @@ html:not([data-theme="light"]) .brand img {
   height: 57px;
   gap: 14px;
 }
-.top .brand img,
+.brand {
+  gap: .47em;
+  font: 570 20px/1 var(--display);
+  letter-spacing: -.043em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.top .bar .brand img,
 footer .brand img {
-  width: 180px;
+  width: 1.52em;
 }
 .bar-tools {
   gap: 14px;
@@ -389,8 +396,8 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
   .bar-tools {
     gap: 6px;
   }
-  .top .brand img {
-    width: 154px;
+  .top .brand {
+    font-size: 17px;
   }
 }
 @media (max-width: 930px) {
@@ -427,8 +434,8 @@ html:not(:lang(en)) :is(.home .opening h1, .play .lab h1) {
   }
 }
 @media (max-width: 600px) {
-  .top .bar .brand img {
-    width: clamp(121px, 40vw, 170px);
+  .top .bar .brand {
+    font-size: clamp(14px, 4.3vw, 18px);
   }
   .bar-tools {
     gap: 4px;
