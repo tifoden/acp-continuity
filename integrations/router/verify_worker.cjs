@@ -47,6 +47,7 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
         bindings: {
           HOME_HASH,
           MUSE_HASH,
+          MUSE_WATCH: "d4".repeat(16),
           OWNER_HASH,
           HOSTED_HASH,
           OAUTH_ORIGIN: "https://example.org",
@@ -163,6 +164,58 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
     assert.equal(signedRead.signed.epoch, 2);
     console.log(
       "PASS signed MCP request, receiver claim, completion and receipt",
+    );
+    const { eventReceiver, wakeAction } = await import("./event-receiver.mjs");
+    const request = (url, opts) => mf.dispatchFetch(url, opts);
+    let launches = 0,
+      lookups = 0;
+    const reservations = new Set();
+    const adapter = eventReceiver({
+      origin: base,
+      key: keys[1],
+      request,
+      handlers: {
+        "threads.search": {
+          accept: (s) => s === "@example",
+          run: async (s) => {
+            lookups++;
+            return "https://www.threads.com/" + s + "/post/777777 Example";
+          },
+        },
+      },
+    });
+    const tick = wakeAction({
+      origin: base,
+      watch: "d4".repeat(16),
+      request,
+      reserve: (id) => {
+        if (reservations.has(id)) return false;
+        reservations.add(id);
+        return true;
+      },
+      spawn: async (event) => {
+        launches++;
+        assert.equal(await adapter.consume(event), "completed");
+      },
+    });
+    assert.equal(await tick(), "idle");
+    assert.equal(launches, 0);
+    const fresh = mcp("acp_threads_search", {
+      subject: "@example",
+      provider: "muse",
+    });
+    for (let i = 0; i < 20 && !launches; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      await Promise.all(Array.from({ length: 5 }, tick));
+    }
+    assert.equal(lookups, 1);
+    assert.equal(launches, 1);
+    const receipt = await mcp("acp_result", { job: (await fresh).job });
+    assert.equal(receipt.signed.verified, true);
+    assert.equal(await tick(), "idle");
+    assert.equal(launches, 1);
+    console.log(
+      "PASS isolated action, one launch across concurrent ticks, signed MCP result",
     );
     await post(1, {
       op: "sync",
