@@ -1,0 +1,33 @@
+{
+  "name": "acp-continuity-router",
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": {
+    "acp-router": "router.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "files": [
+    "router.mjs",
+    "core.mjs",
+    "routing.mjs",
+    "example.json",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tifoden/acp-continuity.git",
+    "directory": "integrations/router/local"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "ajv": "8.20.0",
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.1"
+  }
+}

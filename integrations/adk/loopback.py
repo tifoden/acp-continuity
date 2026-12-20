@@ -16,6 +16,7 @@ from threading import Thread
 
 import httpx
 from a2a.client import ClientConfig, ClientFactory
+from a2a.client.service_parameters import ServiceParametersFactory, with_a2a_extensions
 from a2a.extensions.common import HTTP_EXTENSION_HEADER
 from a2a.types import AgentCard, SendMessageRequest
 from google.adk.a2a.agent.config import A2aRemoteAgentConfig, RequestInterceptor
@@ -91,7 +92,13 @@ async def observe(server, legacy, placement, key):
     async def intercept(ctx, request, parameters):
         request.extensions.append(uri)
         call = parameters.client_call_context
-        if placement == "state":
+        if placement == "helper":
+            # Reproduce the independent report in ADK discussion 8724.
+            for _ in range(2):
+                call.service_parameters = ServiceParametersFactory.create_from(
+                    call.service_parameters, [with_a2a_extensions([uri])]
+                )
+        elif placement == "state":
             call.state["http_kwargs"] = {"headers": {key: uri}}
         else:
             call.service_parameters = {
@@ -160,7 +167,7 @@ async def observe(server, legacy, placement, key):
         "message extensions changed",
     )
     for name in (STANDARD, PREFIXED):
-        expected = [uri] if placement == "service_parameters" and key == name else []
+        expected = [uri] if placement in {"service_parameters","helper"} and key == name else []
         check(
             received[name] == expected,
             f"Observed {name}={received[name]!r} for {legacy=} {placement=} {key=}",
@@ -186,7 +193,12 @@ async def main(server, repeat):
                 print(
                     f"{legacy!s:<12}{placement:<21}{name:<19}{current:>3}{old:>7}{body:>6}"
                 )
-    print(f"PASS  {total} loopback HTTP requests across 10 cases ({repeat} per case)")
+        for _ in range(repeat):
+            counts = await observe(server, legacy, "helper", STANDARD)
+            check(counts == (1, 0, 1), "helper changed")
+            total += 1
+        print(f"{legacy!s:<12}helper twice         {STANDARD:<19}  1      0     1")
+    print(f"PASS  {total} loopback HTTP requests across 12 cases ({repeat} per case)")
 
 
 if __name__ == "__main__":

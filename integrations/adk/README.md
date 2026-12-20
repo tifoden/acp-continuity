@@ -39,7 +39,7 @@ The [loopback experiment](loopback.py) starts a receiver on an ephemeral port at
 uv run --python 3.13 integrations/adk/loopback.py --repeat 3
 ```
 
-With the dependency pins above, both values of `use_legacy` produced this same table. Each cell counts URIs per request. Three repetitions per configuration gave 30 HTTP requests. The control supplies a data part without a custom interceptor. The other cases set the message URI explicitly.
+With the dependency pins above, both values of `use_legacy` produced this same table. Each cell counts URIs per request. The original ten cases used 30 requests. Two additional cases now apply the SDK helper twice. With three repetitions this totals 36 requests. The control supplies a data part without a custom interceptor. The other cases set the message URI explicitly.
 
 | Custom interceptor | Header supplied | A2A-Extensions received | X-A2A-Extensions received | Message URIs |
 | --- | --- | ---: | ---: | ---: |
@@ -50,3 +50,5 @@ With the dependency pins above, both values of `use_legacy` produced this same t
 | `service_parameters` | X-A2A-Extensions | 0 | 1 | 1 |
 
 For this HTTP+JSON setup, use the standard `A2A-Extensions` name in `service_parameters` for the 0.1 profile. The prefixed variant is a receiver control. Its arrival demonstrates that the receiver can detect either name. This test does not establish behavior on other bindings, versions, or production services. See the [ADK discussion](https://github.com/google/adk-python/discussions/8724) for the open API question.
+
+The additional control follows [the independent loopback report](https://github.com/google/adk-python/discussions/8724). Calling the SDK service parameter helper twice with the same URI gave one standard header URI, zero prefixed URIs and one message URI in both modes. The contributor tested header delivery. Neither that report nor this control establishes provider adoption.

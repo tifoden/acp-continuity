@@ -1,0 +1,7 @@
+*
+!package.json
+!package-lock.json
+!router.mjs
+!core.mjs
+!routing.mjs
+!example.json

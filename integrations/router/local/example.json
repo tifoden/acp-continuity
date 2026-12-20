@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "workers": { "url": "https://docs.mcp.cloudflare.com/mcp" },
+    "learn": { "url": "https://learn.microsoft.com/api/mcp" },
+    "wiki": { "url": "https://mcp.deepwiki.com/mcp" }
+  }
+}

@@ -122,3 +122,9 @@ See [the experimental Task binding](../../docs/A2A-PROPOSAL.md#experimental-task
 ## Personal connectors
 
 [Pair a private read provider and review each request](PERSONAL.md). Disabled by default.
+
+## Deploy from existing MCP settings
+
+[Local or Docker setup](local/README.md) · [Public workload results and independent pilot](local/RESULTS.md)
+
+Use the CLI to discover local server definitions, approve a subset of reads, and print a single stdio entry for your existing host. This deployment uses the shared selector with direct MCP routes. No changes to the ACP wire profile are required.

@@ -1,0 +1,266 @@
+{
+  "date": "2026-12-20T17:26:25.438Z",
+  "setupMs": 542,
+  "tasks": [
+    {
+      "provider": "workers",
+      "tool": "search_cloudflare_documentation",
+      "input": {
+        "query": "Cloudflare Workers compatibility_date wrangler configuration"
+      },
+      "checks": [
+        "compatibility_date",
+        "developers\\.cloudflare\\.com"
+      ]
+    },
+    {
+      "provider": "learn",
+      "tool": "microsoft_docs_search",
+      "input": {
+        "query": "Azure Functions host.json functionTimeout configuration reference"
+      },
+      "checks": [
+        "functionTimeout",
+        "learn\\.microsoft\\.com"
+      ]
+    },
+    {
+      "provider": "wiki",
+      "tool": "read_wiki_structure",
+      "input": {
+        "repoName": "modelcontextprotocol/typescript-sdk"
+      },
+      "checks": [
+        "client",
+        "server"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "mode": "single",
+      "ms": 3665,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 3665,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 1932,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1932,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 547,
+          "passed": true,
+          "bytes": 23702,
+          "sha256": "6dd7c7b7696a635f0dc6d35f2dde1af35276b9cf3640eaab57e339a51e6ce2ee"
+        },
+        {
+          "name": "wiki",
+          "ms": 315,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 2244,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 2244,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 980,
+          "passed": true,
+          "bytes": 24366,
+          "sha256": "15babf8ed4680aa98f0e17797b76cfb7036e99826bff2ad48046e110bb3394c7"
+        },
+        {
+          "name": "wiki",
+          "ms": 807,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 1781,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1781,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 537,
+          "passed": true,
+          "bytes": 24198,
+          "sha256": "e5c5a165a5fd4d20c872bd3b83888d900c836d00c8bfde464f5247ac13668914"
+        },
+        {
+          "name": "wiki",
+          "ms": 289,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 1721,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1720,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 1143,
+          "passed": true,
+          "bytes": 23702,
+          "sha256": "6dd7c7b7696a635f0dc6d35f2dde1af35276b9cf3640eaab57e339a51e6ce2ee"
+        },
+        {
+          "name": "wiki",
+          "ms": 446,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "single",
+      "ms": 1485,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1485,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 1575,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1575,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 1202,
+          "passed": true,
+          "bytes": 23702,
+          "sha256": "6dd7c7b7696a635f0dc6d35f2dde1af35276b9cf3640eaab57e339a51e6ce2ee"
+        },
+        {
+          "name": "wiki",
+          "ms": 528,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "single",
+      "ms": 1854,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1854,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 1332,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1332,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 595,
+          "passed": true,
+          "bytes": 24366,
+          "sha256": "15babf8ed4680aa98f0e17797b76cfb7036e99826bff2ad48046e110bb3394c7"
+        },
+        {
+          "name": "wiki",
+          "ms": 294,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    }
+  ]
+}
