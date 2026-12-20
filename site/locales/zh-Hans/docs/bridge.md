@@ -4,18 +4,24 @@
 
 ## 安装
 
-选择 Python 3.11 以上或 Node 22 以上。两者提供相同的 CLI。npm 启动器使用 uv 或 ACP_PYTHON 指定的 Python。MCP 需要 mcp==2.3.0。JavaScript SDK 本身仅需 Node。
+npm CLI 仅需 Node.js 22.13 或更高版本，无需 Python 或 uv。PyPI CLI 使用 Python 3.11 或更高版本。服务端沿用原有运行环境。
+
+### Node.js
+
+```sh
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+Node 示例会启动随包提供的本地服务器，无需外部账户即可看到 `24 available`。
+
+### Python
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install 'acp-continuity[mcp]==0.4.0a1'
-```
-
-```sh
-npm install acp-continuity-client@0.4.0-draft.1
-npx acp-bridge --help
-export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 请选择下列一种方式。仅接入可信、隔离且已限制为只读的服务。示例假定免费且不保留数据。将 `--retention` 设为实际最长保留秒数，将 `--price` 设为以微单位表示的价格。若无法确定条款请停止。桥接器无法强制上游履行承诺。
@@ -32,7 +38,7 @@ acp-bridge --read-only --retention 0 --check pencils --mcp stock -- python catal
 
 [示例服务器](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/catalog.py)返回 `24 available`。唯一的字符串参数会自动识别。若有多个属性，用 `--argument item` 选择一个，其余属性必须可选。单一文本块或字符串结果可自动返回。对于多字段结构化结果，用 `--field title` 选择一个字段。请将这些选项放在两个连字符之前。桥接器拒绝声明写入或破坏性操作的工具。提示本身无法保证安全。
 
-桥接器使用 MCP SDK 2.3.0。旧版 FastMCP 服务请继续使用原来的解释器，无需修改源码。
+PyPI · 桥接器使用 MCP SDK 2.3.0。旧版 FastMCP 服务请继续使用原来的解释器，无需修改源码。
 
 ```sh
 acp-bridge --read-only --retention 0 --check A12 --mcp lookup --legacy --field title -- /path/to/server/.venv/bin/python server.py

@@ -4,18 +4,24 @@ Use existing MCP tools and A2A agents without changing their server code. Start 
 
 ## Install
 
-Choose Python 3.11+ or Node 22+. Both commands install the same CLI. The npm launcher needs uv or a Python interpreter selected via ACP_PYTHON with mcp==2.3.0 for MCP. The JavaScript SDK itself needs only Node.
+The npm CLI runs on Node.js 22.13+ without Python or uv. The PyPI CLI runs on Python 3.11+. Each server keeps its own runtime.
+
+### Node.js
+
+```sh
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+The Node example starts the included local server. Expect `24 available` without an external account.
+
+### Python
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install 'acp-continuity[mcp]==0.4.0a1'
-```
-
-```sh
-npm install acp-continuity-client@0.4.0-draft.1
-npx acp-bridge --help
-export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 Choose one path. Only use a trusted, isolated upstream already restricted to reads. The examples assume no charge and zero retention. Set `--retention` to the actual maximum seconds and `--price` to the price in micros. Stop if you cannot establish these terms. The bridge cannot enforce the upstream's declarations.
@@ -32,7 +38,7 @@ acp-bridge --read-only --retention 0 --check pencils --mcp stock -- python catal
 
 For the [sample server](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/catalog.py), expect `24 available`. One string argument is inferred. For multiple properties select one with `--argument item`. Other properties must be optional. A single text block or single string result works automatically. For a structured result with several fields, select one with `--field title`. Add these flags before the double dash. The bridge rejects explicit write or destructive hints. Hints alone cannot establish safety.
 
-The bridge client uses MCP SDK 2.3.0. Run an older FastMCP server with its original interpreter. Keep the server source unchanged.
+PyPI · The bridge client uses MCP SDK 2.3.0. Run an older FastMCP server with its original interpreter. Keep the server source unchanged.
 
 ```sh
 acp-bridge --read-only --retention 0 --check A12 --mcp lookup --legacy --field title -- /path/to/server/.venv/bin/python server.py

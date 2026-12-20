@@ -5,7 +5,7 @@ The npm CLI runs on Node.js 22.13+ without Python or uv. The PyPI CLI runs on Py
 This Node.js 22.13+ ESM package implements both a home router and a read-only provider for the ACP Continuity 0.1 wire draft. The CLI uses the MCP JavaScript client.
 
 ```sh
-npm install acp-continuity-client@0.4.0-draft.2
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
 ```
 
 ## Try a real exchange

@@ -1,11 +1,11 @@
 # TypeScript용 ACP Continuity
 
-npm CLI는 내장 Python 브리지를 실행합니다. uv를 설치하거나 ACP_PYTHON에 Python 3.11 이상 인터프리터를 지정하세요. MCP에는 mcp==2.3.0이 필요합니다. [ACP Bridge](https://tifoden.github.io/acp-continuity/docs/bridge/).
+npm CLI는 Node.js 22.13 이상만으로 실행됩니다. Python이나 uv가 필요 없습니다. PyPI CLI는 Python 3.11 이상을 사용합니다. 연결할 서버는 원래 환경에서 실행하세요. [ACP Bridge](https://tifoden.github.io/acp-continuity/docs/bridge/).
 
-이 Node.js 22 이상용 ESM 패키지는 ACP Continuity 0.1 통신 초안의 홈 에이전트 라우터와 읽기 전용 제공자를 모두 구현합니다. 둘 다 Python이나 별도 런타임 의존성 없이 동작합니다.
+이 Node.js 22.13 이상용 ESM 패키지는 ACP Continuity 0.1 통신 초안의 홈 에이전트 라우터와 읽기 전용 제공자를 모두 구현합니다.
 
 ```sh
-npm install acp-continuity-client@0.4.0-draft.1
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
 ```
 
 ## 실제 메시지 교환해 보기
@@ -22,7 +22,7 @@ npm run test:interop
 
 ## 애플리케이션에서 사용하기
 
-`npm ci` 다음에 `npm pack`을 실행하고 생성된 tarball을 사용할 프로젝트에 설치하세요. 예를 들어 호출 측 프로젝트에서 `npm install /path/to/acp-continuity-client-0.4.0-draft.1.tgz`를 실행합니다. 연결 대상마다 경로나 끝 슬래시가 없는 정규 HTTPS 오리진과 해당 제공자가 발급한 별개의 Bearer 토큰을 설정합니다. 이 예제에서는 제공자가 상호운용성 테스트에 쓰는 검색 스킬을 구현했다고 가정합니다.
+`npm ci` 다음에 `npm pack`을 실행하고 생성된 tarball을 사용할 프로젝트에 설치하세요. 예를 들어 호출 측 프로젝트에서 `npm install /path/to/acp-continuity-client-0.4.0-draft.2.tgz`를 실행합니다. 연결 대상마다 경로나 끝 슬래시가 없는 정규 HTTPS 오리진과 해당 제공자가 발급한 별개의 Bearer 토큰을 설정합니다. 이 예제에서는 제공자가 상호운용성 테스트에 쓰는 검색 스킬을 구현했다고 가정합니다.
 
 ```ts
 import { Router } from "acp-continuity-client";

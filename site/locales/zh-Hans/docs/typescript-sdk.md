@@ -1,11 +1,11 @@
 # TypeScript 版 ACP Continuity
 
-npm CLI 使用内置的 Python 桥接器。请安装 uv 或将 ACP_PYTHON 指向 Python 3.11 以上的解释器。MCP 需要 mcp==2.3.0。 [ACP Bridge](https://tifoden.github.io/acp-continuity/docs/bridge/).
+npm CLI 仅需 Node.js 22.13 或更高版本，无需 Python 或 uv。PyPI CLI 使用 Python 3.11 或更高版本。服务端沿用原有运行环境。 [ACP Bridge](https://tifoden.github.io/acp-continuity/docs/bridge/).
 
-这个适用于 Node.js 22 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。两者均无需 Python 或其他运行时依赖。
+这个适用于 Node.js 22.13 及更高版本的 ESM 软件包实现了 ACP Continuity 0.1 通信协议草案中的主智能体路由器和只读提供方。
 
 ```sh
-npm install acp-continuity-client@0.4.0-draft.1
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
 ```
 
 ## 尝试一次真实交互
@@ -22,7 +22,7 @@ npm run test:interop
 
 ## 在应用中使用
 
-用 `npm pack` 打包前，请先执行 `npm ci`。在需要此软件包的项目中安装生成的 tar 归档。例如，在该项目中运行 `npm install /path/to/acp-continuity-client-0.4.0-draft.1.tgz`。为每个对端配置一个不带末尾斜杠或路径的规范化 HTTPS 源，以及由相应提供方签发的独立 Bearer 令牌。本示例假定提供方已实现互操作性测试所用的查询技能。
+用 `npm pack` 打包前，请先执行 `npm ci`。在需要此软件包的项目中安装生成的 tar 归档。例如，在该项目中运行 `npm install /path/to/acp-continuity-client-0.4.0-draft.2.tgz`。为每个对端配置一个不带末尾斜杠或路径的规范化 HTTPS 源，以及由相应提供方签发的独立 Bearer 令牌。本示例假定提供方已实现互操作性测试所用的查询技能。
 
 ```ts
 import { Router } from "acp-continuity-client";

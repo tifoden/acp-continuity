@@ -244,7 +244,7 @@ async function checkEvidence(page, full) {
   );
   assert.equal(
     await rows.nth(1).locator("pre code").textContent(),
-    "npm install acp-continuity-client@0.4.0-draft.1",
+    "npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz",
   );
   for (const sdk of sdks) {
     const row = rows.filter({

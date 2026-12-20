@@ -4,18 +4,24 @@
 
 ## 설치
 
-Python 3.11 이상 또는 Node 22 이상을 선택하세요. 두 배포본은 같은 CLI를 제공합니다. npm 실행기는 uv 또는 ACP_PYTHON으로 지정한 Python을 사용합니다. MCP에는 mcp==2.3.0이 필요합니다. JavaScript SDK 자체는 Node만 사용합니다.
+npm CLI는 Node.js 22.13 이상만으로 실행됩니다. Python이나 uv가 필요 없습니다. PyPI CLI는 Python 3.11 이상을 사용합니다. 연결할 서버는 원래 환경에서 실행하세요.
+
+### Node.js
+
+```sh
+npm install https://github.com/tifoden/acp-continuity/releases/download/npm-v0.4.0-draft.2/acp-continuity-client-0.4.0-draft.2.tgz
+npx acp-bridge --read-only --retention 0 --check pencils --mcp stock -- node node_modules/acp-continuity-client/cli/catalog.mjs
+export PATH="$PWD/node_modules/.bin:$PATH"
+```
+
+Node 예제는 패키지 안의 로컬 서버를 실행합니다. 외부 계정 없이 `24 available`을 확인할 수 있습니다.
+
+### Python
 
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install 'acp-continuity[mcp]==0.4.0a1'
-```
-
-```sh
-npm install acp-continuity-client@0.4.0-draft.1
-npx acp-bridge --help
-export PATH="$PWD/node_modules/.bin:$PATH"
 ```
 
 아래에서 한 가지 방식을 선택하세요. 이미 읽기 전용으로 제한된 신뢰할 수 있는 격리 환경만 연결하세요. 예제는 무료이며 보관 기간이 0초입니다. `--retention`에는 실제 최대 보관 시간(초), `--price`에는 마이크로 단위의 가격을 입력합니다. 조건을 모르면 진행하지 마세요. 브리지는 상대 서비스의 약속을 강제할 수 없습니다.
@@ -32,7 +38,7 @@ acp-bridge --read-only --retention 0 --check pencils --mcp stock -- python catal
 
 [예제 서버](https://github.com/tifoden/acp-continuity/blob/main/examples/bridge/catalog.py)의 응답은 `24 available`입니다. 문자열 인자가 하나면 자동으로 인식합니다. 여러 개면 `--argument item`으로 하나를 지정하고 나머지는 선택 사항이어야 합니다. 텍스트 블록 또는 문자열 하나는 자동으로 반환합니다. 구조화된 결과에 필드가 여러 개면 `--field title`로 하나만 선택하세요. 옵션은 두 하이픈 앞에 둡니다. 쓰기나 삭제 가능성을 명시한 도구는 거부합니다. 힌트만으로 안전을 보장할 수 없습니다.
 
-브리지는 MCP SDK 2.3.0을 사용합니다. 기존 FastMCP 서버는 소스 수정 없이 원래 인터프리터로 실행하세요.
+PyPI · 브리지는 MCP SDK 2.3.0을 사용합니다. 기존 FastMCP 서버는 소스 수정 없이 원래 인터프리터로 실행하세요.
 
 ```sh
 acp-bridge --read-only --retention 0 --check A12 --mcp lookup --legacy --field title -- /path/to/server/.venv/bin/python server.py
