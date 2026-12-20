@@ -44,7 +44,15 @@ def _render(value: Any, question: str, seen: list[bool]) -> Any:
     return value
 
 
-def _post(origin: str, path: str, payload: bytes, key: str | None, *, a2a=False) -> w.Json:
+def _post(
+    origin: str,
+    path: str,
+    payload: bytes,
+    key: str | None,
+    *,
+    a2a=False,
+    diagnostic=None,
+) -> w.Json:
     url = urlsplit(origin)
     cls = (
         http.client.HTTPSConnection
@@ -60,10 +68,21 @@ def _post(origin: str, path: str, payload: bytes, key: str | None, *, a2a=False)
     try:
         conn.request("POST", path, body=payload, headers=headers)
         with conn.getresponse() as res:
+            if res.status != 200 and diagnostic:
+                diagnostic(
+                    f"Upstream HTTP {res.status}. Check the interface URL and upstream authorization. No automatic retry."
+                )
             w.check(res.status == 200)
-            w.check(
-                _media_type(res.getheader("Content-Type", ""), w.MIME if a2a else "application/json")
-            )
+            mime = res.getheader("Content-Type", "")
+            if not (
+                _media_type(mime, "application/json")
+                or (a2a and _media_type(mime, w.MIME))
+            ):
+                if diagnostic:
+                    diagnostic(
+                        "Expected application/a2a+json or application/json from the A2A interface."
+                    )
+                raise w.ProtocolError("Unsupported response media type")
             w.check(res.getheader("Content-Encoding", "identity") == "identity")
             n = res.length
             w.check(n is None or 0 <= n <= w.LIMIT)

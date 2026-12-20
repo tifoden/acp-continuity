@@ -1,4 +1,4 @@
-.PHONY: test interop typescript check lab matrix pilot adoption spec-only connect-check
+.PHONY: test interop typescript check lab matrix pilot adoption spec-only connect-check bridge-check
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH=src
 PYTHON ?= python3
@@ -25,7 +25,10 @@ matrix: typescript
 	$(PYTHON) -B spec/home/check.py --driver typescript
 	$(UV) --with jsonschema==4.25.1 python -B spec/matrix.py
 
-connect-check:
+bridge-check:
+	$(UV) --with mcp==2.3.0 --with a2a-sdk==1.4.1 --with uvicorn python -B examples/bridge/check.py
+
+connect-check: bridge-check
 	node --test integrations/router/*.test.mjs
 	$(UV) --with mcp==1.30.0 python -B integrations/router/verify.py
 	$(UV) --with mcp==2.3.0 python -B integrations/router/verify.py

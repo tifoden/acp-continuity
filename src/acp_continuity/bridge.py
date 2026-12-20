@@ -7,6 +7,9 @@ import os
 import re
 import secrets
 import threading
+import time
+import sys
+from contextlib import AsyncExitStack
 from urllib.parse import urlsplit
 
 from . import OutcomeUnknown, Peer, Policy, Provider, Router, serve
@@ -16,18 +19,26 @@ from .answer import ANSWER, answer_skill, ask
 from .transport import verify_origin
 
 
-def a2a_reader(endpoint, *, token=None):
-    """A2A 1.0 HTTP+JSON direct messages to a pinned interface."""
+def _endpoint(endpoint, token):
     url = urlsplit(endpoint)
     origin = f"{url.scheme}://{url.netloc}"
     verify_origin(origin, allow_loopback=True)
     path = url.path.rstrip("/")
+    if path.endswith("/message:send"):
+        path = path.removesuffix("/message:send")
     w.check(
         endpoint == origin + url.path and re.fullmatch(r"(/[a-zA-Z0-9_.~-]+)*", path)
     )
     w.check(not {".", ".."}.intersection(path.split("/")))
     if token is not None:
         w.check(len(token) <= 4096 and w.TOKEN.fullmatch(token))
+
+    return origin, path
+
+
+def a2a_reader(endpoint, *, token=None, diagnostic=None):
+    """A2A 1.0 HTTP+JSON direct messages to a pinned interface."""
+    origin, path = _endpoint(endpoint, token)
 
     def invoke(question):
         if token and token in question:
@@ -40,10 +51,25 @@ def a2a_reader(endpoint, *, token=None):
             }
         }
         reply = _post(
-            origin, path + "/message:send", w.encode(payload), token, a2a=True
+            origin,
+            path + "/message:send",
+            w.encode(payload),
+            token,
+            a2a=True,
+            diagnostic=diagnostic,
         )
         if "task" in reply:
+            if diagnostic:
+                diagnostic(
+                    "A2A returned a Task. Use an agent that returns a direct text message."
+                )
             raise ValueError("Expected a direct message, received a Task")
+        if not isinstance(reply.get("message"), dict):
+            if diagnostic:
+                diagnostic(
+                    "Expected a SendMessageResponse with a message field. Check the A2A binding."
+                )
+            raise ValueError("Missing message")
         msg = reply["message"]
         parts = msg["parts"]
         w.check(
@@ -61,15 +87,55 @@ def a2a_reader(endpoint, *, token=None):
     return invoke
 
 
-def mcp_reader(command, tool, *, argument=None, field=None):
+def mcp_reader(
+    command,
+    tool,
+    *,
+    argument=None,
+    field=None,
+    token=None,
+    diagnostic=None,
+    legacy=False,
+):
     """One MCP stdio tool, one string input, one text output."""
     from mcp import Client, StdioServerParameters, types
 
-    w.check(command and not isinstance(command, str) and tool)
-    server = StdioServerParameters(command=command[0], args=list(command[1:]))
+    w.check(command and tool)
+    if isinstance(command, str):
+        _endpoint(command, token)
+    else:
+        w.check(token is None)
 
-    async def run(question):
-        async with asyncio.timeout(20), Client(server) as client:
+    async def run(question, stage):
+        async with asyncio.timeout(20), AsyncExitStack() as stack:
+            if isinstance(command, str):
+                import httpx2
+                from mcp.client.streamable_http import streamable_http_client
+
+                w.check(not token or token not in question)
+
+                async def pin(request):
+                    w.check(str(request.url) == command)
+
+                http = await stack.enter_async_context(
+                    httpx2.AsyncClient(
+                        trust_env=False,
+                        headers={"Authorization": "Bearer " + token} if token else {},
+                        event_hooks={"request": [pin]},
+                        timeout=15,
+                    )
+                )
+                server = streamable_http_client(command, http_client=http)
+            else:
+                server = StdioServerParameters(
+                    command=command[0], args=list(command[1:])
+                )
+            client = await stack.enter_async_context(
+                Client(server, mode="legacy" if legacy else "auto")
+            )
+            stage[0] = (
+                "MCP discovery failed. Check --mcp and the server's tool list. No tool call sent."
+            )
             matches = []
             cursor = None
             for _ in range(16):
@@ -82,10 +148,14 @@ def mcp_reader(command, tool, *, argument=None, field=None):
                 raise ValueError("Expected one matching tool")
             selected = matches[0]
             hints = selected.annotations
+            stage[0] = "Tool declares write or destructive access. No tool call sent."
             if hints and (
                 hints.read_only_hint is False or hints.destructive_hint is True
             ):
                 raise ValueError("Tool conflicts with read-only grant")
+            stage[0] = (
+                "Choose a string input with --argument. Other inputs must be optional. No tool call sent."
+            )
             schema = selected.input_schema
             props = schema.get("properties", {})
             key = argument or (next(iter(props)) if len(props) == 1 else None)
@@ -95,9 +165,13 @@ def mcp_reader(command, tool, *, argument=None, field=None):
                 or set(schema.get("required", [])) - {key}
             ):
                 raise ValueError("Select one string argument with --argument")
+            stage[0] = "MCP call attempted. Check upstream status before retrying."
             result = await client.session.call_tool(tool, {key: question})
             if not isinstance(result, types.CallToolResult) or result.is_error:
                 raise ValueError("MCP tool did not return a result")
+            stage[0] = (
+                "MCP replied. Select a text result with --field or return one text block."
+            )
             if field:
                 return result.structured_content[field]
             if result.structured_content is not None:
@@ -111,7 +185,20 @@ def mcp_reader(command, tool, *, argument=None, field=None):
                 raise ValueError("Expected one text block")
             return result.content[0].text
 
-    return lambda question: asyncio.run(run(question))
+    def invoke(question):
+        stage = [
+            "MCP startup failed. Check the endpoint or use the server's own Python environment. No tool call sent."
+        ]
+        try:
+            text = asyncio.run(run(question, stage))
+            w.check(isinstance(text, str) and (not token or token not in text))
+            return text
+        except Exception:
+            if diagnostic:
+                diagnostic(stage[0])
+            raise
+
+    return invoke
 
 
 def read_provider(
@@ -143,6 +230,14 @@ def main():
     upstream.add_argument(
         "--ask", metavar="ORIGIN", help="query an existing ACP bridge"
     )
+    p.add_argument(
+        "--mcp-url", help="Streamable HTTP endpoint instead of a stdio command"
+    )
+    p.add_argument(
+        "--legacy",
+        action="store_true",
+        help="Use the MCP initialization handshake for older servers",
+    )
     p.add_argument("--argument", help="MCP input property")
     p.add_argument("--field", help="MCP structured text output property")
     p.add_argument("--check", metavar="QUESTION", help="one real read and exit")
@@ -167,10 +262,12 @@ def main():
     a = p.parse_args()
     if a.command[:1] == ["--"]:
         a.command.pop(0)
-    if bool(a.mcp) != bool(a.command) or (not a.mcp and (a.argument or a.field)):
-        p.error(
-            "MCP requires --mcp TOOL followed by -- COMMAND ARG... after all options"
-        )
+    if (
+        bool(a.mcp) != bool(a.command or a.mcp_url)
+        or (a.command and a.mcp_url)
+        or (not a.mcp and (a.argument or a.field or a.legacy))
+    ):
+        p.error("Use --mcp TOOL with either --mcp-url URL or a final -- COMMAND ARG...")
     if not a.ask and not a.read_only:
         p.error("Review the upstream permissions first, then pass --read-only")
     if a.ask and not a.check:
@@ -190,13 +287,27 @@ def main():
         p.error(
             "Set ACP_ACCESS_TOKEN to a random bearer token (at least 16 characters)"
         )
-    token = os.getenv("ACP_UPSTREAM_TOKEN") if a.a2a else None
+    token = os.getenv("ACP_UPSTREAM_TOKEN") if a.a2a or a.mcp_url else None
     if token == access:
         p.error("Use separate upstream and ACP credentials")
     policy = Policy(max_retention_s=a.retention, max_price_micros=a.price)
 
+    def diagnose(message):
+        print(message, file=sys.stderr, flush=True)
+
     def probe(origin):
         home = Router([Peer(origin, access)], allow_loopback=True)
+        if a.ask and origin.startswith("http://127.0.0.1:"):
+            # A shell may launch the client before the listener binds. Retry
+            # public discovery only, never a proposal or an acceptance.
+            ready = Router([Peer(origin, access)], allow_loopback=True, timeout=0.25)
+            deadline = time.monotonic() + 3
+            while time.monotonic() < deadline:
+                if ANSWER in ready.discover()[origin]:
+                    break
+                time.sleep(0.1)
+            else:
+                p.error("Local bridge not ready. Check the printed origin and port.")
         result = ask(home, a.check, policy=policy)
         print(
             json.dumps(
@@ -216,9 +327,17 @@ def main():
             probe(a.ask)
             return
         reader = (
-            mcp_reader(a.command, a.mcp, argument=a.argument, field=a.field)
+            mcp_reader(
+                a.mcp_url or a.command,
+                a.mcp,
+                argument=a.argument,
+                field=a.field,
+                legacy=a.legacy,
+                token=token,
+                diagnostic=diagnose,
+            )
             if a.mcp
-            else a2a_reader(a.a2a, token=token)
+            else a2a_reader(a.a2a, token=token, diagnostic=diagnose)
         )
         provider = read_provider(
             reader, access_token=access, retention_s=a.retention, price_micros=a.price
@@ -234,9 +353,7 @@ def main():
     except ImportError:
         p.error("Install the MCP extra with mcp==2.3.0")
     except OutcomeUnknown:
-        p.error(
-            "Unconfirmed execution. Check upstream logs and output mapping before retrying."
-        )
+        p.error("No verified answer. Check local diagnostics before retrying.")
     except (ValueError, OSError, RuntimeError, TimeoutError):
         p.error("Check the URL, access token, terms and available port")
 
