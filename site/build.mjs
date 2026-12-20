@@ -90,6 +90,7 @@ cpSync("../spec/extensions", dist + "wire/extensions", { recursive: true });
 const sections = {
   groupStart: [
     ["", "site/guides/quickstart.md"],
+    ["bridge", "site/guides/bridge.md"],
     ["concepts", "site/guides/concepts.md"],
     ["python", "site/guides/python.md"],
     ["javascript", "site/guides/javascript.md"],

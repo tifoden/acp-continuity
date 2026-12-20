@@ -29,6 +29,7 @@
   "groupTesting": "Testing & operations",
   "groupProject": "Project",
   "quickstart": "Quickstart",
+  "bridge": "Existing MCP or A2A",
   "concepts": "Core concepts",
   "python": "Python tutorial",
   "javascript": "Node.js tutorial",

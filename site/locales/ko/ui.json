@@ -29,6 +29,7 @@
   "groupTesting": "테스트와 운영",
   "groupProject": "프로젝트",
   "quickstart": "빠른 시작",
+  "bridge": "기존 MCP·A2A 연동",
   "concepts": "핵심 개념",
   "python": "Python 튜토리얼",
   "javascript": "Node.js 튜토리얼",

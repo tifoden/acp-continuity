@@ -6,6 +6,10 @@
 
 [Website](https://tifoden.github.io/acp-continuity/) · [Quickstart](https://tifoden.github.io/acp-continuity/docs/) · [Playground](https://tifoden.github.io/acp-continuity/playground/) · [Specification](spec/PROTOCOL.md) · [OpenAPI](spec/openapi.json) · [Interoperability kit](spec/README.md) · [Apache-2.0](LICENSE)
 
+## Already running MCP or A2A?
+
+[Connect an existing agent](site/guides/bridge.md) with no server edits. Try one read over MCP stdio, Streamable HTTP or A2A 1.0 HTTP+JSON. The bridge negotiates terms before calling the selected endpoint. Run `make bridge-check` for real local transports and disclosure checks. [Read the timed integration trials](docs/BRIDGE-TRIALS.md).
+
 ## One request, several agents
 
 “Check the project repository and the latest public post. Give me one briefing.”

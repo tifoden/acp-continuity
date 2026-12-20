@@ -1,5 +1,7 @@
 # Run your first delegation
 
+[Existing MCP or A2A](./bridge.md)
+
 Ask a library assistant when a branch closes. Your home agent remembers the neighborhood and the user's commute. The library needs just the neighborhood. In this example you can see exactly which memory fields reach its handler.
 
 For a connected service, follow the [Poppy integration guide](./poppy.md).

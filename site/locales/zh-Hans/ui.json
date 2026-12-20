@@ -29,6 +29,7 @@
   "groupTesting": "测试与运维",
   "groupProject": "项目",
   "quickstart": "快速开始",
+  "bridge": "接入现有 MCP 或 A2A",
   "concepts": "核心概念",
   "python": "Python 教程",
   "javascript": "Node.js 教程",
