@@ -32,6 +32,30 @@ const work = [
     /server/i,
   ],
 ];
+// Post-hoc follow-up. Score exact reference pages separately from keyword hits.
+function referenceRank(name, text) {
+  if (name === "workers")
+    return (
+      [...text.matchAll(/<url>([^<]+)<\/url>/g)].findIndex(
+        (m) =>
+          m[1] ===
+          "https://developers.cloudflare.com/workers/configuration/compatibility-dates/",
+      ) + 1
+    );
+  if (name === "learn")
+    return (
+      JSON.parse(text).results.findIndex(
+        (r) =>
+          r.contentUrl?.endsWith(
+            "/azure/azure-functions/functions-host-json#functiontimeout",
+          ) && /functionTimeout/.test(r.content),
+      ) + 1
+    );
+  return /Server Implementation/.test(text) &&
+    /Client Implementation/.test(text)
+    ? 1
+    : 0;
+}
 const rows = scan([
   fileURLToPath(new URL("./example.json", import.meta.url)),
 ]).map(snapshot);
@@ -100,6 +124,7 @@ try {
             return {
               name,
               ms: Math.round(performance.now() - s),
+              referenceRank: referenceRank(name, text),
               passed: !result.isError && a.test(text) && b.test(text),
               bytes: Buffer.byteLength(text),
               sha256: createHash("sha256").update(text).digest("hex"),

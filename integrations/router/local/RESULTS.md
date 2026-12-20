@@ -30,3 +30,15 @@ Supply the installed router.mjs path as the first argument to measure an unpacke
 ## Independent pilot
 
 Try one real read in an isolated account using your own approved server. Record your existing workflow and repeat through a single Router entry. If useful, repeat on your next working day. Please share an aggregate result in [the pilot discussion](https://github.com/tifoden/acp-continuity/discussions/1) with the client version, setup time, task completion, number of calls, whether you chose to use it again and why. Omit configuration, answers, paths and credentials. A failed setup or a decision to stay with direct MCP is useful evidence. No telemetry is collected by the Router.
+
+## Follow-up on the npm release
+
+The first checks could pass on a page mentioning a term incidentally. After inspecting sample responses we added a separate [reference check](reference-check.json) and repeated the same rotation through the public npm package. This is a post-hoc retrieval check. The scoring logic in bench.mjs now emits referenceRank. Zero means absent, and one for the index means both implementation headings are present.
+
+| Evidence sought | Direct, three rounds | Router, three rounds |
+| --- | --- | --- |
+| Workers compatibility dates reference | rank 3 each | rank 3 each |
+| Functions host.json functionTimeout reference | rank 1 each | rank 1 each |
+| TypeScript SDK server and client implementation sections | both each time | both each time |
+
+Direct batch times were 1589, 1800 and 1272 ms. Routed times were 1851, 1772 and 1530 ms. Both found the intended evidence in 9 of 9 checks. The Router added 183 ms at the median in this follow-up. The first Workers result was not the target page. A host that considers only the first hit can miss it. Neither run tests an independently operated ACP provider or demonstrates ongoing use.
