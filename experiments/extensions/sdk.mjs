@@ -4,7 +4,7 @@ import { generateKeyPairSync, randomBytes, createHash } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
@@ -49,7 +49,7 @@ files.listen(0, "127.0.0.1");
 await once(files, "listening");
 const skills = [lookup, second, rich, write];
 const raw = (k, type) => k.export({ type, format: "der" }).subarray(-32);
-async function peer(issuer, price, retention) {
+async function peer(issuer, price, retention, callback = {}) {
   const client = generateKeyPairSync("ed25519"),
     provider = generateKeyPairSync("ed25519");
   const token = randomBytes(32).toString("hex");
@@ -62,6 +62,7 @@ async function peer(issuer, price, retention) {
   child.stdin.end(
     JSON.stringify({
       name: issuer,
+      ...callback,
       filePort: files.address().port,
       fileToken: issuer === "alpha" ? fileToken : "untrusted",
       price,
@@ -87,6 +88,10 @@ async function peer(issuer, price, retention) {
   return {
     meta,
     file,
+    auditKeys: {
+      home_key: raw(client.publicKey, "spki").toString("hex"),
+      issuer_key: raw(provider.publicKey, "spki").toString("hex"),
+    },
     peer: {
       origin: "http://127.0.0.1:" + meta.port,
       issuer,
@@ -397,6 +402,107 @@ try {
   console.log(
     "PASS MCP Router to signed SDK provider, no downgrade on key failure or direct pin",
   );
+  const callbackToken = randomBytes(32).toString("hex");
+  let deliver, raw;
+  const pushed = Promise.withResolvers();
+  const listener = createServer(async (req, res) => {
+    if (
+      req.url !== "/acp/extensions/v1/return" ||
+      req.headers.authorization !== "Bearer " + callbackToken
+    )
+      return res.writeHead(403).end();
+    try {
+      const chunks = [];
+      for await (const c of req) chunks.push(c);
+      raw = Buffer.concat(chunks);
+      const reply = await deliver(raw);
+      res.writeHead(reply.status, Object.fromEntries(reply.headers)).end();
+      pushed.resolve(reply.status);
+    } catch (e) {
+      res.writeHead(500).end();
+      pushed.reject(e);
+    }
+  });
+  listener.listen(0, "127.0.0.1");
+  await once(listener, "listening");
+  try {
+    const c = await peer("charlie", 1, 60, {
+      callbackPort: listener.address().port,
+      callbackToken,
+    });
+    let pin = c.peer.publicKey;
+    const home = Router.signed([{ ...c.peer, publicKey: async () => pin }], {
+      allowLoopback: true,
+    });
+    const inbox = () => store.scope("local", "offline");
+    deliver = (payload, sub = inbox()) =>
+      home.receiveReturn(
+        new Request("https://home.example/acp/extensions/v1/return", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+        }),
+        sub,
+        "charlie",
+        (out, skill) => skill === lookup && base.validate(out),
+      );
+    const { record, response } = await home.start(lookup, args, {
+      ...base,
+      journal: inbox().journal,
+    });
+    assert.equal(response, 202);
+    assert.equal(
+      await Promise.race([
+        pushed.promise,
+        new Promise((_, reject) =>
+          setTimeout(() => reject(Error("push timeout")), 7000).unref(),
+        ),
+      ]),
+      204,
+    );
+    store.close();
+    store = new SignedStore(join(root, "home"));
+    const gid = record.grant.body.id;
+    assert.deepEqual(inbox().deliveries(), [gid]);
+    assert.equal(inbox().load(gid).receipt.body.output.text, "access");
+    assert.deepEqual(inbox().pending(), []);
+    assert.equal(
+      (await deliver(raw, store.scope("local", "other"))).status,
+      400,
+    );
+    assert.equal(
+      (await deliver(raw.toString().replace("access", "forged"))).status,
+      400,
+    );
+    pin = a.peer.publicKey;
+    assert.equal((await deliver(raw)).status, 400);
+    pin = c.peer.publicKey;
+    const saved = inbox().load(gid);
+    execFileSync("python", ["-B", "audit.py"], {
+      input: JSON.stringify({
+        ...c.auditKeys,
+        home: "caller",
+        issuer: "charlie",
+        skill: lookup,
+        grant_id: gid,
+        offer: saved.record.offer,
+        grant: saved.record.grant,
+        receipt: saved.receipt,
+      }),
+    });
+    console.log(
+      "PASS detached audit with public pins, wrong grant, issuer, skill and altered result",
+    );
+    inbox().delivered(gid);
+    assert.equal((await deliver(raw)).status, 204);
+    assert.deepEqual(inbox().deliveries(), []);
+    assert.equal(calls(c), 1);
+    console.log(
+      "PASS Python signed push, durable offline delivery, scoped replay, tampering and key replacement",
+    );
+  } finally {
+    listener.close();
+  }
 } finally {
   store.close();
   files.close();

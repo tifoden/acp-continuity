@@ -332,9 +332,24 @@ export async function signedTransition(self, state, op, data, transition) {
   }
   await current(env, proof.rev);
   check(item.expires > Date.now());
+  if (result.signed) item.firstVerifiedMs ??= Date.now();
   return result;
 }
-export function control(request, env) {
+// Read-only evidence. Never run collection, sign, wake or reveal a task input.
+export async function timeline(db) {
+  const state = await db.get("state");
+  return (state?.jobs ?? [])
+    .filter((j) => !j.privateKey && j.proof && j.expires > Date.now())
+    .map((j) => ({
+      status: j.status,
+      queuedMs: j.queuedAt,
+      claimedMs: j.claimedAt,
+      completedMs: j.completed,
+      firstVerifiedMs: j.firstVerifiedMs,
+      receipt: j.proof.receipt?.body.id,
+    }));
+}
+export function control(request, env, routes = []) {
   if (new URL(request.url).pathname !== "/admin/inbox-keys") return;
   return (async () => {
     const token = /^Bearer ([a-fA-F0-9]{64})$/.exec(
@@ -347,6 +362,40 @@ export function control(request, env) {
     )
       return new Response(null, { status: 403 });
     const headers = { "cache-control": "no-store" };
+    if (
+      request.method === "POST" &&
+      request.headers.get("x-acp-action") === "timeline"
+    ) {
+      const active = routes.filter(
+        (r) =>
+          r.enabled &&
+          r.transport === "inbox" &&
+          r.effect === "read" &&
+          env[r.receiver],
+      );
+      if (active.some((r) => env[r.receiver] === env.OWNER_HASH))
+        return new Response(null, { status: 403 });
+      const rows = await Promise.all(
+        active.map(async (r) => {
+          const channel = JSON.stringify([
+            env.HOME_HASH,
+            env[r.receiver],
+            r.provider,
+            r.discover ? [r.namespace, r.pattern, r.discover] : r.capability,
+            r.validate,
+            ...(r.personal ? ["personal", env.OWNER_HASH] : []),
+          ]);
+          return {
+            provider: r.provider,
+            jobs: await env.INBOX.getByName(channel).receiptTimeline(),
+          };
+        }),
+      );
+      return Response.json(
+        rows.filter((r) => r.jobs.length),
+        { headers },
+      );
+    }
     if (
       request.method === "POST" &&
       request.headers.get("x-acp-action") === "probe"

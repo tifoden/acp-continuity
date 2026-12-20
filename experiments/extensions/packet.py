@@ -8,7 +8,7 @@ from zipfile import ZipFile, ZipInfo
 root = Path(__file__).resolve().parents[2]
 target = Path(sys.argv[1])
 with ZipFile(target, "w") as z:
-    for name in ("README.md", "schema.json", "vectors.json", "bindings.md", "LICENSE"):
+    for name in ("README.md", "schema.json", "vectors.json", "bindings.md", "return.md", "LICENSE"):
         path = root / name if name == "LICENSE" else root / "spec/extensions" / name
         z.writestr(ZipInfo(name), path.read_bytes())
 Path(str(target) + ".sha256").write_text(
@@ -31,7 +31,7 @@ with ZipFile(kit, "w") as z:
     ):
         rel = "experiments/extensions/" + name
         z.writestr(ZipInfo(rel), (root / rel).read_bytes())
-    for name in ("schema.json", "vectors.json", "README.md", "bindings.md"):
+    for name in ("schema.json", "vectors.json", "README.md", "bindings.md", "return.md"):
         rel = "spec/extensions/" + name
         z.writestr(ZipInfo(rel), (root / rel).read_bytes())
     z.writestr(ZipInfo("LICENSE"), (root / "LICENSE").read_bytes())

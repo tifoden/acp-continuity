@@ -172,3 +172,55 @@ test("bounded waves beyond four branches", async (t) => {
   assert.equal(peak, 6);
   assert.equal(out.filter((x) => x.status === "completed").length, 19);
 });
+test("route only verified fields, isolate failed dependencies and recover the pinned job", async (t) => {
+  const w = workflows(":memory:");
+  t.after(() => w.close());
+  const child = {
+    id: "search",
+    capability: "org.example.search",
+    effect: "read",
+    input: {},
+    take: { subject: { from: "source", field: "answer" } },
+    publish: true,
+    signed: true,
+  };
+  const steps = [
+    { ...read, signed: true },
+    { ...read, id: "missing", tool: "acp_missing" },
+    child,
+    { ...child, id: "skipped", after: ["missing"] },
+  ];
+  let resolutions = 0;
+  const req = {
+    ...base,
+    steps,
+    partial: true,
+    allow: (s) => s.id !== "search" || s.input.subject === "project",
+    verify: ({ result }) =>
+      result.answer === "project" || result.answer === "summary",
+    resolve: (skill, input) => {
+      assert.equal(skill, child.capability);
+      assert.deepEqual(input, { subject: "project" });
+      resolutions++;
+      return "acp_discovered";
+    },
+    call: async (name) =>
+      ({
+        acp_lookup: { status: "completed", answer: "project", secret: "local" },
+        acp_missing: { status: "failed" },
+        acp_discovered: { status: "pending", job: "123" },
+        acp_result: { status: "completed", answer: "summary" },
+      })[name],
+  };
+  await w.advance(req);
+  assert.equal(w.reply("a", "room", "task"), undefined);
+  await w.advance(req);
+  assert.equal(resolutions, 1);
+  assert.deepEqual(w.reply("a", "room", "task"), [
+    { id: "search", status: "completed", output: { answer: "summary" } },
+    { id: "skipped", status: "blocked" },
+  ]);
+  await w.advance({ ...req, id: "invalid", verify: () => false });
+  assert.equal(resolutions, 1);
+  assert.equal(w.reply("a", "room", "invalid"), undefined);
+});

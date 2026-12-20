@@ -162,6 +162,13 @@ const [HOME_HASH, MUSE_HASH, OWNER_HASH, HOSTED_HASH] = keys.map((k) =>
     assert.equal(signedRead.answer, answer);
     assert.equal(signedRead.signed.verified, true);
     assert.equal(signedRead.signed.epoch, 2);
+    assert.equal((await admin("timeline", 2, 0)).status, 403);
+    const trace = await (await admin("timeline", 2)).json();
+    assert.equal(trace[0].jobs[0].receipt, signedRead.signed.receipt);
+    assert.ok(
+      trace[0].jobs[0].firstVerifiedMs >= signedRead.signed.completedMs,
+    );
+    assert.equal(JSON.stringify(trace).includes("@alice"), false);
     console.log(
       "PASS signed MCP request, receiver claim, completion and receipt",
     );

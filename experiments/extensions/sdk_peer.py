@@ -4,6 +4,8 @@ import base64
 import json
 import sqlite3
 import sys
+import threading
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -14,6 +16,7 @@ from acp_continuity.signed import (
     SignedSkill,
     pack_data,
     prove_origin,
+    push_return,
     publish_directory,
     read_attachment,
     unpack_data,
@@ -25,7 +28,6 @@ db.execute("create table if not exists calls(id text primary key)")
 
 
 def retrieve(identifier):
-    from http.client import HTTPConnection
 
     conn = HTTPConnection("127.0.0.1", config["filePort"], timeout=3)
     try:
@@ -99,6 +101,15 @@ def directory(seq, k, revoked):
     return json.loads(publish_directory(root, seq, entries, revoked))
 
 
+def push(raw):
+    push_return(
+        "http://127.0.0.1:" + str(config["callbackPort"]),
+        config["callbackToken"],
+        raw,
+        allow_loopback=True,
+    )
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
@@ -128,6 +139,12 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(404, b"")
         raw = self.rfile.read(int(self.headers["Content-Length"]))
         status, body = provider.receive(self.headers.get("Authorization", ""), raw)
+        if status == 200 and config.get("callbackPort") and json.loads(raw)["body"]["op"] == "grant":
+            (receipt,) = provider.returns("caller")
+            assert receipt == body
+            self.reply(202, b"")
+            threading.Thread(target=push, args=(receipt,), daemon=True).start()
+            return
         self.reply(status, body)
 
 

@@ -10,7 +10,7 @@
 
 “Check the project repository and the latest public post. Give me one briefing.”
 
-In a project run, the home selected two connected agents by capability. It sent the repository identifier to one and the public account handle to the other in parallel. It retrieved both results and delivered one answer in the original conversation. This exercised the router and existing connectors. Native protocol interoperability is tested [separately](spec/README.md).
+In a project run, the home selected two connected agents by capability. It sent the repository identifier to one and the public account handle to the other in parallel. It retrieved both results and delivered one answer in the original conversation. In an [offline trial](integrations/router/SIGNED.md#observed-offline-run), the combined reply was timestamped before either desktop app reopened. This exercised the router and existing connectors. Native protocol interoperability is tested [separately](spec/README.md).
 
 | Layer | Responsibility |
 | --- | --- |
@@ -23,6 +23,8 @@ In a project run, the home selected two connected agents by capability. It sent 
 [Workflow, delegation policy, execution receipt, delivery and negotiation](spec/extensions/README.md) define an opt-in binding alongside the 0.1 profile. A home can compare offers, send a signed grant to one peer and recover a verifiable result without running ACP Router. [Download the specification packet](https://tifoden.github.io/acp-continuity/wire/acp-extensions-v1.zip) or [test an implementation](experiments/extensions/README.md).
 
 [Integrate signed SDK and MCP routes](integrations/router/SIGNED.md) · [Download the implementation and test kit](https://tifoden.github.io/acp-continuity/wire/acp-interop-v1.zip) · [Compare routing paths](integrations/router/comparison.json)
+
+[Return a verified result to the original conversation](spec/extensions/return.md) with signed push or recovery by grant ID. Run `make signed-check` for a cross-language callback, offline inbox recovery and public-key audit.
 
 ## One delegation on the wire
 

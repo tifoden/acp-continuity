@@ -1,4 +1,5 @@
 import {
+  timeline,
   observeWake,
   probe,
   authority,
@@ -21,6 +22,9 @@ import { grants } from "./routes.mjs";
 
 export class Inbox extends DurableObject {
   #listeners = new Set();
+  receiptTimeline() {
+    return timeline(this.ctx.storage);
+  }
   keyProbe() {
     return this.ctx.blockConcurrencyWhile(() => probe(this));
   }
@@ -119,7 +123,7 @@ export class Inbox extends DurableObject {
 
 export default {
   fetch(request, env, ctx) {
-    const admin = control(request, env);
+    const admin = control(request, env, grants);
     if (admin) return admin;
     const document = metadata(request, env);
     if (document) return document;

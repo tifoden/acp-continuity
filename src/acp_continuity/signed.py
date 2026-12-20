@@ -3,12 +3,14 @@
 import base64
 import hashlib
 import hmac
+import http.client
 import json
 import time
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
@@ -67,11 +69,60 @@ class SignedSkill:
     retention: int = 0
 
 
+def push_return(origin: str, token: str, raw: bytes, *, allow_loopback=False):
+    """Send one retained receipt to a preconfigured home from a separate worker."""
+    target = urlsplit(origin)
+    local = allow_loopback and target.scheme == "http" and target.hostname == "127.0.0.1"
+    if (
+        not target.hostname
+        or target.username is not None
+        or origin != f"{target.scheme}://{target.netloc}"
+        or (target.scheme != "https" and not local)
+        or len(token) < 16
+        or not token.isascii()
+        or not token.isprintable()
+        or len(raw) > 65536
+    ):
+        raise ValueError("Invalid return subscription")
+    envelope = json.loads(raw)
+    validator.validate(envelope)
+    if envelope["body"]["op"] != "receipt" or canonical(envelope) != raw:
+        raise ValueError("Expected signed receipt")
+    client = http.client.HTTPConnection if local else http.client.HTTPSConnection
+    conn = client(target.hostname, target.port, timeout=8)
+    try:
+        conn.request("POST", PATH + "/return", raw, {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+            "Cache-Control": "no-store",
+        })
+        response = conn.getresponse()
+        if response.status not in (204, 400, 403, 503):
+            raise ValueError("Unexpected callback response")
+        return response.status
+    finally:
+        conn.close()
+
+
 class SignedProvider:
     """One private SQLite database per provider identity. Supply an idle connection."""
 
     def manifest(self):
         return canonical({"issuer": self.name, "version": 1, "features": FEATURES})
+
+    def returns(self, account: str, limit: int = 32):
+        """Read unacknowledged receipts for a locally paired home. Never take a URL from input."""
+        if account not in self.config["accounts"] or not 1 <= limit <= 256:
+            raise ValueError("Invalid subscription")
+        self.sweep()
+        return [
+            row[0]
+            for row in self.db.execute(
+                "SELECT body FROM results WHERE account=? AND body IS NOT NULL "
+                "AND until>? ORDER BY until,id LIMIT ?",
+                (account, int(time.time()), limit),
+            )
+        ]
 
     def sweep(self):
         with self.db:
@@ -387,3 +438,37 @@ def prove_origin(request, origin, issuer, private_key):
     proof["key"]=base64.urlsafe_b64encode(private_key.public_key().public_bytes_raw()).decode().rstrip("=")
     sig=private_key.sign(b"ACP-ORIGIN-1\n"+canonical(proof))
     return canonical({"body":proof,"sig":base64.urlsafe_b64encode(sig).decode().rstrip("=")})
+
+
+def verify_execution(
+    offer, grant, receipt, *, home, issuer, home_key, issuer_key, skill, grant_id
+):
+    """Audit an authorized transcript with external public keys. Never triggers execution."""
+    offer, grant, receipt = json.loads(canonical([offer, grant, receipt]))
+    if home == issuer or home_key.public_bytes_raw() == issuer_key.public_bytes_raw():
+        raise ValueError("Separate identities required")
+    for message in (offer, grant, receipt):
+        if len(canonical(message)) > 65536:
+            raise ValueError("Oversized proof")
+    o = verify(offer, issuer_key)
+    g = verify(grant, home_key)
+    r = verify(receipt, issuer_key)
+    if not (
+        (o["op"], g["op"], r["op"]) == ("offer", "grant", "receipt")
+        and o["from"] == r["from"] == g["to"] == issuer
+        and o["to"] == r["to"] == g["from"] == home
+        and o["skill"] == skill
+        and g["offer"] == o["id"]
+        and g["terms"] == digest(o)
+        and g["expires"] <= o["expires"]
+        and g["approved"] == (o["effect"] == "write")
+        and set(g["context"]) == set(o["keys"])
+        and r["grant"] == g["id"] == grant_id
+        and r["request"] == digest(g)
+        and r["revision"] == g["revision"]
+        and r["step"] == g["step"]
+        and r["price"] == o["price"]
+        and r["completed"] <= int(time.time())
+    ):
+        raise ValueError("Unbound transcript")
+    return r["output"]

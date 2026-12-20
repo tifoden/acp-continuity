@@ -68,3 +68,5 @@ The original owner and thread, signed grant, pinned peer, accepted terms and del
 ## Optional bindings
 
 [Key distribution, recovery policy and structured data](bindings.md) specify directory proofs, revocation and scoped content references for participating skills.
+
+See the optional [conversation return profile](return.md) for signed callbacks and offline recovery.

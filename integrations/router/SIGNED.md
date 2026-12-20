@@ -103,3 +103,15 @@ Newly claimed reads bind three decimal Unix millisecond strings to the receipt o
 The cloud inbox records when a watch request first returns the event for a signed public read. If it remains unclaimed for 90 seconds after that observation and at least 30 seconds remain, a subsequent watch returns one fresh event ID for the same job. The old event cannot claim it. The grant, job ID and deadline do not change. There is no second notification after claim. A watch observation alone proves neither that the agent received the notification nor that it ran.
 
 A delayed public job includes `wakeObserved`. False means the event has not been observed through watch. Check receiver availability first. True means the watch endpoint returned it. Check the wake handler and claim authorization. Neither condition authorizes a second submission.
+
+## Checking offline completion
+
+An authenticated owner can POST to `/admin/inbox-keys` with `X-ACP-Action: timeline`. The response lists active public inbox jobs with queue, claim, completion, first verified collection times (Unix milliseconds) and receipt IDs where available. The read does not wake a receiver or collect a result. Compare max(claimedMs) with min(completedMs) to distinguish overlapping processing from concurrent submission. Check the destination message time and receipt IDs separately. A verified collection does not prove the destination appended the message.
+
+The [return profile](../../spec/extensions/return.md) also supports issuers that own their signing keys. The cloud inbox uses gateway attribution. Do not represent a gateway attestation as an issuer signature.
+
+### Observed offline run
+
+In one public read trial the user named neither a provider nor a tool. The home chose two existing connectors and collected both results in its cloud session. Relative to submission, the last desktop process was absent by 2.6 seconds. Both were absent in 165 process samples before reopening. The server accepted the two jobs 4 ms apart. Claim-to-completion intervals overlapped by 35.482 seconds. Both receipt IDs in the combined message matched the gateway records. Its displayed timestamp preceded desktop restart by about 38 seconds.
+
+This is a single observation. Two earlier trials had concurrent submission but no overlap in execution. A desktop process persisted in some trials. The [local check](offline-evidence.mjs) compares sampled process absence, server events and destination observations. It cannot attest the observations, measure simultaneous CPU use or prove the physical computer was powered off. The home polled in the cloud. Signed callback interoperability is tested separately with local peers.

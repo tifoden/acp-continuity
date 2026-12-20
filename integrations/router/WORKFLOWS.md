@@ -48,3 +48,9 @@ See the [schema definitions](../../spec/profile.schema.json) and [executable exa
 ## Reproduce
 
 From the project root, run `node --test integrations/router/{workflow,server,native,federation}.test.mjs` in Bash. The tests use synthetic data. To assess an independently operated native peer, use the [two-principal probe](../../spec/README.md#test-another-provider) and report the version, transport, scope and outcome separately from adapter tests.
+
+## Resolve a read after a dependency
+
+A read can specify a local `capability` instead of `tool`. Provide a trusted local `resolve(capability, input)` function. It must not send the projected input anywhere. The runner passes the selected tool and exact projected fields to `allow` before disclosure and pins the tool for status recovery. Set `signed: true` on each protected step and supply `verify({ owner, thread, workflow, step, input, ref, result })`. Check the exact reservation, current key binding and output in the authenticated journal. A model-provided boolean is insufficient. See the [return profile](../../spec/extensions/return.md).
+
+Opt into `partial: true` on the first and every later advance to publish terminal outcomes as an array with id, status and successful output where available. Only steps marked for publication appear. A failed prerequisite blocks its descendants. Uncertain outcomes require reconciliation. Preserve the same plan and mode across retries.

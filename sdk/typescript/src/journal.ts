@@ -8,6 +8,7 @@ export class SignedStore {
   constructor(path: string) {
     this.#db = new DatabaseSync(path);
     this.#db.exec(`PRAGMA busy_timeout=5000; PRAGMA synchronous=FULL;
+    CREATE TABLE IF NOT EXISTS delivered(gid TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS authority(root TEXT PRIMARY KEY,seq INTEGER,hash TEXT,revoked TEXT);
     CREATE TABLE IF NOT EXISTS grants(owner TEXT,thread TEXT,gid TEXT PRIMARY KEY,binding TEXT,issuer TEXT,rid TEXT,receipt TEXT,acked INTEGER DEFAULT 0, UNIQUE(issuer,rid))`);
   }
@@ -99,6 +100,20 @@ export class SignedStore {
             ? (JSON.parse(String(row.receipt)) as JsonObject)
             : undefined,
         };
+      },
+      // Local conversation acknowledgement is independent of provider ACK.
+      deliveries() {
+        return db
+          .prepare(
+            "SELECT gid FROM grants WHERE owner=? AND thread=? AND receipt IS NOT NULL AND gid NOT IN (SELECT gid FROM delivered) ORDER BY rowid",
+          )
+          .all(owner, thread)
+          .map((row) => String(row.gid));
+      },
+      delivered(id: string) {
+        db.prepare(
+          "INSERT OR IGNORE INTO delivered SELECT gid FROM grants WHERE owner=? AND thread=? AND gid=? AND receipt IS NOT NULL",
+        ).run(owner, thread, id);
       },
       pending() {
         return db

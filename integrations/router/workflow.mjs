@@ -13,6 +13,19 @@ const name = (s) =>
   /^[a-z][a-z0-9_]{0,63}$/.test(s) &&
   !["constructor", "prototype"].includes(s);
 const waiting = new Set(["pending", "approval_required", "queued", "claimed"]);
+const validTool = (tool, effect) =>
+  typeof tool === "string" &&
+  tool.length <= 256 &&
+  (effect === "read"
+    ? /^acp_[a-z0-9_-]+$/.test(tool) &&
+      ![
+        "acp_actions",
+        "acp_prepare",
+        "acp_status",
+        "acp_result",
+        "acp_parallel_reads",
+      ].includes(tool)
+    : actions.has(effect) && /^[^/]+\/[^/]+\/[^/]+$/.test(tool));
 const actions = new Set(["payment", "reservation", "message"]);
 const scalar = (v) =>
   typeof v === "boolean" ||
@@ -27,7 +40,17 @@ export function workflows(path, width = 8) {
     CREATE TABLE IF NOT EXISTS branches(k TEXT, id TEXT, version INTEGER, lease INTEGER, body TEXT, PRIMARY KEY(k,id));
     CREATE TABLE IF NOT EXISTS replies(k TEXT PRIMARY KEY, thread TEXT, body TEXT);`);
   const sql = (s) => db.prepare(s);
-  async function advance({ owner, thread, id, steps, allow, call }) {
+  async function advance({
+    owner,
+    thread,
+    id,
+    steps,
+    allow,
+    call,
+    resolve,
+    verify,
+    partial = false,
+  }) {
     check(
       [owner, thread, id].every(
         (x) => typeof x === "string" && x.trim() && x.length <= 256,
@@ -36,28 +59,26 @@ export function workflows(path, width = 8) {
     check(Array.isArray(steps) && steps.length && steps.length <= 128);
     steps = JSON.parse(JSON.stringify(steps));
     const k = hash([owner, id]),
-      fingerprint = hash([thread, steps]);
+      fingerprint = hash(
+        partial === true ? [thread, steps, true] : [thread, steps],
+      );
     const known = new Set();
     // Validate the entire topologically ordered graph before any disclosure.
     for (const s of steps) {
+      check(name(s.id) && !known.has(s.id));
       check(
-        name(s.id) &&
-          !known.has(s.id) &&
-          typeof s.tool === "string" &&
-          s.tool.length <= 256,
+        s.signed === undefined ||
+          (s.signed === true && typeof verify === "function"),
       );
-      check(
-        (s.effect === "read" &&
-          /^acp_[a-z0-9_-]+$/.test(s.tool) &&
-          ![
-            "acp_actions",
-            "acp_prepare",
-            "acp_status",
-            "acp_result",
-            "acp_parallel_reads",
-          ].includes(s.tool)) ||
-          (actions.has(s.effect) && /^[^/]+\/[^/]+\/[^/]+$/.test(s.tool)),
-      );
+      if (s.capability !== undefined) {
+        check(
+          s.tool === undefined &&
+            s.effect === "read" &&
+            typeof resolve === "function" &&
+            typeof s.capability === "string" &&
+            /^[a-z][a-z0-9_.-]{0,127}$/.test(s.capability),
+        );
+      } else check(validTool(s.tool, s.effect));
       check(s.input && typeof s.input === "object" && !Array.isArray(s.input));
       check(
         Array.isArray(s.after ?? []) &&
@@ -107,6 +128,15 @@ export function workflows(path, width = 8) {
         if (!output || !Object.hasOwn(output, field) || !scalar(output[field]))
           return;
         input[dest] = output[field];
+      }
+      if (s.capability) {
+        // Resolve locally. A retry may only collect the originally selected job.
+        const tool = old
+          ? ref.tool
+          : await resolve(s.capability, structuredClone(input));
+        check(validTool(tool, "read"));
+        ref.tool = tool;
+        s = { ...s, tool };
       }
       let binding;
       if (action && !old) {
@@ -173,6 +203,22 @@ export function workflows(path, width = 8) {
           }
         }
         if (r.status === "completed") {
+          if (
+            s.signed &&
+            (await verify(
+              structuredClone({
+                owner,
+                thread,
+                workflow: id,
+                step: s,
+                input,
+                ref,
+                result: r,
+              }),
+            )) !== true
+          ) {
+            throw Error("Unverified result");
+          }
           const output = action ? { receipt: r.receipt } : { answer: r.answer };
           check(
             typeof (action ? r.receipt : r.answer) === "string" &&
@@ -225,7 +271,36 @@ export function workflows(path, width = 8) {
         throw Error("Workflow host unavailable");
     }
     const outcomes = steps.map((s) => ({ id: s.id, ...state(s) }));
-    if (outcomes.every((x) => x.status === "completed")) {
+    if (partial === true) {
+      const failed = new Set();
+      for (const [i, s] of steps.entries()) {
+        const x = outcomes[i];
+        const dependencies = [
+          ...(s.after ?? []),
+          ...Object.values(s.take ?? {}).map((t) => t.from),
+        ];
+        if (
+          x.status === "waiting" &&
+          dependencies.some((key) => failed.has(key))
+        )
+          x.status = "blocked";
+        if (
+          !waiting.has(x.status) &&
+          !["waiting", "completed", "uncertain"].includes(x.status)
+        )
+          failed.add(s.id);
+      }
+      if (outcomes.every((x) => failed.has(x.id) || x.status === "completed")) {
+        const visible = outcomes
+          .filter((_, i) => steps[i].publish === true)
+          .map(({ id, status, output }) => ({ id, status, output }));
+        sql("INSERT OR IGNORE INTO replies VALUES(?,?,?)").run(
+          k,
+          thread,
+          JSON.stringify(visible),
+        );
+      }
+    } else if (outcomes.every((x) => x.status === "completed")) {
       const body = JSON.stringify(
         outcomes
           .filter((_, i) => steps[i].publish === true)
