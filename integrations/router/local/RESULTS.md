@@ -2,7 +2,32 @@
 
 We checked where to configure the Workers compatibility date, how to configure the Azure Functions timeout, and whether the TypeScript MCP SDK documentation covers both client and server integration. The inputs were public. No account tokens, user repositories or model calls were used. This is an ACP project run against independently operated public endpoints. It does not establish adoption of the ACP wire profile.
 
-## Results
+## Router 0.2.0 with mapped reads
+
+The [packaged run](mapped-report.json) used the same public inputs and three rotating rounds. The host sent one string named `query` to each domain-specific skill, including the repository tool that takes `repoName`. The three sources answer different questions. They were not treated as interchangeable.
+
+| Warm batch | Evidence checks | Batch times in ms | Median in ms |
+| --- | ---: | --- | ---: |
+| Single connector | 3/9 | 4218, 1595, 1694 | 1694 |
+| Three direct clients | 9/9 | 1777, 2240, 1632 | 1777 |
+| Router with strict checks | 9/9 | 1853, 2463, 1440 | 1853 |
+
+Router startup took 1792 ms. The median difference was 76 ms. All routed and direct responses included the reference sections, with the Workers page third in each search. These runs do not measure billing, generated answer quality or external adoption. Repeat with `node bench.mjs --mapped` or pass the installed router.mjs path as another argument.
+
+### Tool catalog overhead
+
+In a separate [local fixture](latency.json), two interchangeable tools waited 40 ms and 1 ms per request. Twenty warm calls per mode produced these medians.
+
+| Mode | Median in ms | Catalog requests during calls | Calls to slow / fast |
+| --- | ---: | ---: | ---: |
+| Direct to slow tool | 42.60 | 0 | 20 / 0 |
+| Strict with slow tool | 85.81 | 20 | 20 / 0 |
+| Ten-second cache with slow tool | 43.11 | 0 | 20 / 0 |
+| Strict with latency preference | 45.35 | 40 | 0 / 20 |
+
+Strict selection waited for both catalog checks in parallel. Reusing a list can miss unannounced changes until expiry. The default remains strict. Run `node latency.mjs` to repeat. The mixed ACP and MCP test in `policy.test.mjs` uses a simulated native HTTP transport and a real local stdio process.
+
+## Earlier unmapped results
 
 Three rounds rotated the order of each path. The tools ran concurrently on warm connections. Numbers are wall time for the entire batch. Each check required two case-insensitive matches in returned text. We checked presence of documentation evidence, not factual accuracy of a generated answer.
 

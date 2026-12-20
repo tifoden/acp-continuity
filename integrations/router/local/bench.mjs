@@ -68,13 +68,23 @@ const grants = work.map(([, tool], i) =>
 );
 const start = performance.now();
 const config = join(mkdtempSync(join(tmpdir(), "acp-bench-")), "grants.json");
+const mapped = process.argv.includes("--mapped");
+const skills = [
+  "docs.workers.search.v1",
+  "docs.azure.search.v1",
+  "repo.index.v1",
+];
+if (mapped)
+  grants.forEach((g, i) => {
+    g.map = { skill: skills[i], argument: Object.keys(work[i][2])[0] };
+  });
 save(config, grants);
 const router = new Client({ name: "router-benchmark", version: "1" });
 await router.connect(
   new StdioClientTransport({
     command: process.execPath,
     args: [
-      process.argv[2] ||
+      process.argv.slice(2).find((x) => x !== "--mapped") ||
         fileURLToPath(new URL("./router.mjs", import.meta.url)),
       "serve",
       "--config",
@@ -85,6 +95,7 @@ await router.connect(
 const catalog = await router.listTools();
 
 const report = {
+  mapped,
   date: new Date().toISOString(),
   setupMs: Math.round(performance.now() - start),
   tasks: work.map(([provider, tool, input, a, b]) => ({
@@ -109,11 +120,13 @@ try {
             let result;
             if (mode === "router") {
               const route = catalog.tools.find((x) =>
-                x.name.startsWith("acp_" + tool + "_"),
+                mapped
+                  ? x.description.includes(skills[idx])
+                  : x.name.startsWith("acp_" + tool + "_"),
               );
               result = await router.callTool({
                 name: route.name,
-                arguments: args,
+                arguments: mapped ? { query: Object.values(args)[0] } : args,
               });
             } else
               result = await peers[idx].client.callTool({

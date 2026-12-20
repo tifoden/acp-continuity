@@ -127,4 +127,4 @@ See [the experimental Task binding](../../docs/A2A-PROPOSAL.md#experimental-task
 
 [Local or Docker setup](local/README.md) · [Public workload results and independent pilot](local/RESULTS.md)
 
-Use the CLI to discover local server definitions, approve a subset of reads, and print a single stdio entry for your existing host. This deployment uses the shared selector with direct MCP routes. No changes to the ACP wire profile are required.
+Use the CLI to discover local server definitions, approve a subset of reads, and print a single stdio entry for your existing host. Map equivalent reads to one skill and compare live ACP offers with locally reviewed MCP terms. Run `acp-router manage` to review grants, cost limits and optional feedback on this machine. No changes to the ACP wire profile are required.

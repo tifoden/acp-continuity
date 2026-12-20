@@ -5,7 +5,7 @@ Give one MCP host a reviewed subset of tools from several servers. Node.js 22.13
 ## Start
 
 ```sh
-npm install acp-continuity-router@0.1.0
+npm install acp-continuity-router@0.2.0
 npx acp-router init
 ```
 
@@ -16,17 +16,51 @@ Choose trusted server numbers in preference order, then the read tools to expose
 ## Try a public lookup
 
 ```sh
-npx acp-router demo --config demo.json
+npx acp-router demo --mapped --config demo.json
 npx acp-router list --config demo.json
 ```
 
 This connects to the three public documentation endpoints in [example.json](example.json) and saves one read per endpoint. Use public queries only. Copy the printed host entry and ask for the Workers compatibility date setting and the Azure Functions timeout setting. The host chooses the matching tools and combines responses. No account or private document is involved. The demo stores a reference to the installed example file.
 
+## Review routes locally
+
+```sh
+npx acp-router manage --config demo.json
+```
+
+Open the private loopback link on the same machine within 15 minutes. Review grants, remove unneeded tools, map compatible reads and set limits. Restart the host after saving. A changed configuration blocks further calls in the old session. To disconnect completely, stop the host and remove the entry and file.
+
+Map only interchangeable reads. For example, add these properties to a generated grant for a documentation search tool that takes a single string called `q`. Map another equivalent search using its own argument name. The host sends `{"query":"..."}` and receives text. An optional `map.field` selects one string from structured content. The demo keeps unrelated documentation domains separate.
+
+```json
+{
+  "map": {"skill":"org.example.docs.v1","argument":"q"},
+  "terms": {"priceMicros":100,"etaMs":500,"retentionSeconds":0}
+}
+```
+
+Only enter independently reviewed terms. Unknown values should stay blank. Add the following optional top-level properties beside `grants` to compare a trusted native provider with mapped MCP reads. Replace the example origin and supply the named environment variable to the host. Each provider needs its own credential.
+
+```json
+{
+  "native": [{"provider":"guide","url":"https://guide.example","secret":"GUIDE_TOKEN","skill":"org.example.docs.v1","argument":"query"}],
+  "policy": {
+    "maxPriceMicros":100,"maxRetentionSeconds":0,"maxEtaMs":3000,
+    "history":true,"blockContactInfo":true,
+    "weights":{"cost":0.2,"quality":0.5,"latency":0.15,"reliability":0.15}
+  }
+}
+```
+
+Caps exclude unknown terms. Native candidates exchange discovery and proposal metadata before selection. Only the winner receives the query. If all matching native proposals fail, the mixed route stops. Set `requireOffer` to true to exclude static routes, or set `pins` to a skill-to-provider map to restrict candidates before negotiation. Without weights, native offers take precedence and MCP grants follow owner order. The proposal window defaults to 3000 ms (`quoteMs`, maximum 15000). Static terms and provider promises do not prove billing or deletion. Contact filtering only catches some phone and email patterns.
+
+History is off by default. Enabling it creates a private SQLite file alongside the configuration. It records route identifiers, timing, field count, stated price, outcome and optional feedback without query or response bodies. Inspect with `acp-router history` and rate with `acp-router rate EVENT_ID up` or `down` using the same `--config`. Quality and reliability start neutral. Past dispatch times replace declared latency when available. For trusted stable tools, `cacheMs` can reuse the tool list for up to 30000 ms. A change notification invalidates it early. Unannounced changes may be missed during this window. Leave it at zero for strict checks.
+
 ## Deployment and scope
 
-Use `serve --config FILE` over stdio, or import `scan`, `snapshot`, `grant`, `connect` and `open` from core.mjs. The host sees the input schema and description. Identical tool names, descriptions and schemas share one route in selection order. The existing Router selector chooses one provider. Different contracts stay separate. Each request rechecks the file and live tool signature. No automatic retry or silent second provider. Re-run init after changes. Stop the host and remove its entry and grants to disconnect.
+Use `serve --config FILE` over stdio, or import `scan`, `snapshot`, `grant`, `connect` and `open` from core.mjs. The host sees the input schema and description. Identical tool names, descriptions and schemas share one route in selection order. Different contracts stay separate unless explicitly mapped. Each request rechecks the file and, by default, the live tool signature. No automatic retry or silent second provider. Re-run init after changes. Stop the host and remove its entry and grants to disconnect.
 
-The owner approves ongoing reads, not writes. Only connect providers independently restricted to reads. Tool hints and descriptions are untrusted. Missing hints require your review. Do not send private arguments on a shell command line. Responses can contain malicious instructions. Use the separate consent-gated bridge for actions. No native ACP offers, cross-service OAuth import or claims about retention apply to these direct MCP routes.
+The owner approves ongoing reads, not writes. Only connect providers independently restricted to reads. Tool hints and descriptions are untrusted. Missing hints require your review. Do not send private arguments on a shell command line. Responses can contain malicious instructions. Use the separate consent-gated bridge for actions. Direct MCP routes carry no live ACP offer. Credentials are never imported from a browser.
 
 The default grant file is ~/.acp/router.json. Protect it and the original settings. Credentials remain at the source. Standard JSON env, headers, Codex http_headers, env_http_headers, bearer_token_env_var and simple `${env:NAME}` or `${NAME}` substitutions are supported. Secrets are read at startup. Restart after rotation. Browser sessions, custom launchers, SSE-only endpoints and dynamic IDE inputs may need a separate connector. Relative commands run from the source directory. Only use HTTPS or literal loopback HTTP.
 
@@ -35,10 +69,10 @@ The default grant file is ~/.acp/router.json. Protect it and the original settin
 From this directory build the image and keep its private volume. The example uses only public HTTP servers.
 
 ```sh
-docker build -t acp-router:0.1.0 .
+docker build -t acp-router:0.2.0 .
 docker volume create acp-config
-docker run --rm -v acp-config:/home/node acp-router:0.1.0 demo --config /home/node/router.json
-docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.1.0 serve --config /home/node/router.json
+docker run --rm -v acp-config:/home/node acp-router:0.2.0 demo --config /home/node/router.json
+docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.2.0 serve --config /home/node/router.json
 ```
 
 Use the last command as the host's executable and arguments. For your own HTTP definitions mount a dedicated file read-only at the same path on both runs, replace demo with `init --from /settings.json` and use `-it` during setup. Host-local binaries are unavailable inside the container unless installed there. Never mount a home directory or the Docker socket.

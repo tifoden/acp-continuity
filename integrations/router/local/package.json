@@ -1,6 +1,6 @@
 {
   "name": "acp-continuity-router",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "license": "Apache-2.0",
   "bin": {
@@ -14,10 +14,16 @@
     "core.mjs",
     "routing.mjs",
     "example.json",
-    "LICENSE"
+    "LICENSE",
+    "wire.js",
+    "native.mjs",
+    "policy.mjs",
+    "history.mjs",
+    "manage.html",
+    "manage.mjs"
   ],
   "scripts": {
-    "test": "node --test test.mjs"
+    "test": "node --test test.mjs policy.test.mjs"
   },
   "repository": {
     "type": "git",
@@ -29,5 +35,6 @@
     "ajv": "8.20.0",
     "jsonc-parser": "3.3.1",
     "smol-toml": "1.9.1"
-  }
+  },
+  "description": "ACP Continuity · Agent Coordination Protocol. Route approved MCP reads and live ACP offers from one host."
 }

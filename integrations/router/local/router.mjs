@@ -14,7 +14,7 @@ import {
   defaultFile,
   open,
   scan,
-  read,
+  options,
   save,
   connect,
   grant,
@@ -33,12 +33,14 @@ async function main() {
       config: { type: "string" },
       help: { type: "boolean" },
       example: { type: "boolean" },
+      mapped: { type: "boolean" },
     },
   });
   const file = resolve(v.config ?? defaultFile);
   if (!cmd || v.help)
     return console.log(`acp-router scan | init [--from PATH ... | --example] [--config PATH]
-acp-router demo --config NEW_FILE (three public documentation servers)
+acp-router demo [--mapped] --config NEW_FILE (three public documentation servers)
+acp-router manage | history | rate EVENT_ID up|down [--config PATH]
 acp-router config | list | serve [--config PATH]
 acp-router call TOOL '{"argument":"value"}' [--config PATH]
 Only select trusted servers restricted to reads. Private inputs belong in your MCP host, never in shell arguments.`);
@@ -68,9 +70,18 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
       "microsoft_docs_search",
       "read_wiki_structure",
     ];
+    const maps = [
+      { skill: "docs.workers.search.v1", argument: "query" },
+      { skill: "docs.azure.search.v1", argument: "query" },
+      { skill: "repo.index.v1", argument: "repoName" },
+    ];
     const all = [];
     for (const [i, src] of sources.entries()) {
-      const p = await connect(src);
+      const p = await connect(src).catch(() => null);
+      if (!p) {
+        console.error("Skipped unavailable demo provider " + src.name);
+        continue;
+      }
       try {
         all.push(
           grant(
@@ -78,6 +89,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
             p.tools.find((t) => t.name === approved[i]),
           ),
         );
+        if (v.mapped) all.at(-1).map = maps[i];
       } finally {
         await p.client.close();
       }
@@ -123,7 +135,13 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
       );
       for (const row of chosen) {
         const pinned = snapshot(row);
-        const peer = await connect(pinned);
+        let peer;
+        try {
+          peer = await connect(pinned);
+        } catch {
+          console.error("Unavailable: " + row.id);
+          continue;
+        }
         try {
           console.log(row.id);
           peer.tools.forEach((t, i) =>
@@ -143,6 +161,14 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
         }
       }
       if (!grants.length) return;
+      if (existsSync(file)) {
+        const previous = options(file);
+        guard(
+          !previous.native.length &&
+            !Object.keys(previous.policy).length &&
+            !previous.grants.some((g) => g.map || g.terms),
+        );
+      }
       if (
         (await rl.question(
           "Replace grants in " +
@@ -158,8 +184,41 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     }
     return;
   }
-  guard(["list", "call", "serve"].includes(cmd));
-  const session = await open(read(file));
+  guard(["list", "call", "serve", "manage", "history", "rate"].includes(cmd));
+  const settings = options(file);
+  const history = settings.policy.history
+    ? (await import("./history.mjs")).history(file + ".sqlite")
+    : null;
+  if (cmd === "manage") {
+    const server = await (await import("./manage.mjs")).manage(file, history);
+    console.log(
+      "Private link. Open locally and do not share. Expires in 15 minutes.\n" +
+        server.url,
+    );
+    setTimeout(() => {
+      server.close();
+      history?.close();
+    }, 900000).unref();
+    return;
+  }
+  if (cmd === "history" || cmd === "rate") {
+    guard(history);
+    if (cmd === "rate") history.rate(...rest);
+    console.log(JSON.stringify(history.recent(), null, 2));
+    history.close();
+    return;
+  }
+  const session = await open(settings.grants, {
+    ...settings,
+    history,
+    current: () => JSON.stringify(options(file)) === JSON.stringify(settings),
+  });
+  if (session.unavailable.length)
+    console.error(
+      "Unavailable grants: " +
+        session.unavailable.length +
+        ". Other tools remain available.",
+    );
   if (cmd !== "serve") {
     try {
       if (cmd === "list") console.log(JSON.stringify(session.tools, null, 2));
@@ -175,7 +234,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     return;
   }
   const server = new Server(
-    { name: "acp-router", version: "0.1.0" },
+    { name: "acp-router", version: "0.2.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({
@@ -183,7 +242,13 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
   }));
   server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
     try {
-      return (await session.call(params.name, params.arguments ?? {})).result;
+      const { result, eventId } = await session.call(
+        params.name,
+        params.arguments ?? {},
+      );
+      return eventId
+        ? { ...result, _meta: { "acp-continuity/eventId": eventId } }
+        : result;
     } catch {
       return {
         isError: true,

@@ -5,3 +5,9 @@
 !core.mjs
 !routing.mjs
 !example.json
+!wire.js
+!native.mjs
+!policy.mjs
+!history.mjs
+!manage.html
+!manage.mjs

@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Router settings · ACP Continuity</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --text: light-dark(#161616, #eee);
+      --soft: light-dark(#636363, #aaa);
+      --line: light-dark(#ddd, #373737);
+      --bg: light-dark(#fff, #171717);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      padding: 32px 5vw 80px;
+      background: var(--bg);
+      color: var(--text);
+      font: 15px/1.55 system-ui;
+      max-width: 1160px;
+    }
+    header,
+    section,
+    .row {
+      border-bottom: 1px solid var(--line);
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 0;
+      flex-wrap: wrap;
+    }
+    header {
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 50px);
+      font-weight: 500;
+      letter-spacing: -0.055em;
+      margin-bottom: 0;
+    }
+    h2 {
+      font-weight: 550;
+      letter-spacing: -0.035em;
+      margin: 0 0 10px;
+    }
+    section {
+      padding: 32px 0;
+    }
+    section .row:last-child {
+      border: none;
+    }
+    p,
+    small,
+    label,
+    summary {
+      color: var(--soft);
+    }
+    small {
+      display: block;
+    }
+    summary {
+      cursor: pointer;
+    }
+    button,
+    input {
+      font: inherit;
+      background: transparent;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+    }
+    button {
+      cursor: pointer;
+    }
+    footer button {
+      background: var(--text);
+      color: var(--bg);
+      border-radius: 50px;
+      padding: 10px 22px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 16px;
+      margin: 16px 0;
+    }
+    label {
+      font-size: 13px;
+    }
+    input:not([type="checkbox"]) {
+      width: 100%;
+      margin-top: 5px;
+    }
+    strong {
+      font-weight: 550;
+      overflow-wrap: anywhere;
+    }
+    output {
+      font-weight: 500;
+    }
+    details {
+      padding: 15px 0;
+      border-top: 1px solid var(--line);
+    }
+    footer {
+      position: sticky;
+      bottom: 0;
+      background: var(--bg);
+    }
+    code {
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <header>ACP Continuity <small>Router · Local settings</small></header>
+  <h1>Routing policy</h1>
+  <p>
+    Changes apply after you restart the host. Run
+    <code>acp-router init</code> in a terminal to trust new servers.
+  </p>
+  <main hidden>
+    <section>
+      <h2>Approved reads</h2>
+      <p>
+        Group tools only if they can answer the same questions. Matching skill
+        IDs allow any eligible member to receive the query. Leave unknown terms
+        blank.
+      </p>
+      <div id="grants"></div>
+    </section>
+    <section>
+      <h2>Limits</h2>
+      <p>
+        Setting a limit excludes providers with an unknown value. Zero is a
+        limit. Fees are in millionths of a US dollar.
+      </p>
+      <div class="grid" id="caps"></div>
+      <div class="grid" id="flags"></div>
+      <h2>Ranking</h2>
+      <p>
+        Set weights from 0 to 1. Leave all blank to keep configured order.
+        Quality uses your ratings. Measured latency and reliability require
+        local history.
+      </p>
+      <div class="grid" id="weights"></div>
+    </section>
+    <section>
+      <h2>Recent reads</h2>
+      <p id="stats"></p>
+      <div id="events"></div>
+    </section>
+  </main>
+  <footer>
+    <output id="notice">Connecting…</output
+    ><button id="save" disabled>Save changes</button>
+  </footer>
+  <script>
+    const token = location.hash.slice(1);
+    history.replaceState(null, "", "/");
+    const el = (id) => document.getElementById(id);
+    const note = (s) => (el("notice").textContent = s);
+    function add(parent, tag, text = "", cls = "") {
+      const n = document.createElement(tag);
+      n.textContent = text;
+      n.className = cls;
+      parent.append(n);
+      return n;
+    }
+    async function api(url, body = {}) {
+      const res = await fetch("/" + url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: "Bearer " + token,
+        },
+        body: JSON.stringify(body),
+      });
+      if (!res.ok) throw Error("Check your settings or restart the manager.");
+      return res.json();
+    }
+    function field(parent, obj, key, label, type = "number") {
+      const l = add(parent, "label", label + " "),
+        i = add(l, "input");
+      i.type = type;
+      if (type === "checkbox") {
+        i.checked = !!obj[key];
+        i.onchange = () => (obj[key] = i.checked);
+      } else {
+        i.value = obj[key] ?? "";
+        i.oninput = () => {
+          if (!i.value.trim()) delete obj[key];
+          else obj[key] = type === "number" ? Number(i.value) : i.value.trim();
+        };
+      }
+    }
+    function renderEvents(data) {
+      const e = el("events");
+      e.replaceChildren();
+      const known = data.filter((r) => r.ok && r.priceMicros != null);
+      el("stats").textContent = data.length
+        ? data.length +
+          " calls · " +
+          known.reduce((a, r) => a + r.priceMicros, 0) +
+          " µUSD declared for " +
+          known.length +
+          " successful calls with known fees. No billing data."
+        : "No local history to display.";
+      for (const r of data) {
+        const row = add(e, "div", "", "row"),
+          item = add(row, "div");
+        add(
+          item,
+          "strong",
+          r.provider +
+            " · " +
+            r.ms +
+            " ms · " +
+            (r.ok ? "Completed" : "Unconfirmed"),
+        );
+        add(
+          item,
+          "small",
+          r.at +
+            " UTC · " +
+            r.fields +
+            " fields · " +
+            r.kind +
+            " · " +
+            (r.priceMicros ?? "Unknown") +
+            " µUSD",
+        );
+        if (r.ok) {
+          const buttons = add(row, "div");
+          for (const [value, label] of [
+            ["up", "Useful"],
+            ["down", "Miss"],
+          ]) {
+            const b = add(
+              buttons,
+              "button",
+              (r.rating === (value === "up" ? 1 : 0) ? "✓ " : "") + label,
+            );
+            b.onclick = async () => {
+              try {
+                renderEvents((await api("rate", { id: r.id, value })).events);
+              } catch {
+                note("Rating could not be saved.");
+              }
+            };
+          }
+        }
+      }
+    }
+    api("data")
+      .then((data) => {
+        const p = data.policy;
+        for (const g of [...data.grants, ...data.native]) {
+          const d = add(el("grants"), "details");
+          add(d, "summary", g.provider + " / " + (g.tool || g.skill));
+          if (g.tool) {
+            const box = add(d, "div", "", "grid");
+            g.map ??= {};
+            g.terms ??= {};
+            for (const [k, l] of [
+              ["skill", "Shared skill ID"],
+              ["argument", "Input key"],
+              ["field", "Output key (optional)"],
+            ])
+              field(box, g.map, k, l, "text");
+            for (const [k, l] of [
+              ["priceMicros", "Fee (µUSD)"],
+              ["retentionSeconds", "Retention (s)"],
+              ["etaMs", "Estimate (ms)"],
+            ])
+              field(box, g.terms, k, l);
+          }
+          field(d, g, "remove", "Revoke this grant", "checkbox");
+        }
+        for (const [k, l] of [
+          ["maxPriceMicros", "Maximum fee (µUSD)"],
+          ["maxRetentionSeconds", "Maximum retention (s)"],
+          ["maxEtaMs", "Maximum estimate (ms)"],
+          ["cacheMs", "Catalog reuse (0–30000 ms)"],
+        ])
+          field(el("caps"), p, k, l);
+        for (const [k, l] of [
+          ["requireOffer", "Require a live ACP offer"],
+          ["blockContactInfo", "Block likely email and phone patterns"],
+          ["history", "Record local metadata"],
+        ])
+          field(el("flags"), p, k, l, "checkbox");
+        p.weights ??= {};
+        for (const k of ["quality", "cost", "latency", "reliability"])
+          field(el("weights"), p.weights, k, k);
+        renderEvents(data.events);
+        document.querySelector("main").hidden = false;
+        note("Local access only");
+        el("save").disabled = false;
+        el("save").onclick = async () => {
+          try {
+            const fresh = structuredClone(data);
+            delete fresh.events;
+            for (const g of fresh.grants)
+              if (!Object.keys(g.map).length) delete g.map;
+            if (!Object.keys(fresh.policy.weights).length)
+              delete fresh.policy.weights;
+            await api("save", fresh);
+            el("save").disabled = true;
+            note("Saved. Restart your MCP host to apply changes.");
+          } catch (err) {
+            note(err.message);
+          }
+        };
+      })
+      .catch(() => note("Open a fresh link from acp-router manage."));
+  </script>
+</html>

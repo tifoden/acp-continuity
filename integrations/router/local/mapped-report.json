@@ -1,0 +1,288 @@
+{
+  "mapped": true,
+  "date": "2026-12-20T18:14:42.150Z",
+  "setupMs": 1792,
+  "tasks": [
+    {
+      "provider": "workers",
+      "tool": "search_cloudflare_documentation",
+      "input": {
+        "query": "Cloudflare Workers compatibility_date wrangler configuration"
+      },
+      "checks": [
+        "compatibility_date",
+        "developers\\.cloudflare\\.com"
+      ]
+    },
+    {
+      "provider": "learn",
+      "tool": "microsoft_docs_search",
+      "input": {
+        "query": "Azure Functions host.json functionTimeout configuration reference"
+      },
+      "checks": [
+        "functionTimeout",
+        "learn\\.microsoft\\.com"
+      ]
+    },
+    {
+      "provider": "wiki",
+      "tool": "read_wiki_structure",
+      "input": {
+        "repoName": "modelcontextprotocol/typescript-sdk"
+      },
+      "checks": [
+        "client",
+        "server"
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "mode": "single",
+      "ms": 4218,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 4218,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 1777,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1777,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 734,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 24198,
+          "sha256": "e5c5a165a5fd4d20c872bd3b83888d900c836d00c8bfde464f5247ac13668914"
+        },
+        {
+          "name": "wiki",
+          "ms": 581,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 1853,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1852,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 1371,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 24366,
+          "sha256": "15babf8ed4680aa98f0e17797b76cfb7036e99826bff2ad48046e110bb3394c7"
+        },
+        {
+          "name": "wiki",
+          "ms": 1419,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 2240,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 2240,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 693,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 23522,
+          "sha256": "eb534b0502c9b7260e1aa29468a364b8deaff3fff5c46c9206ff7ccd06b83cd7"
+        },
+        {
+          "name": "wiki",
+          "ms": 269,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 2463,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 2463,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 1614,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 23702,
+          "sha256": "6dd7c7b7696a635f0dc6d35f2dde1af35276b9cf3640eaab57e339a51e6ce2ee"
+        },
+        {
+          "name": "wiki",
+          "ms": 454,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "single",
+      "ms": 1595,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1594,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "router",
+      "ms": 1440,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1440,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 835,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 23522,
+          "sha256": "eb534b0502c9b7260e1aa29468a364b8deaff3fff5c46c9206ff7ccd06b83cd7"
+        },
+        {
+          "name": "wiki",
+          "ms": 503,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    },
+    {
+      "mode": "single",
+      "ms": 1694,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1693,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "unavailable": true
+        },
+        {
+          "name": "wiki",
+          "unavailable": true
+        }
+      ]
+    },
+    {
+      "mode": "direct",
+      "ms": 1632,
+      "outcomes": [
+        {
+          "name": "workers",
+          "ms": 1632,
+          "referenceRank": 3,
+          "passed": true,
+          "bytes": 33186,
+          "sha256": "7dfe9ad04881df8cab1dc5c44559c10730892030f4930dd6ab21083baaaaa52c"
+        },
+        {
+          "name": "learn",
+          "ms": 607,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 23702,
+          "sha256": "6dd7c7b7696a635f0dc6d35f2dde1af35276b9cf3640eaab57e339a51e6ce2ee"
+        },
+        {
+          "name": "wiki",
+          "ms": 838,
+          "referenceRank": 1,
+          "passed": true,
+          "bytes": 1714,
+          "sha256": "8f91146b0984cfa573e9ae8df202ee5bba0b08696700c779a459b47e087515df"
+        }
+      ]
+    }
+  ]
+}

@@ -16,7 +16,16 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import Ajv from "ajv";
-import { selectRoute } from "./routing.mjs";
+import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
+import {
+  checkInput,
+  choose,
+  dispatch,
+  keyFor,
+  policy,
+  validateGrant,
+  validateNative,
+} from "./policy.mjs";
 
 const home = homedir(),
   app =
@@ -93,7 +102,7 @@ export function scan(files = locations) {
   }
   return rows;
 }
-const info = { name: "acp-continuity-router", version: "0.1.0" };
+const info = { name: "acp-continuity-router", version: "0.2.0" };
 function config(row) {
   const c = entries(row.file).find(([k]) => k === row.name)?.[1];
   guard(c && (!row.pin || hash(c) === row.pin));
@@ -185,7 +194,20 @@ export async function connect(row) {
         t.execution?.taskSupport !== "required",
     );
     guard(new Set(available.map((t) => t.name)).size === available.length);
-    return { client, tools: available };
+    const state = {
+      client,
+      tools: available,
+      last: performance.now(),
+      changes: 0,
+    };
+    client.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+      state.changes++;
+      state.last = -Infinity;
+    });
+    client.onclose = () => {
+      state.closed = true;
+    };
+    return state;
   } catch (e) {
     await client.close();
     throw e;
@@ -198,136 +220,278 @@ export function save(file, grants) {
   guard(grants.length);
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
   if (existsSync(file)) guard(Array.isArray(load(file).grants));
+  return replace(file, { grants });
+}
+export function replace(file, document) {
   const temp = file + "." + randomUUID();
-  writeFileSync(temp, JSON.stringify({ grants }, null, 2), {
+  writeFileSync(temp, JSON.stringify(document, null, 2), {
     flag: "wx",
     mode: 0o600,
   });
   renameSync(temp, file);
 }
-export function read(file) {
-  const { grants } = load(file);
-  guard(Array.isArray(grants) && grants.length && grants.length <= 128);
-  return grants;
+export function options(file) {
+  const data = load(file);
+  guard(
+    Object.keys(data).every((k) => ["policy", "grants", "native"].includes(k)),
+  );
+  const { grants = [], native = [], policy: p = {} } = data;
+  guard(
+    Array.isArray(grants) &&
+      grants.length <= 128 &&
+      (grants.length || native.length),
+  );
+  policy(p);
+  validateNative(native);
+  grants.forEach(validateGrant);
+  return { grants, native, policy: p };
 }
-export async function open(grants) {
+export function read(file) {
+  const data = options(file);
+  guard(!data.native.length && !Object.keys(data.policy).length);
+  return data.grants;
+}
+async function refresh(peer, ttl) {
+  guard(!peer.closed);
+  if (performance.now() - peer.last < ttl) return;
+  if (!peer.refresh)
+    peer.refresh = (async () => {
+      const epoch = peer.changes;
+      let cursor;
+      const tools = [];
+      for (let i = 0; i < 16; i++) {
+        const p = await peer.client.listTools(cursor ? { cursor } : {}, {
+          timeout: 15000,
+        });
+        tools.push(...p.tools);
+        cursor = p.nextCursor;
+        if (cursor == null) break;
+      }
+      guard(cursor == null && tools.length <= 1024 && epoch === peer.changes);
+      peer.tools = tools;
+      peer.last = performance.now();
+    })().finally(() => {
+      peer.refresh = null;
+    });
+  await peer.refresh;
+}
+const common = {
+  type: "object",
+  additionalProperties: false,
+  required: ["query"],
+  properties: { query: { type: "string", minLength: 1, maxLength: 2048 } },
+};
+function expose(catalog, skill) {
+  const name =
+    "acp_" +
+    skill.replaceAll(".", "_").slice(0, 42) +
+    "_" +
+    hash(skill).slice(0, 10);
+  guard(!catalog.has(name) || catalog.get(name).skill === skill);
+  catalog.set(name, {
+    skill,
+    definition: {
+      name,
+      description: "Approved read for " + skill,
+      inputSchema: common,
+      annotations: { readOnlyHint: true },
+    },
+  });
+}
+function normalize(result, map) {
+  guard(!result.isError && Array.isArray(result.content));
+  if (!map)
+    return {
+      content: result.content,
+      ...(result.structuredContent
+        ? { structuredContent: result.structuredContent }
+        : {}),
+    };
+  let text;
+  if (map.field) {
+    guard(Object.hasOwn(result.structuredContent, map.field));
+    text = result.structuredContent[map.field];
+  } else {
+    guard(
+      result.content.length && result.content.every((c) => c.type === "text"),
+    );
+    text = result.content.map((c) => c.text).join("\n");
+  }
+  guard(
+    typeof text === "string" &&
+      text.trim() &&
+      Buffer.byteLength(text) <= 1048576,
+  );
+  return { content: [{ type: "text", text }] };
+}
+export async function open(
+  grants,
+  { native = [], policy: rules = {}, history, current = () => true } = {},
+) {
+  const p = policy(rules);
+  validateNative(native);
+  grants.forEach(validateGrant);
   const peers = new Map(),
     routes = [],
-    catalog = new Map();
+    catalog = new Map(),
+    unavailable = [];
   const close = () =>
     Promise.allSettled(
-      [...peers.values()].filter(Boolean).map((p) => p.client.close()),
+      [...peers.values()].filter(Boolean).map((peer) => peer.client.close()),
     );
   try {
+    const sources = new Map();
     for (const { source } of grants) {
-      guard(source.pin && safe(source.name));
-      peers.set(source.id, null);
+      guard(
+        source.pin &&
+          safe(source.name) &&
+          source.id.match(/^\d+\/[A-Za-z0-9_.-]+$/),
+      );
+      guard(
+        !sources.has(source.id) ||
+          hash(sources.get(source.id)) === hash(source),
+      );
+      sources.set(source.id, source);
     }
-    guard(peers.size <= 16);
-    const settled = await Promise.allSettled(
-      [...peers.keys()].map(async (id) => {
-        const row = grants.find((g) => g.source.id === id).source;
-        peers.set(id, await connect(row));
+    guard(sources.size <= 16);
+    await Promise.all(
+      [...sources].map(async ([id, row]) => {
+        try {
+          peers.set(id, await connect(row));
+        } catch {
+          unavailable.push(id);
+        }
       }),
     );
-    guard(
-      settled.every((x) => x.status === "fulfilled"),
-      "Cannot connect to an approved server. Check credentials and source settings.",
-    );
-    const variants = new Map();
-    for (const { source, tool, signature } of grants) {
-      const peer = peers.get(source.id);
+    for (const [priority, g] of grants.entries()) {
+      const { source, signature, tool, map } = g,
+        peer = peers.get(source.id);
+      if (!peer) continue;
       const t = peer.tools.find((t) => t.name === tool);
-      guard(
-        t && hash(t) === signature,
-        "Tool definition changed. Run init to review again.",
-      );
-      const key = hash([tool, t.inputSchema, t.outputSchema, t.description]);
-      const validate = (
-        t.inputSchema.$schema?.includes("2020-12")
-          ? new Ajv2020({
-              strict: false,
-              ownProperties: true,
-              validateFormats: false,
-            })
-          : validator
-      ).compile(t.inputSchema);
-      variants.set(key, { tool: t, provider: source.id });
+      if (!t || hash(t) !== signature) {
+        unavailable.push(source.id + "/" + tool);
+        continue;
+      }
+      const schema = t.inputSchema;
+      if (map)
+        guard(
+          Object.hasOwn(schema.properties ?? {}, map.argument) &&
+            schema.properties[map.argument].type === "string" &&
+            (schema.required ?? []).every((k) => k === map.argument),
+        );
+      let validate;
+      try {
+        validate = (
+          schema.$schema?.includes("2020-12")
+            ? new Ajv2020({
+                strict: false,
+                ownProperties: true,
+                validateFormats: false,
+              })
+            : validator
+        ).compile(schema);
+      } catch {
+        unavailable.push(source.id + "/" + tool);
+        continue;
+      }
+      const key = hash([tool, schema, t.outputSchema, t.description]);
+      const name = "acp_" + tool.slice(0, 42) + "_" + key.slice(0, 10);
+      if (map) expose(catalog, map.skill);
+      else {
+        guard(!catalog.has(name) || catalog.get(name).skill === key);
+        catalog.set(name, {
+          skill: key,
+          definition: {
+            name,
+            description: t.description || tool,
+            inputSchema: schema,
+            annotations: { readOnlyHint: true },
+          },
+        });
+      }
       routes.push({
-        enabled: true,
+        skill: map?.skill ?? key,
+        priority,
         provider: source.id,
-        capability: "read." + key,
-        effect: "read",
-        pattern: "text",
-        priority: 128 - routes.length,
-        peer,
-        tool: t,
-        source,
-        signature,
-        validate,
-      });
-    }
-    for (const [key, { tool }] of variants) {
-      const name = "acp_" + tool.name.slice(0, 42) + "_" + key.slice(0, 10);
-      guard(!catalog.has(name));
-      catalog.set(name, {
-        capability: "read." + key,
-        definition: {
-          name,
-          description: tool.description || tool.name,
-          inputSchema: tool.inputSchema,
-          annotations: { readOnlyHint: true },
+        key: keyFor(source.id, source.pin, signature, map),
+        terms: g.terms ?? {},
+        bind(input) {
+          const args = map ? { [map.argument]: input.query } : input;
+          guard(
+            validate(args) &&
+              (!schema.properties ||
+                Object.keys(args).every((k) =>
+                  Object.hasOwn(schema.properties, k),
+                )),
+          );
+          let epoch;
+          return {
+            async prepare() {
+              config(source);
+              await refresh(peer, p.cacheMs ?? 0);
+              const matches = peer.tools.filter((x) => x.name === tool);
+              guard(matches.length === 1 && hash(matches[0]) === signature);
+              epoch = peer.changes;
+            },
+            async send() {
+              config(source);
+              guard(!peer.closed && epoch === peer.changes);
+              return normalize(
+                await peer.client.callTool(
+                  { name: tool, arguments: args },
+                  undefined,
+                  { timeout: 30000 },
+                ),
+                map,
+              );
+            },
+          };
         },
       });
     }
+    for (const [i, r] of native.entries()) {
+      expose(catalog, r.skill);
+      routes.push({
+        skill: r.skill,
+        priority: i - 100,
+        provider: r.provider,
+        key: keyFor(r),
+        native: r,
+      });
+    }
+    guard(catalog.size);
     return {
       close,
+      unavailable,
       tools: [...catalog.values()].map((v) => v.definition),
       async call(name, args) {
-        const capability = catalog.get(name)?.capability;
-        guard(capability);
-        const plan = selectRoute(routes, { capability });
-        guard(plan.status === "selected");
-        const { peer, tool, source, signature, validate } = plan.route;
-        config(source);
-        guard(
-          validate(args) &&
-            (!tool.inputSchema.properties ||
-              Object.keys(args).every((k) =>
-                Object.hasOwn(tool.inputSchema.properties, k),
-              )),
-        );
-        const current = await peer.client.listTools({}, { timeout: 15000 });
-        let page = current;
-        for (let n = 0; n < 15 && page.nextCursor != null; n++) {
-          page = await peer.client.listTools(
-            { cursor: page.nextCursor },
-            { timeout: 15000 },
+        guard(current());
+        const entry = catalog.get(name);
+        guard(entry);
+        const { skill } = entry;
+        guard(args && typeof args === "object" && !Array.isArray(args));
+        if (entry.definition.inputSchema === common)
+          guard(
+            Object.keys(args).length === 1 &&
+              typeof args.query === "string" &&
+              args.query.trim() &&
+              args.query.length <= 2048,
           );
-          current.tools.push(...page.tools);
+        const input = structuredClone(args);
+        checkInput(input, p);
+        const pin = p.pins?.[skill];
+        const candidates = routes.filter(
+          (r) => r.skill === skill && (!pin || r.provider === pin),
+        );
+        const winner = await choose(candidates, input, p, history);
+        guard(winner);
+        try {
+          guard(current());
+        } catch (e) {
+          winner.vote?.resolve(false);
+          throw e;
         }
-        const matches = current.tools.filter((t) => t.name === tool.name);
-        guard(
-          page.nextCursor == null &&
-            matches.length === 1 &&
-            hash(matches[0]) === signature,
-          "Tool drift. No call sent.",
-        );
-        const result = await peer.client.callTool(
-          { name: tool.name, arguments: args },
-          undefined,
-          { timeout: 30000 },
-        );
-        guard(!result.isError && Array.isArray(result.content));
-        return {
-          provider: source.id,
-          result: {
-            content: result.content,
-            ...(result.structuredContent
-              ? { structuredContent: result.structuredContent }
-              : {}),
-          },
-        };
+        return dispatch(winner, input, history);
       },
     };
   } catch (e) {

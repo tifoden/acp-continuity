@@ -7,9 +7,15 @@ Use existing MCP tools and A2A agents without changing their server code. Start 
 Use Node.js 22.13+ to connect multiple read tools. Scan reads local settings without starting servers. Inspect the source files before selecting any server in init. A selected command runs with your permissions.
 
 ```sh
-npm install acp-continuity-router@0.1.0
+npm install acp-continuity-router@0.2.0
 npx acp-router scan
 npx acp-router init
+```
+
+Open the private local link from manage to review read permissions, group equivalent tools by skill and set limits. Restart after saving. The Router can compare live ACP offers with terms you reviewed for MCP tools. Unknown values fail explicit limits. Optional history records timing and ratings without request or response text.
+
+```sh
+npx acp-router manage
 ```
 
 Choose trusted servers and read tools by number. Save and add the printed entry to your MCP host, then restart the host. Keep the original definitions available. The host chooses tools. The router checks grants and selects a single destination for each call. Use the separate bridge below for reviewed writes.

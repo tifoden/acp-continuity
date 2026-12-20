@@ -7,9 +7,15 @@
 使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
 
 ```sh
-npm install acp-continuity-router@0.1.0
+npm install acp-continuity-router@0.2.0
 npx acp-router scan
 npx acp-router init
+```
+
+打开 manage 输出的本地私密链接，检查读取权限，将功能相同的工具归为一组并设置上限。保存后重启主机。Router 会比较 ACP 实时报价与用户已审核的 MCP 条件。设有上限的指标如果未知，相应候选项会被排除。可选择记录耗时和评分，无需保存请求或响应正文。
+
+```sh
+npx acp-router manage
 ```
 
 按编号选择可信服务器和只读工具。保存后将输出的条目添加到 MCP 主机并重启主机，保留原始配置。主机选择工具，Router 检查授权并为每次调用选择一个目标。需要逐次确认的写入请使用下方的桥接器。
