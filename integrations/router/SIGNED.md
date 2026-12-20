@@ -97,3 +97,9 @@ Run `node --test integrations/router/cloud-signed.test.mjs` for tamper and repla
 For public reads, pending results include `phase`. An `awaiting_receiver` job is queued. A `receiver_processing` job has been claimed. If a queue stalls, check that the paired monitor is awake, can reach its existing watch endpoint and observes the correct account. Restore the original monitor and keep collecting the same job. Never start a second worker for an already claimed job. A local monitor can miss a full job lifetime during suspension. For unattended operation use an always-on receiver or a provider-supported wake endpoint.
 
 Newly claimed reads bind three decimal Unix millisecond strings to the receipt output. The verified MCP summary returns those times as numbers. `queuedMs` is admission, `claimedMs` is receiver pickup and `completedMs` is accepted completion. To measure concurrent handling, subtract the latest claim from the earliest completion. A positive difference indicates overlapping claim windows subject to clock skew between inboxes. This does not measure time inside an external API. Older receipts can omit timing fields.
+
+### Lost notifications
+
+The cloud inbox records when a watch request first returns the event for a signed public read. If it remains unclaimed for 90 seconds after that observation and at least 30 seconds remain, a subsequent watch returns one fresh event ID for the same job. The old event cannot claim it. The grant, job ID and deadline do not change. There is no second notification after claim. A watch observation alone proves neither that the agent received the notification nor that it ran.
+
+A delayed public job includes `wakeObserved`. False means the event has not been observed through watch. Check receiver availability first. True means the watch endpoint returned it. Check the wake handler and claim authorization. Neither condition authorizes a second submission.

@@ -1,4 +1,5 @@
 import {
+  observeWake,
   probe,
   authority,
   control,
@@ -40,6 +41,8 @@ export class Inbox extends DurableObject {
     const value = signed
       ? await signedTransition(this, state, op, data ?? {}, transition)
       : transition(state, op, data);
+    if (op === "watch" && observeWake(state, value))
+      await db.put("state", state);
     let task;
     if (op === "collect") {
       if (data?.job) settle(state, data.job, data.result, Date.now());

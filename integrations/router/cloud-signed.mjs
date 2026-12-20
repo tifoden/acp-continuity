@@ -194,6 +194,33 @@ export async function validateGrant(ring, proof, channel, item) {
   );
   return g;
 }
+// The wake ID is only a notification. Retrying it must never replace a job,
+// extend its lifetime, or touch a claimed, private or unsigned request.
+export function observeWake(state, response, time = Date.now()) {
+  if (!response.event) return false;
+  const job = state.jobs.find((j) => j.event === response.event);
+  if (
+    !job?.proof ||
+    job.privateKey ||
+    job.status !== "queued" ||
+    job.expires <= time
+  )
+    return false;
+  if (job.observedAt === undefined) {
+    job.observedAt = time;
+    return true;
+  }
+  if (
+    job.reawakened ||
+    time - job.observedAt < 90000 ||
+    job.expires - time < 30000
+  )
+    return false;
+  job.reawakened = true;
+  response.event = job.event = uuid();
+  return true;
+}
+
 export async function signedTransition(self, state, op, data, transition) {
   const env = self.env,
     channel = self.ctx.id.toString(),
@@ -236,6 +263,16 @@ export async function signedTransition(self, state, op, data, transition) {
   if (op === "result" && result.status === "pending")
     result.phase =
       item.status === "claimed" ? "receiver_processing" : "awaiting_receiver";
+  if (
+    op === "result" &&
+    result.delivery === "delayed" &&
+    item.status === "queued"
+  ) {
+    result.wakeObserved = item.observedAt !== undefined;
+    result.instruction = result.wakeObserved
+      ? "A watch event was served but no claim arrived. Keep collecting this job only. Do not resubmit."
+      : "No watch or claim observed. Check that the paired receiver is awake and connected. Keep collecting this job only. Do not resubmit.";
+  }
   if (op === "complete" && result.status === "completed") {
     proof.receipt = await sign(env, proof.rev, {
       op: "receipt",

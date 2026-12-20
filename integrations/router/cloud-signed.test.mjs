@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { authority, signedTransition } from "./cloud-signed.mjs";
+import { observeWake, authority, signedTransition } from "./cloud-signed.mjs";
 import { transition } from "./inbox.mjs";
 
 test("inbox binds route, grant, result, receipt and current generation", async () => {
@@ -54,4 +54,32 @@ test("inbox binds route, grant, result, receipt and current generation", async (
   await keyOperation("rotate", 1);
   assert.equal((await run("result", { job })).status, "unavailable");
   assert.equal(await keyOperation("rotate", 1), null);
+});
+
+test("lost wake retries once without a new job or a second claim", () => {
+  const state = { jobs: [] };
+  const { job } = transition(state, "enqueue", { subject: "example" }, 1000);
+  const item = state.jobs[0];
+  item.proof = {};
+  const watch = (t) => {
+    const result = transition(state, "watch", {}, t);
+    observeWake(state, result, t);
+    return result.event;
+  };
+  const first = watch(1001);
+  assert.equal(watch(91000), first);
+  const next = watch(91001);
+  assert.notEqual(next, first);
+  assert.equal(watch(200000), next);
+  assert.equal(
+    transition(state, "claim", { event: first }, 200000).status,
+    "empty",
+  );
+  assert.equal(transition(state, "claim", { event: next }, 200001).job, job);
+  assert.equal(watch(300000), null);
+  assert.equal(
+    transition(state, "claim", { event: next }, 300001).status,
+    "empty",
+  );
+  assert.equal(item.expires, 601000);
 });
