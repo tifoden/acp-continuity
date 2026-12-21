@@ -7,12 +7,12 @@
 Node.js 22.13 이상에서 여러 읽기 도구를 연결합니다. scan은 서버를 실행하지 않고 로컬 설정만 확인합니다. init에서 서버를 선택하면 사용자 권한으로 명령이 실행될 수 있으므로 먼저 설정 파일을 검토하세요.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
+npm install acp-continuity-router@0.5.0
 npx acp-router scan
 npx acp-router init
 ```
 
-manage가 출력하는 비공개 로컬 링크에서 읽기 권한을 검토하고, 같은 일을 하는 도구를 하나의 기능으로 묶고, 한도를 설정하세요. 저장 후 호스트를 재시작하세요. Router는 ACP 실시간 제안과 사용자가 검토한 MCP 조건을 비교합니다. 한도가 설정된 항목의 값을 모르면 후보에서 제외합니다. 선택적으로 요청과 응답 본문 없이 소요 시간과 평점을 기록할 수 있습니다.
+manage가 출력하는 비공개 로컬 링크에서 읽기 권한을 검토하고, 같은 일을 하는 도구를 하나의 기능으로 묶고, 한도를 설정하세요. 정책 변경은 다음 호출부터 적용됩니다. 권한이나 이력 설정을 변경하면 호스트를 재시작하세요. Router는 ACP 실시간 제안과 사용자가 검토한 MCP 조건을 비교합니다. 한도가 설정된 항목의 값을 모르면 후보에서 제외합니다. 선택적으로 요청과 응답 본문 없이 소요 시간과 평점을 기록할 수 있습니다.
 
 ```sh
 npx acp-router manage
@@ -31,7 +31,7 @@ npx acp-router explain docs.lookup.v1 --config public.json
 임시 설정으로 정해진 공개 조회 세 건을 병렬 실행합니다. 결과는 직접 공유하기 전까지 로컬에만 남습니다. 민감한 작업에는 미리 승인한 질문 목록을 쓰거나 구조화된 입력과 접근 범위가 지정된 미디어 참조를 지원하는 별도 서명 MCP 연결을 사용할 수 있습니다.
 
 ```sh
-npx acp-router pilot --public
+npx --yes acp-continuity-router@0.5.0 pilot --public
 ```
 
 impact로 변경할 정책의 영향을 오프라인에서 비교하세요. 개발자용 설정에는 문서 본문 조회와 코드 예제 검색이 포함됩니다. 정책만 변경하면 다음 호출부터 적용됩니다. 권한이나 이력 설정을 바꾸면 재시작하세요. 서명 복구를 켜면 요청과 결과가 로컬에 저장됩니다.
@@ -42,7 +42,7 @@ npx acp-router export-policy candidate.json --config dev.json
 npx acp-router impact candidate.json --config dev.json
 ```
 
-[Docker 설치](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [실측 결과](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+[npm 패키지](https://www.npmjs.com/package/acp-continuity-router/v/0.5.0) · [Docker 설치](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [실측 결과](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 
 ## 설치
 

@@ -7,12 +7,12 @@
 使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
+npm install acp-continuity-router@0.5.0
 npx acp-router scan
 npx acp-router init
 ```
 
-打开 manage 输出的本地私密链接，检查读取权限，将功能相同的工具归为一组并设置上限。保存后重启主机。Router 会比较 ACP 实时报价与用户已审核的 MCP 条件。设有上限的指标如果未知，相应候选项会被排除。可选择记录耗时和评分，无需保存请求或响应正文。
+打开 manage 输出的本地私密链接，检查读取权限，将功能相同的工具归为一组并设置上限。策略变更将在下次调用时生效。更改授权或历史记录设置后请重启主机。Router 会比较 ACP 实时报价与用户已审核的 MCP 条件。设有上限的指标如果未知，相应候选项会被排除。可选择记录耗时和评分，无需保存请求或响应正文。
 
 ```sh
 npx acp-router manage
@@ -31,7 +31,7 @@ npx acp-router explain docs.lookup.v1 --config public.json
 使用临时配置并行执行三项固定的公开查询。除非主动分享，结果仅保存在本地。敏感任务可使用预先批准的精确查询列表，或使用独立的签名 MCP 连接来处理结构化输入和受限媒体引用。
 
 ```sh
-npx acp-router pilot --public
+npx --yes acp-continuity-router@0.5.0 pilot --public
 ```
 
 使用 impact 离线比较策略变更的影响。开发者预设增加了文档正文获取和示例代码搜索。仅修改策略时，下次调用即生效。更改授权或历史记录设置后需要重启。开启签名恢复功能会在本地保存完整的请求和结果。
@@ -42,7 +42,7 @@ npx acp-router export-policy candidate.json --config dev.json
 npx acp-router impact candidate.json --config dev.json
 ```
 
-[Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+[npm 软件包](https://www.npmjs.com/package/acp-continuity-router/v/0.5.0) · [Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 
 ## 安装
 

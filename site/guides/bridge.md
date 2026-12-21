@@ -7,12 +7,12 @@ Use existing MCP tools and A2A agents without changing their server code. Start 
 Use Node.js 22.13+ to connect multiple read tools. Scan reads local settings without starting servers. Inspect the source files before selecting any server in init. A selected command runs with your permissions.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
+npm install acp-continuity-router@0.5.0
 npx acp-router scan
 npx acp-router init
 ```
 
-Open the private local link from manage to review read permissions, group equivalent tools by skill and set limits. Restart after saving. The Router can compare live ACP offers with terms you reviewed for MCP tools. Unknown values fail explicit limits. Optional history records timing and ratings without request or response text.
+Open the private local link from manage to review read permissions, group equivalent tools by skill and set limits. Policy changes apply on the next call. Restart after changing grants or history settings. The Router can compare live ACP offers with terms you reviewed for MCP tools. Unknown values fail explicit limits. Optional history records timing and ratings without request or response text.
 
 ```sh
 npx acp-router manage
@@ -31,7 +31,7 @@ npx acp-router explain docs.lookup.v1 --config public.json
 Run three fixed public checks in parallel with disposable settings. Results stay local until you choose to share them. For restricted reads, the Router supports exact query lists and a separate signed MCP entry for structured inputs and scoped media references.
 
 ```sh
-npx acp-router pilot --public
+npx --yes acp-continuity-router@0.5.0 pilot --public
 ```
 
 Preview a replacement policy offline with impact. The developer preset adds documentation fetch and code examples. Policy-only edits take effect on the next call. Restart after changing grants or history settings. Signed recovery is optional and stores complete records locally.
@@ -42,7 +42,7 @@ npx acp-router export-policy candidate.json --config dev.json
 npx acp-router impact candidate.json --config dev.json
 ```
 
-[Docker setup](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [Measured results](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+[npm package](https://www.npmjs.com/package/acp-continuity-router/v/0.5.0) · [Docker setup](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [Measured results](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 
 ## Install
 

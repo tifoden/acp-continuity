@@ -11,11 +11,11 @@ export function overview({ t, lang, path }, icon) {
   const c = cases[lang];
   const entries = [
     ["sdks/", t.sdks, "Python, TypeScript, Go, Java, Rust, Swift"],
-    ["docs/bridge/#acp-router", "ACP Router", {
-      en: "Use approved tools from existing MCP servers through one connection.",
-      ko: "기존 MCP 서버에서 허용한 도구를 한 곳에 연결합니다.",
-      ja: "既存の MCP サーバーで許可したツールを一つの接続で利用します。",
-      "zh-Hans": "通过一个连接使用现有 MCP 服务器上已授权的工具。",
+    ["docs/bridge/#acp-router", "ACP Router 0.5.0", {
+      en: "Install from npm to use approved MCP tools through one connection.",
+      ko: "npm에서 설치하고 허용한 MCP 도구를 하나의 연결로 사용합니다.",
+      ja: "npm からインストールし、許可した MCP ツールを一つの接続で利用します。",
+      "zh-Hans": "从 npm 安装，通过一个连接使用已授权的 MCP 工具。",
     }[lang]],
     ["docs/bridge/", t.bridge, t.bridgeDesc],
     ["docs/connect/", t.connect, t.connectDesc],

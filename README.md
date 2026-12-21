@@ -8,7 +8,7 @@
 
 ## Already running MCP or A2A?
 
-[Run ACP Router](integrations/router/local/README.md) with existing MCP settings or Docker. [Install the Node archive](https://github.com/tifoden/acp-continuity/releases/tag/router-v0.5.0) and [inspect the three-service comparison](integrations/router/local/RESULTS.md). The wire profile is unchanged.
+[Run ACP Router](integrations/router/local/README.md) with existing MCP settings or Docker. [Install from npm](https://www.npmjs.com/package/acp-continuity-router/v/0.5.0), [download the release archive](https://github.com/tifoden/acp-continuity/releases/tag/router-v0.5.0) and [inspect the three-service comparison](integrations/router/local/RESULTS.md). The wire profile is unchanged.
 
 [Connect an existing agent](site/guides/bridge.md) with no server edits. Use MCP stdio, Streamable HTTP or A2A 1.0 HTTP+JSON for reads, individually approved actions and resumable Tasks. The npm CLI runs entirely on Node.js 22.13+ and includes a standalone MCP example. The bridge negotiates terms before calling the selected endpoint. Run `make bridge-check` for real local transports and disclosure checks. [Read the timed integration trials](docs/BRIDGE-TRIALS.md).
 

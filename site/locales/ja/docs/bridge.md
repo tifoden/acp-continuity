@@ -7,12 +7,12 @@
 Node.js 22.13 以降で複数の読み取りツールを接続します。scan はサーバーを起動しません。init で選択したコマンドは利用者の権限で実行されるので、先に設定を確認してください。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
+npm install acp-continuity-router@0.5.0
 npx acp-router scan
 npx acp-router init
 ```
 
-manage が表示するローカル専用リンクで読み取り権限を確認し、同じ機能を持つツールをまとめて上限を設定します。保存後にホストを再起動してください。Router は ACP の最新の提案と利用者が確認した MCP の条件を比較します。上限を設定した項目が不明な候補は除外します。必要に応じて本文を保存せずに所要時間と評価を記録できます。
+manage が表示するローカル専用リンクで読み取り権限を確認し、同じ機能を持つツールをまとめて上限を設定します。ポリシーの変更は次の呼び出しから適用されます。権限や履歴設定を変えた場合はホストを再起動してください。Router は ACP の最新の提案と利用者が確認した MCP の条件を比較します。上限を設定した項目が不明な候補は除外します。必要に応じて本文を保存せずに所要時間と評価を記録できます。
 
 ```sh
 npx acp-router manage
@@ -31,7 +31,7 @@ npx acp-router explain docs.lookup.v1 --config public.json
 一時設定で公開情報の照会を3件並列実行します。結果は自分で共有するまでローカルに残ります。機密性の高い処理には承認済みの質問リストや、構造化入力とアクセス範囲を限定したメディア参照に対応する署名付きの専用 MCP 接続を利用できます。
 
 ```sh
-npx acp-router pilot --public
+npx --yes acp-continuity-router@0.5.0 pilot --public
 ```
 
 impact で変更前後のポリシーをオフラインで比較できます。開発者向け設定には文書の取得とコード例の検索が含まれます。ポリシーのみの変更は次の呼び出しに反映されます。権限や履歴設定を変えた場合は再起動してください。署名付きの復元を有効にすると要求と結果がローカルに保存されます。
@@ -42,7 +42,7 @@ npx acp-router export-policy candidate.json --config dev.json
 npx acp-router impact candidate.json --config dev.json
 ```
 
-[Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
+[npm パッケージ](https://www.npmjs.com/package/acp-continuity-router/v/0.5.0) · [Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 
 ## インストール
 
