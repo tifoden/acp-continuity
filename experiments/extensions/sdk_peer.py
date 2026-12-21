@@ -27,7 +27,7 @@ db = sqlite3.connect(config["file"])
 db.execute("create table if not exists calls(id text primary key)")
 
 
-def retrieve(identifier):
+def retrieve(identifier, mime="audio/ogg"):
 
     conn = HTTPConnection("127.0.0.1", config["filePort"], timeout=3)
     try:
@@ -37,7 +37,7 @@ def retrieve(identifier):
             headers={"Authorization": "Bearer " + config["fileToken"]},
         )
         res = conn.getresponse()
-        if res.status != 200 or res.getheader("Content-Type") != "audio/ogg":
+        if res.status != 200 or res.getheader("Content-Type") != mime:
             raise ValueError("Resource rejected")
         while chunk := res.read(8192):
             yield chunk
@@ -67,7 +67,24 @@ def rich(conn, account, g):
     return pack_data({"length": len(content), "items": payload["data"]["items"]})
 
 
+def media(conn, account, g):
+    payload = unpack_data(g["input"])
+    data = payload["data"]
+    assets = []
+    for name, ref, mime in zip(data["items"], payload["attachments"],
+                               ["image/png", "video/mp4"], strict=True):
+        scope = dict(issuer=account, subject="project", audience=config["name"],
+                     expires=g["expires"])
+        content = read_attachment(ref, scope, 100000, [mime],
+                                  lambda identifier: retrieve(identifier, mime))
+        assets.append(dict(name=name, bytes=len(content), type=mime))
+    return pack_data(dict(project=data["project"], assets=assets, checks=data["checks"]))
+
+
 skills = {
+    "org.example.media.v1": SignedSkill(
+        "read", (), lambda a, g: not g["context"], media, retention=60
+    ),
     "org.example.lookup.v1": SignedSkill(
         "read",
         ("region",),

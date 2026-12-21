@@ -2,6 +2,22 @@
 
 We checked where to configure the Workers compatibility date, how to configure the Azure Functions timeout, and whether the TypeScript MCP SDK documentation covers both client and server integration. The inputs were public. No account tokens, user repositories or model calls were used. This is an ACP project run against independently operated public endpoints. It does not establish adoption of the ACP wire profile.
 
+## Router 0.4.0
+
+We installed the release archive into a temporary Node project and checked an MCP integration handoff. The public phase used disposable grants and three concurrent lookups. It checked a CORS response header and documentation domain, client and server entries in the TypeScript SDK index, and Origin header references on the protocol site. Startup took 3610 ms. The parallel batch took 2716 ms. All three returned the expected text. This single observation cannot establish speed or answer quality.
+
+The next step ran only after all three checks passed. The Node host forwarded their three skill IDs, approved labels and two scoped resource references through the installed signed MCP command. A local Python provider retrieved and checked a 196-byte PNG and a 2247-byte MP4, returned a structured manifest and received a verified acknowledgement. The files were synthetic format fixtures. This verifies transport and integrity, not media comprehension. No public search response body was forwarded. A changed digest, different issuer key, unexpected field, extra prose and modified configuration were rejected in separate checks.
+
+The four public endpoints implement MCP. The signed provider ran locally. Neither result constitutes an independent organization's adoption. Run the public portion with `acp-router pilot --public`. To include the signed media phase, from the repository root with FFmpeg, Node 24 and uv installed, run the following. This contacts the same public servers and uses loopback for the file and signature checks.
+
+```sh
+export ACP_MEDIA_TEST="$(mktemp -d)"
+ffmpeg -loglevel error -f lavfi -i color=c=gray:s=80x80 -frames:v 1 "$ACP_MEDIA_TEST/still.png"
+ffmpeg -loglevel error -loop 1 -i "$ACP_MEDIA_TEST/still.png" -t 1 -pix_fmt yuv420p "$ACP_MEDIA_TEST/clip.mp4"
+make signed-check
+unset ACP_MEDIA_TEST
+```
+
 ## Router 0.3.0
 
 We ran the same local latency script on [0.2.0](latency-before.json) and [0.3.0](latency-after.json). Each mode uses 20 calls after startup. The two tools wait 40 ms and 1 ms per operation.

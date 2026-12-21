@@ -7,7 +7,7 @@
 Node.js 22.13 以降で複数の読み取りツールを接続します。scan はサーバーを起動しません。init で選択したコマンドは利用者の権限で実行されるので、先に設定を確認してください。
 
 ```sh
-npm install acp-continuity-router@0.3.0
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -26,6 +26,12 @@ npx acp-router manage
 npx acp-router demo --skills --config public.json
 npx acp-router doctor --config public.json
 npx acp-router explain docs.lookup.v1 --config public.json
+```
+
+一時設定で公開情報の照会を3件並列実行します。結果は自分で共有するまでローカルに残ります。機密性の高い処理には承認済みの質問リストや、構造化入力とアクセス範囲を限定したメディア参照に対応する署名付きの専用 MCP 接続を利用できます。
+
+```sh
+npx acp-router pilot --public
 ```
 
 [Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

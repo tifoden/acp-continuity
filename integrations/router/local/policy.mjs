@@ -28,6 +28,7 @@ export function policy(p = {}) {
     "pins",
     "blockIdentifiers",
     "denyTerms",
+    "approvedQueries",
     "profiles",
     "transfers",
     "blockContactInfo",
@@ -67,6 +68,12 @@ export function policy(p = {}) {
     x.length > 0 &&
     x.length <= 256 &&
     x.every((v) => typeof v === "string" && v.trim() && v.length <= 256);
+  if ("approvedQueries" in p) {
+    const q = p.approvedQueries;
+    keys(q, Object.keys(q));
+    for (const [key, values] of Object.entries(q))
+      assert(validSkill(key) && strings(values));
+  }
   if ("denyTerms" in p) assert(strings(p.denyTerms));
   if ("profiles" in p) {
     keys(p.profiles, Object.keys(p.profiles));

@@ -313,3 +313,23 @@ test("a closed transport reconnects for a later read without replay", async (t) 
   assert.equal(count(0), 2);
   assert.equal(count(1), 0);
 });
+test("approved queries fail closed on extra prose and unmapped skills before catalog refresh", async (t) => {
+  const { session, count } = await exec(t);
+  const { s, run } = await session({
+    policy: { approvedQueries: { [skill]: ["approved"] } },
+  });
+  const before = count(0, "tools/list");
+  for (const query of [
+    "approved secret",
+    "approved\u200b",
+    "approved\n",
+    "Approved",
+  ])
+    await assert.rejects(run(query));
+  assert.equal(count(0, "tools/list"), before);
+  assert.equal((await s.explain(skill)).selected, "1/one");
+  await run("approved");
+  const other = await session({ policy: { approvedQueries: {} } });
+  await assert.rejects(other.run("approved"));
+  assert.equal(count(0) + count(1), 1);
+});

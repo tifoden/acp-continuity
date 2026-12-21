@@ -7,7 +7,7 @@
 Node.js 22.13 이상에서 여러 읽기 도구를 연결합니다. scan은 서버를 실행하지 않고 로컬 설정만 확인합니다. init에서 서버를 선택하면 사용자 권한으로 명령이 실행될 수 있으므로 먼저 설정 파일을 검토하세요.
 
 ```sh
-npm install acp-continuity-router@0.3.0
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -26,6 +26,12 @@ npx acp-router manage
 npx acp-router demo --skills --config public.json
 npx acp-router doctor --config public.json
 npx acp-router explain docs.lookup.v1 --config public.json
+```
+
+임시 설정으로 정해진 공개 조회 세 건을 병렬 실행합니다. 결과는 직접 공유하기 전까지 로컬에만 남습니다. 민감한 작업에는 미리 승인한 질문 목록을 쓰거나 구조화된 입력과 접근 범위가 지정된 미디어 참조를 지원하는 별도 서명 MCP 연결을 사용할 수 있습니다.
+
+```sh
+npx acp-router pilot --public
 ```
 
 [Docker 설치](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [실측 결과](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

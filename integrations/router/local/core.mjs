@@ -102,7 +102,7 @@ export function scan(files = locations) {
   }
   return rows;
 }
-const info = { name: "acp-continuity-router", version: "0.3.0" };
+const info = { name: "acp-continuity-router", version: "0.4.0" };
 function config(row) {
   const c = entries(row.file).find(([k]) => k === row.name)?.[1];
   guard(c && (!row.pin || hash(c) === row.pin));
@@ -513,6 +513,15 @@ export async function open(
         ? key
         : [...catalog].find(([, e]) => e.skill === key)?.[0];
     const group = (skill) => routes.filter((r) => r.skill === skill);
+    function permitted(skill, args) {
+      if (p.approvedQueries)
+        guard(
+          Object.hasOwn(p.approvedQueries, skill) &&
+            Object.keys(args).length === 1 &&
+            p.approvedQueries[skill].includes(args.query),
+        );
+      checkInput(args, p);
+    }
     function candidates(skill, target) {
       const pin = p.pins?.[skill];
       return group(skill).map((r) =>
@@ -540,12 +549,13 @@ export async function open(
             .map((n) => n.provider),
         };
       },
-      async explain(key, args = { query: "example" }) {
+      async explain(key, args) {
         guard(current());
         const name = resolveTool(key);
         guard(name);
         const { skill } = catalog.get(name);
-        checkInput(args, p);
+        args ??= { query: p.approvedQueries?.[skill]?.[0] ?? "example" };
+        permitted(skill, args);
         const report = await choose(candidates(skill), args, p, history, true);
         return { skill, ...report, unavailable };
       },
@@ -604,7 +614,7 @@ export async function open(
               args.query.length <= 2048,
           );
         const input = structuredClone(args);
-        checkInput(input, p);
+        permitted(skill, input);
         const winner = await choose(
           candidates(skill, target),
           input,

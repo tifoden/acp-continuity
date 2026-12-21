@@ -68,4 +68,7 @@ signed-check:
 	cmp spec/extensions/schema.json src/acp_continuity/extensions.schema.json
 	npm ci --ignore-scripts --prefix sdk/typescript
 	npm run build --prefix sdk/typescript
-	cd experiments/extensions && PYTHONPATH=../../src $(UV) --with-requirements requirements.txt node sdk.mjs
+	npm ci --ignore-scripts --prefix integrations/router/local
+	cmp sdk/typescript/dist/journal.js integrations/router/local/journal.js
+	cmp site/engine/signed.js integrations/router/local/signed.js
+	cd experiments/extensions && ACP_TEST_ROUTER="$(CURDIR)/integrations/router/local/router.mjs" PYTHONPATH=../../src $(UV) --with-requirements requirements.txt node sdk.mjs

@@ -7,7 +7,7 @@
 使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
 
 ```sh
-npm install acp-continuity-router@0.3.0
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -26,6 +26,12 @@ npx acp-router manage
 npx acp-router demo --skills --config public.json
 npx acp-router doctor --config public.json
 npx acp-router explain docs.lookup.v1 --config public.json
+```
+
+使用临时配置并行执行三项固定的公开查询。除非主动分享，结果仅保存在本地。敏感任务可使用预先批准的精确查询列表，或使用独立的签名 MCP 连接来处理结构化输入和受限媒体引用。
+
+```sh
+npx acp-router pilot --public
 ```
 
 [Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

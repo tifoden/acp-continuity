@@ -47,7 +47,7 @@ const files = createServer(async (req, res) => {
 });
 files.listen(0, "127.0.0.1");
 await once(files, "listening");
-const skills = [lookup, second, rich, write];
+const skills = [lookup, second, rich, write, "org.example.media.v1"];
 const raw = (k, type) => k.export({ type, format: "der" }).subarray(-32);
 async function peer(issuer, price, retention, callback = {}) {
   const client = generateKeyPairSync("ed25519"),
@@ -272,6 +272,10 @@ try {
     { title: "서울", seats: [1, 3] },
   ]);
   assert.equal(downloads, 1);
+  if (process.env.ACP_TEST_ROUTER) {
+    const {verifyInstalled}=await import("../../integrations/router/local/verified-check.mjs");
+    await verifyInstalled({root,peer:a.peer,resources,fileScope});
+  }
   resources.revoke(ref.id);
   assert.equal(resources.serve(ref.id, fileScope).status, 404);
   const stream = async () => new Response(audio).body;

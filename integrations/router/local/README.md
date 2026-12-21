@@ -5,7 +5,7 @@ Give one MCP host a reviewed subset of tools from several servers. Node.js 22.13
 ## Start
 
 ```sh
-npm install acp-continuity-router@0.3.0
+npm install acp-continuity-router@0.4.0
 npx acp-router init
 ```
 
@@ -69,10 +69,10 @@ The default grant file is ~/.acp/router.json. Protect it and the original settin
 From this directory build the image and keep its private volume. The example uses only public HTTP servers.
 
 ```sh
-docker build -t acp-router:0.3.0 .
+docker build -t acp-router:0.4.0 .
 docker volume create acp-config
-docker run --rm -v acp-config:/home/node acp-router:0.3.0 demo --config /home/node/router.json
-docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.3.0 serve --config /home/node/router.json
+docker run --rm -v acp-config:/home/node acp-router:0.4.0 demo --config /home/node/router.json
+docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.4.0 serve --config /home/node/router.json
 ```
 
 Use the last command as the host's executable and arguments. For your own HTTP definitions mount a dedicated file read-only at the same path on both runs, replace demo with `init --from /settings.json` and use `-it` during setup. Host-local binaries are unavailable inside the container unless installed there. Never mount a home directory or the Docker socket.
@@ -142,3 +142,54 @@ npx acp-router doctor --config reviewed.json
 ```
 
 Import validates and writes a new inactive config with the existing grants and replacement policy. It reports changed keys. Review transfer destinations, pins and disclosure settings before activating it. Keep exported rules private, since they can contain sensitive names. Neither command replaces existing files.
+
+## One-command interoperability pilot
+
+```sh
+npx acp-router pilot --public
+```
+
+This explicit opt-in creates disposable grants for the four public endpoints in skills.json. It runs three fixed queries in parallel through a real MCP stdio connection. The checks cover a CORS response header, the client and server sections of a public TypeScript SDK repository, and the MCP Origin header documentation. The command prints timings and evidence flags, removes its temporary files and does not submit a report. Search results may change. The checks establish retrieval only.
+
+To test ongoing usefulness, repeat on a different workday with your usual host and compare with your existing process. Voluntary [pilot reports](https://github.com/tifoden/acp-continuity/discussions/1) should contain only aggregate counts, setup time, host version, repeat use and whether you would keep the integration.
+
+## Restrict disclosure to reviewed queries
+
+For sensitive workflows, add this property inside the ordinary Router policy.
+
+```json
+{"approvedQueries":{"docs.lookup.v1":["CORS Access-Control-Allow-Origin HTTP header"]}}
+```
+
+When present, only exact query strings for listed skills can be dispatched. Other skills and unmapped tools are blocked. An empty object blocks every call. There is no fuzzy matching or automatic redaction. This mode intentionally excludes unrestricted free text. Use separate grants for other work. The review must include fixed adapter parameters and provider permissions. This setting does not control other applications or prevent inference from a sequence of approved calls.
+
+## Isolated signed MCP reads
+
+```sh
+npx acp-router signed --config signed.json
+```
+
+Use this command as a separate stdio entry. It exposes only `acp_signed_read` and uses the frozen Extensions v1 transport. It does not launch other MCP processes, accept writes or fall back to unsigned routes. Give only this entry the two environment variables for a provisioned provider token and a base64url PKCS#8 Ed25519 private key. Verify the provider origin and raw base64url public key independently. Replace the placeholder key and identify the correct skill and home before starting.
+
+```json
+{
+  "origin":"https://provider.example",
+  "issuer":"alpha",
+  "home":"caller",
+  "publicKey":"REPLACE_WITH_VERIFIED_PUBLIC_KEY",
+  "tokenEnv":"ACP_READ_TOKEN",
+  "keyEnv":"ACP_HOME_KEY",
+  "skill":"org.example.lookup.v1",
+  "context":{"region":"EU"},
+  "limits":{"maxPrice":0,"maxRetention":60,"minRecovery":0,"maxEta":1000},
+  "inputs":{"query":["public"]},
+  "outputs":["text"],
+  "format":"flat",
+  "attachments":[],
+  "loopback":false
+}
+```
+
+Only list values the host and remote provider may see. All input fields are required. Values are compared exactly against the enumerated options, including nested objects in packed mode. Each call authorizes any combination of the listed values. Only requested context keys are released. The response contains structuredContent and verified receipt identifiers in MCP metadata. Signed content is still untrusted. The in-memory journal is scoped to one call and cannot recover after process exit. Restart after rotating credentials. Use loopback only with isolated test peers.
+
+For a provider implementing the existing data profile, use `"format":"packed"` and supply pre-issued references in `attachments` from a trusted resource service. The provider must already have scoped retrieval credentials and enforce audience, expiry, type, byte limits and digest. The model cannot choose arbitrary file paths, upload URLs or change references. Output attachments are disabled. The command verifies the receipt and expected output keys, not the truth of returned data.

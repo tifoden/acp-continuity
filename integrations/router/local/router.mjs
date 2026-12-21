@@ -36,18 +36,33 @@ async function main() {
       example: { type: "boolean" },
       mapped: { type: "boolean" },
       skills: { type: "boolean" },
+      public: { type: "boolean" },
     },
   });
   const file = resolve(v.config ?? defaultFile);
   if (!cmd || v.help)
     return console.log(`acp-router scan | init [--from PATH ... | --example] [--config PATH]
 acp-router export-policy NEW_FILE | import-policy FILE NEW_CONFIG [--config PATH]
+acp-router pilot --public (send three fixed public queries)
+acp-router signed --config SIGNED_FILE
 acp-router doctor | explain SKILL | transfer RULE [--config PATH]
 acp-router demo [--mapped | --skills] --config NEW_FILE (public read endpoints)
 acp-router manage | history | rate EVENT_ID up|down [--config PATH]
 acp-router config | list | serve [--config PATH]
 acp-router call TOOL '{"argument":"value"}' [--config PATH]
 Only select trusted servers restricted to reads. Private inputs belong in your MCP host, never in shell arguments.`);
+  if (cmd === "pilot") {
+    guard(v.public && !rest.length && Object.keys(v).length === 1);
+    const { pilot } = await import("./pilot.mjs");
+    const report = await pilot();
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.results.every((r) => r.passed)) process.exitCode = 2;
+    return;
+  }
+  if (cmd === "signed") {
+    guard(v.config && !rest.length);
+    return serve((await import("./verified.mjs")).verified(file));
+  }
   const snippet = () =>
     console.log(
       JSON.stringify(
@@ -318,8 +333,11 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     }
     return;
   }
+  return serve(session);
+}
+async function serve(session) {
   const server = new Server(
-    { name: "acp-router", version: "0.3.0" },
+    { name: "acp-router", version: "0.4.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({
