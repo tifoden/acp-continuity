@@ -7,7 +7,7 @@
 Node.js 22.13 이상에서 여러 읽기 도구를 연결합니다. scan은 서버를 실행하지 않고 로컬 설정만 확인합니다. init에서 서버를 선택하면 사용자 권한으로 명령이 실행될 수 있으므로 먼저 설정 파일을 검토하세요.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -32,6 +32,14 @@ npx acp-router explain docs.lookup.v1 --config public.json
 
 ```sh
 npx acp-router pilot --public
+```
+
+impact로 변경할 정책의 영향을 오프라인에서 비교하세요. 개발자용 설정에는 문서 본문 조회와 코드 예제 검색이 포함됩니다. 정책만 변경하면 다음 호출부터 적용됩니다. 권한이나 이력 설정을 바꾸면 재시작하세요. 서명 복구를 켜면 요청과 결과가 로컬에 저장됩니다.
+
+```sh
+npx acp-router demo --developer --config dev.json
+npx acp-router export-policy candidate.json --config dev.json
+npx acp-router impact candidate.json --config dev.json
 ```
 
 [Docker 설치](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [실측 결과](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

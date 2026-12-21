@@ -7,7 +7,7 @@
 使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -32,6 +32,14 @@ npx acp-router explain docs.lookup.v1 --config public.json
 
 ```sh
 npx acp-router pilot --public
+```
+
+使用 impact 离线比较策略变更的影响。开发者预设增加了文档正文获取和示例代码搜索。仅修改策略时，下次调用即生效。更改授权或历史记录设置后需要重启。开启签名恢复功能会在本地保存完整的请求和结果。
+
+```sh
+npx acp-router demo --developer --config dev.json
+npx acp-router export-policy candidate.json --config dev.json
+npx acp-router impact candidate.json --config dev.json
 ```
 
 [Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

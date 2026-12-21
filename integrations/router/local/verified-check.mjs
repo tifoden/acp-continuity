@@ -4,8 +4,16 @@ import { writeFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { randomBytes } from "node:crypto";
-export async function verifyInstalled({ root, peer, resources, fileScope }) {
+export async function verifyInstalled({
+  root,
+  peer,
+  durable,
+  resources,
+  fileScope,
+}) {
   const cli =
     process.env.ACP_TEST_ROUTER ||
     fileURLToPath(new URL("./router.mjs", import.meta.url));
@@ -27,13 +35,13 @@ export async function verifyInstalled({ root, peer, resources, fileScope }) {
     attachments: [],
     loopback: true,
   };
-  async function run(config, test) {
+  async function run(config, test, account = peer) {
     writeFileSync(file, JSON.stringify(config), { mode: 0o600 });
     const client = new Client({ name: "read-probe", version: "1" });
     const transport = new StdioClientTransport({
       command: process.execPath,
       args: [cli, "signed", "--config", file],
-      env: { PROBE_TOKEN: token, PROBE_KEY: privateKey },
+      env: { PROBE_TOKEN: account.token, PROBE_KEY: account.privateKey },
     });
     try {
       await client.connect(transport);
@@ -63,6 +71,55 @@ export async function verifyInstalled({ root, peer, resources, fileScope }) {
   );
   console.log(
     "PASS signed stdio, undeclared fields, free text, changed settings and wrong issuer key",
+  );
+  const saved = {
+    ...base,
+    origin: durable.origin,
+    issuer: durable.issuer,
+    publicKey: durable.publicKey,
+    persist: true,
+    limits: { ...base.limits, maxPrice: 2, minRecovery: 10 },
+    policy: {
+      disclosure: [
+        {
+          provider: durable.issuer,
+          skill: base.skill,
+          stage: "signed",
+          fields: { query: ["public"] },
+        },
+      ],
+    },
+  };
+  let gid;
+  await run(
+    saved,
+    async (call) => {
+      const r = await call({ query: "public" });
+      gid = r._meta["acp-continuity/verified"].grant;
+    },
+    durable,
+  );
+  const recover = async (...args) =>
+    JSON.parse(
+      (
+        await promisify(execFile)(
+          process.execPath,
+          [cli, "recover", ...args, "--config", file],
+          {
+            env: { PROBE_TOKEN: durable.token, PROBE_KEY: durable.privateKey },
+          },
+        )
+      ).stdout,
+    );
+  assert.deepEqual((await recover()).receipts, [gid]);
+  assert.equal((await recover(gid)).result.structuredContent.text, "public");
+  writeFileSync(
+    file,
+    JSON.stringify({ ...saved, inputs: { query: ["changed"] } }),
+  );
+  await assert.rejects(recover(gid));
+  console.log(
+    "PASS persisted signed receipt verified across processes and isolated after policy changes",
   );
   if (!process.env.ACP_MEDIA_TEST) return;
   const media = process.env.ACP_MEDIA_TEST;

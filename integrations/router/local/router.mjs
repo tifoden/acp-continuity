@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { policy } from "./policy.mjs";
+import { impact, policy } from "./policy.mjs";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
@@ -36,17 +36,20 @@ async function main() {
       example: { type: "boolean" },
       mapped: { type: "boolean" },
       skills: { type: "boolean" },
+      developer: { type: "boolean" },
       public: { type: "boolean" },
     },
   });
   const file = resolve(v.config ?? defaultFile);
   if (!cmd || v.help)
     return console.log(`acp-router scan | init [--from PATH ... | --example] [--config PATH]
+acp-router impact POLICY_FILE [--config PATH]
 acp-router export-policy NEW_FILE | import-policy FILE NEW_CONFIG [--config PATH]
 acp-router pilot --public (send three fixed public queries)
+acp-router recover [GRANT_ID] --config SIGNED_FILE
 acp-router signed --config SIGNED_FILE
 acp-router doctor | explain SKILL | transfer RULE [--config PATH]
-acp-router demo [--mapped | --skills] --config NEW_FILE (public read endpoints)
+acp-router demo [--mapped | --skills | --developer] --config NEW_FILE (public read endpoints)
 acp-router manage | history | rate EVENT_ID up|down [--config PATH]
 acp-router config | list | serve [--config PATH]
 acp-router call TOOL '{"argument":"value"}' [--config PATH]
@@ -57,6 +60,12 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     const report = await pilot();
     console.log(JSON.stringify(report, null, 2));
     if (!report.results.every((r) => r.passed)) process.exitCode = 2;
+    return;
+  }
+  if (cmd === "recover") {
+    guard(v.config && rest.length <= 1);
+    const client = (await import("./verified.mjs")).verified(file);
+    console.log(JSON.stringify(await client.recover(rest[0])));
     return;
   }
   if (cmd === "signed") {
@@ -81,6 +90,10 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
   if (cmd === "config") return snippet();
   if (cmd === "demo") {
     guard(v.config && !existsSync(file));
+    if (v.developer) {
+      guard(!v.skills);
+      v.skills = true;
+    }
     guard(!(v.skills && v.mapped));
     const sources = scan([
       fileURLToPath(
@@ -120,14 +133,24 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
           if (v.mapped || v.skills) entry.map = maps[i];
           if (v.skills && i < 3)
             entry.map.skill = i === 2 ? "repository.read.v1" : "docs.lookup.v1";
-          return entry;
+          const extras = [];
+          if (v.developer && src.name === "learn")
+            for (const [name, skill, argument] of [
+              ["microsoft_docs_fetch", "docs.fetch.v1", "url"],
+              ["microsoft_code_sample_search", "code.samples.v1", "query"],
+            ]) {
+              const t = p.tools.find((x) => x.name === name);
+              if (t)
+                extras.push({ ...grant(src, t), map: { skill, argument } });
+            }
+          return [entry, ...extras];
         } finally {
           await p.client.close();
         }
       }),
     );
     results.forEach((r, i) => {
-      if (r) all.push(r);
+      if (r) all.push(...r);
       else console.error("Unavailable: " + sources[i].id);
     });
     guard(v.config && !existsSync(file));
@@ -223,6 +246,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
   guard(
     [
       "doctor",
+      "impact",
       "export-policy",
       "import-policy",
       "explain",
@@ -236,6 +260,17 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     ].includes(cmd),
   );
   const settings = options(file);
+  if (cmd === "impact") {
+    guard(rest.length === 1);
+    console.log(
+      JSON.stringify(
+        impact(settings, JSON.parse(readFileSync(rest[0], "utf8"))),
+        null,
+        2,
+      ),
+    );
+    return;
+  }
   if (cmd === "export-policy" || cmd === "import-policy") {
     const exporting = cmd === "export-policy";
     guard(rest.length === (exporting ? 1 : 2));
@@ -283,6 +318,10 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     history.close();
     return;
   }
+  if (cmd === "serve")
+    return serve(
+      await (await import("./live.mjs")).live(file, settings, history),
+    );
   const session = await open(settings.grants, {
     ...settings,
     diagnose: cmd === "doctor",
@@ -295,7 +334,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
         session.unavailable.length +
         ". Other tools remain available.",
     );
-  if (cmd !== "serve") {
+  {
     try {
       if (cmd === "doctor") {
         const report = session.doctor();
@@ -333,12 +372,11 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     }
     return;
   }
-  return serve(session);
 }
 async function serve(session) {
   const server = new Server(
-    { name: "acp-router", version: "0.4.0" },
-    { capabilities: { tools: {} } },
+    { name: "acp-router", version: "0.5.0" },
+    { capabilities: { tools: { listChanged: true } } },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: session.tools,
@@ -366,6 +404,7 @@ async function serve(session) {
   });
   server.onclose = () => void session.close();
   await server.connect(new StdioServerTransport());
+  session.start?.(() => server.sendToolListChanged());
   process.stdin.once("end", () => void server.close());
 }
 main().catch(() => {

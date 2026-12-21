@@ -7,7 +7,7 @@
 Node.js 22.13 以降で複数の読み取りツールを接続します。scan はサーバーを起動しません。init で選択したコマンドは利用者の権限で実行されるので、先に設定を確認してください。
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -32,6 +32,14 @@ npx acp-router explain docs.lookup.v1 --config public.json
 
 ```sh
 npx acp-router pilot --public
+```
+
+impact で変更前後のポリシーをオフラインで比較できます。開発者向け設定には文書の取得とコード例の検索が含まれます。ポリシーのみの変更は次の呼び出しに反映されます。権限や履歴設定を変えた場合は再起動してください。署名付きの復元を有効にすると要求と結果がローカルに保存されます。
+
+```sh
+npx acp-router demo --developer --config dev.json
+npx acp-router export-policy candidate.json --config dev.json
+npx acp-router impact candidate.json --config dev.json
 ```
 
 [Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

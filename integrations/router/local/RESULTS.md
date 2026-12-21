@@ -2,6 +2,23 @@
 
 We checked where to configure the Workers compatibility date, how to configure the Azure Functions timeout, and whether the TypeScript MCP SDK documentation covers both client and server integration. The inputs were public. No account tokens, user repositories or model calls were used. This is an ACP project run against independently operated public endpoints. It does not establish adoption of the ACP wire profile.
 
+## Router 0.5.0
+
+The [developer check](developer-report.json) ran two public reads concurrently. The host.json reference contained functionTimeout and the C# examples included HttpTrigger. The batch took 938 ms after connection setup. The policy allowed only the two reviewed arguments. Requests with an extra private path suffix were refused and only two dispatch events were recorded. The markers check the presence of text, not code correctness.
+
+```sh
+npm ci --ignore-scripts
+node router.mjs demo --developer --config dev.json
+node developer-check.mjs dev.json
+npm test
+```
+
+The [session test](recovery.test.mjs) reviewed ten synthetic upstreams before taking one offline. Nine tools were usable at startup. The pinned tenth returned in the same session with a catalog notification. The other nine received no additional initialization or duplicate call. Adding and removing a deny term changed the next call without restarting the host. The same test ran with the installed tarball.
+
+The [policy tests](policy.test.mjs) gave the internal stage a synthetic private repository identifier and the external stage only two exact structured values. Attempts to use another repository or call the destination directly were denied. The history test checked separate transport, evidence and user signals. One rating across two samples stayed neutral under a 75 percent coverage requirement.
+
+The [signed check](verified-check.mjs) persisted a receipt from a local Python provider, closed the MCP process, opened a new process, verified the receipt again and rejected access after a configuration change. This is a completed-receipt restart test. It does not prove recovery after every possible crash. No independent audit, production team deployment or long-term retention result is claimed.
+
 ## Router 0.4.0
 
 We installed the release archive into a temporary Node project and checked an MCP integration handoff. The public phase used disposable grants and three concurrent lookups. It checked a CORS response header and documentation domain, client and server entries in the TypeScript SDK index, and Origin header references on the protocol site. Startup took 3610 ms. The parallel batch took 2716 ms. All three returned the expected text. This single observation cannot establish speed or answer quality.

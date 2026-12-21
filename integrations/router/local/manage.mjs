@@ -63,7 +63,8 @@ export async function manage(file, history) {
             signature: g.signature,
           };
           if (edited.map) entry.map = edited.map;
-          if (edited.terms) entry.terms = edited.terms;
+          if (edited.terms && (g.terms || Object.keys(edited.terms).length))
+            entry.terms = edited.terms;
           validateGrant(entry);
           return [entry];
         });

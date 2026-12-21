@@ -2,6 +2,8 @@
 import { readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { SignedRouter, packData, unpackData } from "./signed.js";
+import { privateFile } from "./history.mjs";
+import { policy, disclose, keyFor } from "./policy.mjs";
 import { SignedStore } from "./journal.js";
 import { check, object, keyList, exact } from "./wire.js";
 
@@ -19,6 +21,22 @@ export function verified(file) {
   const raw = readFileSync(file, "utf8");
   const current = () => readFileSync(file, "utf8") === raw;
   const c = JSON.parse(raw);
+  const disk = c.persist === true;
+  if (Object.hasOwn(c, "persist")) check(typeof c.persist === "boolean");
+  delete c.persist;
+  const restrictions = c.policy === undefined ? {} : policy(c.policy);
+  check(
+    Object.keys(restrictions).every((k) =>
+      [
+        "disclosure",
+        "blockIdentifiers",
+        "blockContactInfo",
+        "denyTerms",
+        "approvedQueries",
+      ].includes(k),
+    ),
+  );
+  delete c.policy;
   exact(c, [
     "origin",
     "issuer",
@@ -111,7 +129,87 @@ export function verified(file) {
     check(!payload.attachments.length);
     return payload.data;
   };
+  const path = disk ? file + ".receipts.sqlite" : ":memory:";
+  if (disk) {
+    check(limits.minRecovery > 0);
+    privateFile(path);
+  }
+  const scope = (store) => store.scope(home, keyFor(raw));
+  function validate(out) {
+    const data = unpack(out);
+    exact(data, outputs);
+    const text = JSON.stringify(data);
+    return current() && !text.includes(token) && !text.includes(privateKey);
+  }
+  function permitted(args) {
+    exact(args, fields);
+    for (const key of fields)
+      check(inputs[key].some((v) => isDeepStrictEqual(v, args[key])));
+    if (restrictions.approvedQueries)
+      check(
+        fields.length === 1 &&
+          restrictions.approvedQueries[skill]?.includes(args.query),
+      );
+    disclose(
+      restrictions,
+      { provider: issuer, tool: name, skill },
+      "signed",
+      args,
+    );
+  }
+  function result(r) {
+    const data = unpack(r.output);
+    return {
+      result: {
+        content: [{ type: "text", text: JSON.stringify(data) }],
+        structuredContent: data,
+        _meta: {
+          "acp-continuity/verified": {
+            issuer: r.provider,
+            receipt: r.receipt.body.id,
+            grant: r.receipt.body.grant,
+            acknowledged: r.acknowledged,
+            price: r.price,
+            retention: r.retention,
+          },
+        },
+      },
+    };
+  }
   return {
+    async recover(id) {
+      check(disk && current());
+      const store = new SignedStore(path);
+      try {
+        const session = scope(store);
+        if (!id)
+          return { pending: session.pending(), receipts: session.deliveries() };
+        const { record, receipt } = session.load(id);
+        check(record.key === publicKey && record.origin === origin);
+        const g = record.grant.body;
+        check(
+          g.effect === undefined &&
+            g.from === home &&
+            g.to === issuer &&
+            record.offer.body.effect === "read" &&
+            record.offer.body.skill === skill,
+        );
+        const args = format === "flat" ? g.input : unpackData(g.input).data;
+        permitted(args);
+        if (format === "packed")
+          check(isDeepStrictEqual(packData(args, attachments), g.input));
+        for (const [k, v] of Object.entries(g.context))
+          check(Object.hasOwn(context, k) && context[k] === v);
+        const r = await router.resume(
+          record,
+          { journal: session.journal, validate },
+          receipt,
+        );
+        return result(r);
+      } finally {
+        store.close();
+      }
+    },
     tools: [
       {
         name,
@@ -123,44 +221,20 @@ export function verified(file) {
     async close() {},
     async call(tool, args) {
       check(current() && tool === name && object(args));
-      exact(args, fields);
-      for (const key of fields)
-        check(inputs[key].some((v) => isDeepStrictEqual(v, args[key])));
+      permitted(args);
       const input = format === "packed" ? packData(args, attachments) : args;
-      const store = new SignedStore(":memory:");
+      const store = new SignedStore(path);
       try {
-        const r = await router.delegate(skill, input, {
-          effect: "read",
-          policy: limits,
-          context,
-          allow: () => current(),
-          journal: store.scope(home, skill).journal,
-          validate: (out) => {
-            const data = unpack(out);
-            exact(data, outputs);
-            const text = JSON.stringify(data);
-            return (
-              current() && !text.includes(token) && !text.includes(privateKey)
-            );
-          },
-        });
-        const data = unpack(r.output);
-        return {
-          result: {
-            content: [{ type: "text", text: JSON.stringify(data) }],
-            structuredContent: data,
-            _meta: {
-              "acp-continuity/verified": {
-                issuer: r.provider,
-                receipt: r.receipt.body.id,
-                grant: r.receipt.body.grant,
-                acknowledged: r.acknowledged,
-                price: r.price,
-                retention: r.retention,
-              },
-            },
-          },
-        };
+        return result(
+          await router.delegate(skill, input, {
+            effect: "read",
+            policy: limits,
+            context,
+            allow: () => current(),
+            journal: scope(store).journal,
+            validate,
+          }),
+        );
       } finally {
         store.close();
       }

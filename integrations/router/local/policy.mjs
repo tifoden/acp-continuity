@@ -3,7 +3,14 @@ import { callNative } from "./native.mjs";
 import { fresh, validSkill } from "./wire.js";
 
 const fields = ["priceMicros", "retentionSeconds", "etaMs"];
-const names = ["quality", "cost", "latency", "reliability", "retention"];
+const names = [
+  "quality",
+  "evidence",
+  "cost",
+  "latency",
+  "reliability",
+  "retention",
+];
 const num = (x) => Number.isSafeInteger(x) && x >= 0;
 function assert(x) {
   if (!x) throw new Error("Check router policy and approved bindings.");
@@ -30,6 +37,9 @@ export function policy(p = {}) {
     "denyTerms",
     "approvedQueries",
     "profiles",
+    "disclosure",
+    "checks",
+    "minRatingCoverage",
     "transfers",
     "blockContactInfo",
     "history",
@@ -75,6 +85,47 @@ export function policy(p = {}) {
       assert(validSkill(key) && strings(values));
   }
   if ("denyTerms" in p) assert(strings(p.denyTerms));
+  if ("minRatingCoverage" in p)
+    assert(
+      Number.isFinite(p.minRatingCoverage) &&
+        p.minRatingCoverage >= 0 &&
+        p.minRatingCoverage <= 1,
+    );
+  if ("checks" in p) {
+    keys(p.checks, Object.keys(p.checks));
+    for (const [skill, terms] of Object.entries(p.checks))
+      assert(validSkill(skill) && strings(terms) && terms.length <= 16);
+  }
+  if ("disclosure" in p) {
+    assert(Array.isArray(p.disclosure) && p.disclosure.length <= 128);
+    for (const rule of p.disclosure) {
+      keys(rule, [
+        "provider",
+        "skill",
+        "tool",
+        "stage",
+        "fields",
+        "denyTerms",
+        "blockIdentifiers",
+        "blockContactInfo",
+      ]);
+      assert(
+        strings([rule.provider]) &&
+          ["call", "source", "destination", "signed"].includes(rule.stage),
+      );
+      assert(
+        ("skill" in rule || "tool" in rule) &&
+          (!("skill" in rule) || validSkill(rule.skill)) &&
+          (!("tool" in rule) || strings([rule.tool])),
+      );
+      for (const k of ["blockIdentifiers", "blockContactInfo"])
+        if (k in rule) assert(typeof rule[k] === "boolean");
+      if ("denyTerms" in rule) assert(strings(rule.denyTerms));
+      keys(rule.fields, Object.keys(rule.fields));
+      for (const values of Object.values(rule.fields))
+        assert(values === true || strings(values));
+    }
+  }
   if ("profiles" in p) {
     keys(p.profiles, Object.keys(p.profiles));
     for (const [skill, x] of Object.entries(p.profiles)) {
@@ -185,6 +236,36 @@ export function checkInput(input, p) {
   };
   visit(input);
 }
+// A disclosure list is closed by default. All matching rules intersect.
+export function disclose(p, route, stage, args) {
+  checkInput(args, p);
+  if (!p.disclosure) return;
+  const matches = p.disclosure.filter(
+    (r) =>
+      r.stage === stage &&
+      r.provider === route.provider &&
+      (!r.skill || r.skill === route.skill) &&
+      (!r.tool || r.tool === route.tool),
+  );
+  assert(matches.length);
+  for (const rule of matches) {
+    checkInput(args, rule);
+    for (const [key, value] of Object.entries(args))
+      assert(
+        Object.hasOwn(rule.fields, key) &&
+          (rule.fields[key] === true || rule.fields[key].includes(value)),
+      );
+  }
+}
+export function evidence(result, terms) {
+  if (!terms) return null;
+  const text = result.content
+    .filter((x) => x.type === "text" && typeof x.text === "string")
+    .map((x) => x.text)
+    .join("\n")
+    .toLowerCase();
+  return terms.every((t) => text.includes(t.toLowerCase()));
+}
 function reject(t, p) {
   if (p.requireOffer) return "live offer required";
   for (const k of fields) {
@@ -203,7 +284,11 @@ function score(r, p, history) {
   const latency = (h.samples >= min ? h.ms : null) ?? r.terms.etaMs,
     price = r.terms.priceMicros;
   const benefits = {
-    quality: h.ratings >= min ? h.quality : 0.5,
+    quality:
+      h.ratings >= min && h.ratings / h.samples >= (p.minRatingCoverage ?? 0)
+        ? h.quality
+        : 0.5,
+    evidence: h.checked >= min ? h.evidence : 0.5,
     reliability: h.samples >= min ? h.reliability : 0.5,
     latency: latency == null ? 0 : 1 / (1 + latency / (profile.etaMs ?? 1000)),
     cost: price == null ? 0 : 1 / (1 + price / (profile.priceMicros ?? 10000)),
@@ -216,6 +301,8 @@ function score(r, p, history) {
     benefits,
     samples: h.samples ?? 0,
     ratings: h.ratings ?? 0,
+    checked: h.checked ?? 0,
+    coverage: h.samples ? h.ratings / h.samples : 0,
   });
   return names.reduce((s, k) => s + (p.weights[k] ?? 0) * benefits[k], 0);
 }
@@ -390,7 +477,8 @@ export async function dispatch(winner, args, history) {
       provider: winner.provider,
       route: winner.key,
       kind: winner.native ? "live" : "static",
-      fields: Object.keys(args).length,
+      fields: winner.fieldCount ?? Object.keys(args).length,
+      stage: winner.stage ?? "call",
       priceMicros: winner.terms.priceMicros ?? null,
     };
   let result;
@@ -401,6 +489,7 @@ export async function dispatch(winner, args, history) {
       assert(response?.text);
       result = { content: [{ type: "text", text: response.text }] };
     } else result = await winner.send();
+    event.checked = evidence(result, winner.checks);
     event.ok = true;
     return {
       provider: winner.provider,
@@ -412,4 +501,81 @@ export async function dispatch(winner, args, history) {
     event.ok ??= false;
     history?.record(event);
   }
+}
+
+// Static comparison only. Never contact a provider to preview a policy file.
+export function impact(settings, next) {
+  const before = settings.policy;
+  policy(next);
+  const changed = [
+    ...new Set([...Object.keys(before), ...Object.keys(next)]),
+  ].filter((k) => keyFor(before[k]) !== keyFor(next[k]));
+  const routes = [
+    ...settings.grants.map((g) => ({
+      provider: g.source.id,
+      tool: g.tool,
+      skill: g.map?.skill,
+      map: g.map,
+      terms: g.terms ?? {},
+    })),
+    ...settings.native.map((n) => ({
+      provider: n.provider,
+      skill: n.skill,
+      native: n,
+    })),
+  ];
+  function inspect(r, p) {
+    if (r.skill && p.pins?.[r.skill] && r.provider !== p.pins[r.skill])
+      return "pinned elsewhere";
+    if (!r.native) {
+      const reason = reject(r.terms, p);
+      if (reason) return reason;
+    }
+    const matches = p.disclosure?.filter(
+      (rule) =>
+        rule.provider === r.provider &&
+        rule.stage === "call" &&
+        (!rule.skill || rule.skill === r.skill) &&
+        (!rule.tool || rule.tool === r.tool),
+    );
+    if (matches && !matches.length) return "no direct disclosure rule";
+    const k = r.map?.argument ?? r.native?.argument ?? "query";
+    if (
+      (r.native || r.map) &&
+      matches?.some((rule) => !Object.hasOwn(rule.fields, k))
+    )
+      return "argument blocked";
+    if (p.approvedQueries) {
+      const queries = p.approvedQueries[r.skill] ?? [];
+      if (!queries.length) return "no query grant";
+      let count = 0;
+      for (const query of queries) {
+        try {
+          checkInput({ query }, p);
+          disclose(p, r, "call", { ...r.map?.fixed, [k]: query });
+          count++;
+        } catch {}
+      }
+      if (!count) return "no permitted query";
+      return (
+        (r.native ? "requires offer" : "subject to preflight") +
+        " (" +
+        count +
+        " queries)"
+      );
+    }
+    return r.native ? "requires offer" : "subject to input and preflight";
+  }
+  return {
+    changed,
+    active: false,
+    scope: "direct calls, offline",
+    routes: routes.map((r) => ({
+      provider: r.provider,
+      tool: r.tool,
+      skill: r.skill,
+      before: inspect(r, before),
+      after: inspect(r, next),
+    })),
+  };
 }

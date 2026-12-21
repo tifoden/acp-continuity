@@ -15,11 +15,25 @@ try {
     save(file, [
       { source: { id: "1/reference" }, tool: "search", signature: "stub" },
     ]);
-    const m = await manage(file);
+    const m = await manage(file, {
+      recent: () => [
+        {
+          provider: "1/reference",
+          fields: 2,
+          kind: "static",
+          stage: "destination",
+          at: "12:00",
+          ms: 10,
+          ok: 1,
+          checked: 1,
+        },
+      ],
+    });
     try {
       const p = await b.newPage({ viewport: { width, height: 800 } });
       await p.goto(m.url);
       await p.locator("main").waitFor({ timeout: 3000 });
+      assert.equal(await p.locator("#summary progress").count(), 1);
       await p.locator("summary").click();
       await p.getByLabel("Shared skill ID").fill("org.example.search.v1");
       await p.getByLabel("Input key").fill("q");

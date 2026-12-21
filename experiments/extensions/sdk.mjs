@@ -274,7 +274,7 @@ try {
   assert.equal(downloads, 1);
   if (process.env.ACP_TEST_ROUTER) {
     const {verifyInstalled}=await import("../../integrations/router/local/verified-check.mjs");
-    await verifyInstalled({root,peer:a.peer,resources,fileScope});
+    await verifyInstalled({root,peer:a.peer,durable:b.peer,resources,fileScope});
   }
   resources.revoke(ref.id);
   assert.equal(resources.serve(ref.id, fileScope).status, 404);

@@ -1,0 +1,15 @@
+{
+  "batchMs": 938,
+  "results": [
+    {
+      "skill": "docs.fetch.v1",
+      "passed": true,
+      "ms": 505
+    },
+    {
+      "skill": "code.samples.v1",
+      "passed": true,
+      "ms": 724
+    }
+  ]
+}

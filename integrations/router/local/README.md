@@ -5,7 +5,7 @@ Give one MCP host a reviewed subset of tools from several servers. Node.js 22.13
 ## Start
 
 ```sh
-npm install acp-continuity-router@0.4.0
+npm install acp-continuity-router@0.5.0
 npx acp-router init
 ```
 
@@ -28,7 +28,7 @@ This connects to the three public documentation endpoints in [example.json](exam
 npx acp-router manage --config demo.json
 ```
 
-Open the private loopback link on the same machine within 15 minutes. Review grants, remove unneeded tools, map compatible reads and set limits. Restart the host after saving. A changed configuration blocks further calls in the old session. To disconnect completely, stop the host and remove the entry and file.
+Open the private loopback link on the same machine within 15 minutes. Review grants, remove unneeded tools, map compatible reads and set limits. Policy-only edits apply on the next request. Changed bindings or history settings block the old session until restart. To disconnect completely, stop the host and remove the entry and file.
 
 Map only interchangeable reads. For example, add these properties to a generated grant for a documentation search tool that takes a single string called `q`. Map another equivalent search using its own argument name. The host sends `{"query":"..."}` and receives text. An optional `map.field` selects one string from structured content. The demo keeps unrelated documentation domains separate.
 
@@ -69,10 +69,10 @@ The default grant file is ~/.acp/router.json. Protect it and the original settin
 From this directory build the image and keep its private volume. The example uses only public HTTP servers.
 
 ```sh
-docker build -t acp-router:0.4.0 .
+docker build -t acp-router:0.5.0 .
 docker volume create acp-config
-docker run --rm -v acp-config:/home/node acp-router:0.4.0 demo --config /home/node/router.json
-docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.4.0 serve --config /home/node/router.json
+docker run --rm -v acp-config:/home/node acp-router:0.5.0 demo --config /home/node/router.json
+docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.5.0 serve --config /home/node/router.json
 ```
 
 Use the last command as the host's executable and arguments. For your own HTTP definitions mount a dedicated file read-only at the same path on both runs, replace demo with `init --from /settings.json` and use `-it` during setup. Host-local binaries are unavailable inside the container unless installed there. Never mount a home directory or the Docker socket.
@@ -95,7 +95,7 @@ Use public inputs only. This optional preset contacts the four servers in skills
 
 A grant may add a `fixed` object of reviewed string constants to its map for additional required parameters. Never store secrets there. Doctor starts approved connections, reports unreachable grants, unavailable pins and missing credential variables, and exits with status 2 for degraded configurations. It does not check whether a remote token works.
 
-Explain uses a sample query. It may start approved processes, refresh catalogs and negotiate live offers. It neither accepts an offer nor calls an upstream tool. Use session.explain(skill, {query}) in Node to check a particular input locally. Changing terms, inputs or availability can change the next decision. Scores are weighted sums, not probabilities. Lower ranked catalogs are checked only if needed. Failed preflight can move to another candidate. An attempted tool call is never replayed. A previously connected transport that closes can reconnect on a later request. Restart for servers missing at startup.
+Explain uses a sample query. It may start approved processes, refresh catalogs and negotiate live offers. It neither accepts an offer nor calls an upstream tool. Use session.explain(skill, {query}) in Node to check a particular input locally. Changing terms, inputs or availability can change the next decision. Scores are weighted sums, not probabilities. Lower ranked catalogs are checked only if needed. Failed preflight can move to another candidate. An attempted tool call is never replayed. A previously connected transport that closes can reconnect on a later request. Serve retries missing approved sources with backoff from 2 to 60 seconds. This may relaunch an approved local command. Recovered tools trigger a catalog notification. Changed signatures require fresh review.
 
 ## Control disclosure
 
@@ -161,7 +161,7 @@ For sensitive workflows, add this property inside the ordinary Router policy.
 {"approvedQueries":{"docs.lookup.v1":["CORS Access-Control-Allow-Origin HTTP header"]}}
 ```
 
-When present, only exact query strings for listed skills can be dispatched. Other skills and unmapped tools are blocked. An empty object blocks every call. There is no fuzzy matching or automatic redaction. This mode intentionally excludes unrestricted free text. Use separate grants for other work. The review must include fixed adapter parameters and provider permissions. This setting does not control other applications or prevent inference from a sequence of approved calls.
+When present, only exact query strings for listed skills can be dispatched. Other skills and unmapped tools are blocked. An empty object blocks every call. There is no fuzzy matching or automatic redaction. For a transfer source, an explicit source rule with an exact value list for every supplied field can authorize the internal read. This mode intentionally excludes unrestricted free text. Use separate grants for other work. The review must include fixed adapter parameters and provider permissions. This setting does not control other applications or prevent inference from a sequence of approved calls.
 
 ## Isolated signed MCP reads
 
@@ -190,6 +190,66 @@ Use this command as a separate stdio entry. It exposes only `acp_signed_read` an
 }
 ```
 
-Only list values the host and remote provider may see. All input fields are required. Values are compared exactly against the enumerated options, including nested objects in packed mode. Each call authorizes any combination of the listed values. Only requested context keys are released. The response contains structuredContent and verified receipt identifiers in MCP metadata. Signed content is still untrusted. The in-memory journal is scoped to one call and cannot recover after process exit. Restart after rotating credentials. Use loopback only with isolated test peers.
+Only list values the host and remote provider may see. All input fields are required. Values are compared exactly against the enumerated options, including nested objects in packed mode. Each call authorizes any combination of the listed values. Only requested context keys are released. The response contains structuredContent and verified receipt identifiers in MCP metadata. Signed content is still untrusted. The default in-memory journal is scoped to one call and cannot recover after process exit. Restart after rotating credentials. Use loopback only with isolated test peers.
 
 For a provider implementing the existing data profile, use `"format":"packed"` and supply pre-issued references in `attachments` from a trusted resource service. The provider must already have scoped retrieval credentials and enforce audience, expiry, type, byte limits and digest. The model cannot choose arbitrary file paths, upload URLs or change references. Output attachments are disabled. The command verifies the receipt and expected output keys, not the truth of returned data.
+
+## Stage and field policies
+
+The following example is a policy object for two existing grants. Replace the provider IDs and field names with those of your reviewed tools. Use the transfer command described above. The internal tool takes a repository name and returns structured library and version fields. The search adapter maps query to q.
+
+```json
+{
+  "approvedQueries":{"docs.lookup.v1":["react 19"]},
+  "disclosure":[
+    {"stage":"source","provider":"1/internal","tool":"dependencies","fields":{"repo":["internal/example"]}},
+    {"stage":"destination","provider":"1/search","skill":"docs.lookup.v1","blockIdentifiers":true,"fields":{"q":["react 19"]}}
+  ],
+  "transfers":[
+    {"id":"docs","source":"1/internal","tool":"dependencies","destination":"1/search","skill":"docs.lookup.v1","fields":{"library":["react"],"version":["19"]}}
+  ]
+}
+```
+
+When disclosure is present, unmatched calls are denied. All matching rules apply together. Use stage call for ordinary reads, source and destination for transfers, and signed for the separate signed command. Match by provider and skill or tool. Field keys refer to the provider's actual arguments, including adapter constants. Use arrays for exact strings or true for an unrestricted value subject to filters. Global blocks always apply. Place path restrictions on the external rule if an internal lookup needs a repository path. Transfer rules still select exact structured values. Direct calls require separate permission.
+
+The signed file accepts an optional policy object with disclosure, approvedQueries, blockIdentifiers, blockContactInfo and denyTerms. Use the issuer as provider and the skill or acp_signed_read as selector. Signed inputs remain bound to the original enumerations. These rules cover input arguments. Review the separately configured signed context and attachments as well.
+
+```sh
+npx acp-router impact replacement-policy.json --config public.json
+```
+
+Impact compares direct route eligibility offline without activating the candidate policy. No tool starts, offers or samples are requested. It cannot predict live quotes, runtime availability, transfer results or a final winner.
+
+## Outcome evidence and feedback
+
+```sh
+npx acp-router demo --developer --config dev.json
+```
+
+This public preset adds docs.fetch.v1 for documentation URLs and code.samples.v1 for code queries. Only send public URLs without tokens. Example optional policy properties follow.
+
+```json
+{
+  "history":true,
+  "checks":{"docs.fetch.v1":["functionTimeout"],"code.samples.v1":["HttpTrigger"]},
+  "minRatingCoverage":0.5,
+  "profiles":{"code.samples.v1":{"minSamples":5}},
+  "weights":{"evidence":0.4,"quality":0.3,"reliability":0.3}
+}
+```
+
+Use checks only on repeatable tasks where every answer should contain the listed text. A successful read is checked locally for all case-insensitive substrings. The resulting boolean is separate from transport success and human feedback. Changing checks starts a new scoring bucket. Ratings stay neutral below the coverage or sample threshold. Sparse feedback and fixed text checks cannot establish factual correctness or remove all bias.
+
+The local manager shows provider shares over the last 100 recorded dispatch attempts, field counts, rating counts and check results. Counts exclude contract discovery and quotes. This view cannot prove remote receipt, deletion or training behavior.
+
+## Optional recovery for signed reads
+
+Set persist to true and limits.minRecovery to a positive number in a private signed configuration. This stores complete grants, context and receipts in a local SQLite file next to the configuration. Use only a private directory on protected storage. It is not encrypted by the Router and has no automatic local expiration. Manage deletion and backups separately. Leave persistence disabled for sensitive or zero-retention calls.
+
+```sh
+npx acp-router recover --config signed.json
+npx acp-router recover GRANT_ID --config signed.json
+```
+
+The first command lists scoped identifiers. The second verifies a saved receipt or requests a retained result for that grant. It never issues a new grant. A provider may no longer have the result. Recovery requires the same configuration bytes, pinned issuer and credentials. Acknowledgement can be retried. Recovery is manual and does not deduplicate display in an external conversation.

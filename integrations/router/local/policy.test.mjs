@@ -333,3 +333,69 @@ test("approved queries fail closed on extra prose and unmapped skills before cat
   await assert.rejects(other.run("approved"));
   assert.equal(count(0) + count(1), 1);
 });
+test("internal repository reads and external query restrictions compose without opening a direct path", async (t) => {
+  const { grants, count } = await exec(t, "internal");
+  delete grants[0].map;
+  const p = {
+    approvedQueries: { [skill]: ["approved 1.0"] },
+    disclosure: [
+      {
+        provider: "1/one",
+        tool: "lookup",
+        stage: "source",
+        fields: { term: ["private/repo"] },
+      },
+      {
+        provider: "1/two",
+        skill,
+        stage: "destination",
+        blockIdentifiers: true,
+        fields: { q: ["approved 1.0"] },
+      },
+    ],
+    transfers: [
+      {
+        id: "docs",
+        source: "1/one",
+        tool: "lookup",
+        destination: "1/two",
+        skill,
+        fields: { library: ["approved"], version: ["1.0"] },
+      },
+    ],
+  };
+  const s = await open(grants, { policy: p });
+  t.after(() => s.close());
+  assert.equal(
+    (await s.transfer("docs", { term: "private/repo" })).result.content[0].text,
+    "search approved 1.0",
+  );
+  await assert.rejects(s.transfer("docs", { term: "private/other" }));
+  await assert.rejects(s.call(s.tools[1].name, { query: "approved 1.0" }));
+  assert.deepEqual([count(0), count(1)], [1, 1]);
+});
+test("outcome checks affect subsequent routing and low rating coverage stays neutral", async (t) => {
+  const { store, session } = await exec(t);
+  const h = history(store + ".sqlite");
+  t.after(() => h.close());
+  const { s, run } = await session({
+    history: h,
+    policy: {
+      weights: { evidence: 1, quality: 1 },
+      minRatingCoverage: 0.75,
+      checks: { [skill]: ["search"] },
+    },
+  });
+  await run();
+  assert.equal((await run()).provider, "1/two");
+  const second = await run();
+  h.rate(second.eventId, "down");
+  const plan = await s.explain(skill);
+  assert.equal(plan.candidates[1].coverage, 0.5);
+  assert.equal(plan.candidates[1].benefits.quality, 0.5);
+  assert.equal(plan.selected, "1/two");
+  assert.deepEqual(
+    h.recent().map((x) => x.checked),
+    [1, 1, 0],
+  );
+});

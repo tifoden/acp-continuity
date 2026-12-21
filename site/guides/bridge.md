@@ -7,7 +7,7 @@ Use existing MCP tools and A2A agents without changing their server code. Start 
 Use Node.js 22.13+ to connect multiple read tools. Scan reads local settings without starting servers. Inspect the source files before selecting any server in init. A selected command runs with your permissions.
 
 ```sh
-npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.4.0/acp-continuity-router-0.4.0.tgz
+npm install https://github.com/tifoden/acp-continuity/releases/download/router-v0.5.0/acp-continuity-router-0.5.0.tgz
 npx acp-router scan
 npx acp-router init
 ```
@@ -32,6 +32,14 @@ Run three fixed public checks in parallel with disposable settings. Results stay
 
 ```sh
 npx acp-router pilot --public
+```
+
+Preview a replacement policy offline with impact. The developer preset adds documentation fetch and code examples. Policy-only edits take effect on the next call. Restart after changing grants or history settings. Signed recovery is optional and stores complete records locally.
+
+```sh
+npx acp-router demo --developer --config dev.json
+npx acp-router export-policy candidate.json --config dev.json
+npx acp-router impact candidate.json --config dev.json
 ```
 
 [Docker setup](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [Measured results](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)

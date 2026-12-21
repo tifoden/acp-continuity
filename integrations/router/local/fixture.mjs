@@ -1,6 +1,7 @@
 import { createInterface } from "node:readline";
 import { appendFileSync, existsSync } from "node:fs";
 const [, , log, name, key, mode, wait] = process.argv;
+if (existsSync(log + ".offline")) process.exit(1);
 for await (const line of createInterface({ input: process.stdin })) {
   const { id, method, params } = JSON.parse(line);
   if (id === undefined) continue;
@@ -31,10 +32,11 @@ for await (const line of createInterface({ input: process.stdin })) {
     },
     "tools/call": {
       isError: mode === "error",
-      ...(mode === "source"
+      ...(mode === "source" || mode === "internal"
         ? {
             structuredContent: {
-              library: params?.arguments?.[key],
+              library:
+                mode === "internal" ? "approved" : params?.arguments?.[key],
               version: "1.0",
               private: "internal/repository",
             },

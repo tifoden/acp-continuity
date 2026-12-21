@@ -159,6 +159,7 @@
     <section>
       <h2>Recent reads</h2>
       <p id="stats"></p>
+      <div id="summary"></div>
       <div id="events"></div>
     </section>
   </main>
@@ -217,6 +218,43 @@
           known.length +
           " successful calls with known fees. No billing data."
         : "No local history to display.";
+      const summary = el("summary");
+      summary.replaceChildren();
+      if (data.length) {
+        add(summary, "h3", "Dispatches by provider");
+        add(
+          summary,
+          "p",
+          "Last 100 attempts. Field counts include mapped constants. Unconfirmed calls may not have reached the provider.",
+        );
+        for (const provider of new Set(data.map((x) => x.provider))) {
+          const rows = data.filter((x) => x.provider === provider);
+          const rated = rows.filter((x) => x.rating != null),
+            checked = rows.filter((x) => x.checked != null);
+          const box = add(summary, "div");
+          add(box, "strong", provider + " · " + rows.length + " calls");
+          const bar = add(box, "progress");
+          bar.max = data.length;
+          bar.value = rows.length;
+          bar.style.cssText =
+            "display:block;width:100%;accent-color:currentColor";
+          bar.setAttribute("aria-label", provider + " share of calls");
+          add(
+            box,
+            "small",
+            rows.reduce((s, r) => s + r.fields, 0) +
+              " fields · " +
+              rated.length +
+              "/" +
+              rows.length +
+              " rated · " +
+              checked.filter((x) => x.checked).length +
+              "/" +
+              checked.length +
+              " evidence checks passed",
+          );
+        }
+      }
       for (const r of data) {
         const row = add(e, "div", "", "row"),
           item = add(row, "div");
@@ -236,6 +274,8 @@
             " UTC · " +
             r.fields +
             " fields · " +
+            (r.stage ?? "call") +
+            " · " +
             r.kind +
             " · " +
             (r.priceMicros ?? "Unknown") +
@@ -308,6 +348,7 @@
         p.weights ??= {};
         for (const k of [
           "quality",
+          "evidence",
           "cost",
           "latency",
           "reliability",
@@ -328,7 +369,7 @@
               delete fresh.policy.weights;
             await api("save", fresh);
             el("save").disabled = true;
-            note("Saved. Restart your MCP host to apply changes.");
+            note("Saved. Policy changes apply on the next call. Restart for grant or history changes.");
           } catch (err) {
             note(err.message);
           }

@@ -19,6 +19,7 @@ import Ajv from "ajv";
 import { ToolListChangedNotificationSchema } from "@modelcontextprotocol/sdk/types.js";
 import {
   checkInput,
+  disclose,
   choose,
   dispatch,
   keyFor,
@@ -102,7 +103,7 @@ export function scan(files = locations) {
   }
   return rows;
 }
-const info = { name: "acp-continuity-router", version: "0.4.0" };
+const info = { name: "acp-continuity-router", version: "0.5.0" };
 function config(row) {
   const c = entries(row.file).find(([k]) => k === row.name)?.[1];
   guard(c && (!row.pin || hash(c) === row.pin));
@@ -334,7 +335,7 @@ export async function open(
     diagnose = false,
   } = {},
 ) {
-  const p = policy(rules);
+  let p = policy(rules);
   validateNative(native);
   grants.forEach(validateGrant);
   const peers = new Map(),
@@ -394,108 +395,140 @@ export async function open(
         }
       }),
     );
-    for (const [priority, g] of grants.entries()) {
-      const { source, signature, tool, map } = g,
-        peer = peers.get(source.id);
-      if (!peer) continue;
-      const t = peer.tools.find((t) => t.name === tool);
-      if (!t || hash(t) !== signature) {
-        unavailable.push(source.id + "/" + tool);
-        continue;
-      }
-      const schema = t.inputSchema;
-      if (
-        map &&
-        !(
-          Object.hasOwn(schema.properties ?? {}, map.argument) &&
-          schema.properties[map.argument].type === "string" &&
-          (schema.required ?? []).every(
-            (k) => k === map.argument || Object.hasOwn(map.fixed ?? {}, k),
-          ) &&
-          Object.keys(map.fixed ?? {}).every(
-            (k) => schema.properties[k]?.type === "string",
+    function register(only) {
+      for (const [priority, g] of grants.entries()) {
+        if (only && only !== g.source.id) continue;
+        const { source, signature, tool, map } = g,
+          peer = peers.get(source.id);
+        if (!peer) continue;
+        const t = peer.tools.find((t) => t.name === tool);
+        if (!t || hash(t) !== signature) {
+          unavailable.push(source.id + "/" + tool);
+          continue;
+        }
+        const schema = t.inputSchema;
+        if (
+          map &&
+          !(
+            Object.hasOwn(schema.properties ?? {}, map.argument) &&
+            schema.properties[map.argument].type === "string" &&
+            (schema.required ?? []).every(
+              (k) => k === map.argument || Object.hasOwn(map.fixed ?? {}, k),
+            ) &&
+            Object.keys(map.fixed ?? {}).every(
+              (k) => schema.properties[k]?.type === "string",
+            )
           )
-        )
-      ) {
-        unavailable.push(source.id + "/" + tool);
-        continue;
-      }
-      let validate;
-      try {
-        validate = (
-          schema.$schema?.includes("2020-12")
-            ? new Ajv2020({
-                strict: false,
-                ownProperties: true,
-                validateFormats: false,
-              })
-            : validator
-        ).compile(schema);
-      } catch {
-        unavailable.push(source.id + "/" + tool);
-        continue;
-      }
-      const key = hash([tool, schema, t.outputSchema, t.description]);
-      const name = "acp_" + tool.slice(0, 42) + "_" + key.slice(0, 10);
-      if (map) expose(catalog, map.skill);
-      else {
-        guard(!catalog.has(name) || catalog.get(name).skill === key);
-        catalog.set(name, {
-          skill: key,
-          definition: {
-            name,
-            description: t.description || tool,
-            inputSchema: schema,
-            annotations: { readOnlyHint: true },
+        ) {
+          unavailable.push(source.id + "/" + tool);
+          continue;
+        }
+        let validate;
+        try {
+          validate = (
+            schema.$schema?.includes("2020-12")
+              ? new Ajv2020({
+                  strict: false,
+                  ownProperties: true,
+                  validateFormats: false,
+                })
+              : validator
+          ).compile(schema);
+        } catch {
+          unavailable.push(source.id + "/" + tool);
+          continue;
+        }
+        const key = hash([tool, schema, t.outputSchema, t.description]);
+        const name = "acp_" + tool.slice(0, 42) + "_" + key.slice(0, 10);
+        if (map) expose(catalog, map.skill);
+        else {
+          guard(!catalog.has(name) || catalog.get(name).skill === key);
+          catalog.set(name, {
+            skill: key,
+            definition: {
+              name,
+              description: t.description || tool,
+              inputSchema: schema,
+              annotations: { readOnlyHint: true },
+            },
+          });
+        }
+        routes.push({
+          skill: map?.skill ?? key,
+          priority,
+          tool,
+          map,
+          provider: source.id,
+          key: keyFor(source.id, source.pin, signature, map),
+          terms: g.terms ?? {},
+          bind(input) {
+            const args = map
+              ? { ...map.fixed, [map.argument]: input.query }
+              : input;
+            if (map?.fixed) checkInput(args, p);
+            guard(
+              validate(args) &&
+                (!schema.properties ||
+                  Object.keys(args).every((k) =>
+                    Object.hasOwn(schema.properties, k),
+                  )),
+            );
+            let epoch, peer;
+            return {
+              async prepare() {
+                config(source);
+                peer = await live(source);
+                await refresh(peer, p.cacheMs ?? 0);
+                const matches = peer.tools.filter((x) => x.name === tool);
+                guard(matches.length === 1 && hash(matches[0]) === signature);
+                epoch = peer.changes;
+              },
+              async send() {
+                config(source);
+                guard(
+                  !stopped &&
+                    current() &&
+                    !peer.closed &&
+                    epoch === peer.changes,
+                );
+                return normalize(
+                  await peer.client.callTool(
+                    { name: tool, arguments: args },
+                    undefined,
+                    { timeout: 30000 },
+                  ),
+                  map,
+                );
+              },
+            };
           },
         });
       }
-      routes.push({
-        skill: map?.skill ?? key,
-        priority,
-        tool,
-        provider: source.id,
-        key: keyFor(source.id, source.pin, signature, map),
-        terms: g.terms ?? {},
-        bind(input) {
-          const args = map
-            ? { ...map.fixed, [map.argument]: input.query }
-            : input;
-          if (map?.fixed) checkInput(args, p);
-          guard(
-            validate(args) &&
-              (!schema.properties ||
-                Object.keys(args).every((k) =>
-                  Object.hasOwn(schema.properties, k),
-                )),
-          );
-          let epoch, peer;
-          return {
-            async prepare() {
-              config(source);
-              peer = await live(source);
-              await refresh(peer, p.cacheMs ?? 0);
-              const matches = peer.tools.filter((x) => x.name === tool);
-              guard(matches.length === 1 && hash(matches[0]) === signature);
-              epoch = peer.changes;
-            },
-            async send() {
-              config(source);
-              guard(
-                !stopped && current() && !peer.closed && epoch === peer.changes,
-              );
-              return normalize(
-                await peer.client.callTool(
-                  { name: tool, arguments: args },
-                  undefined,
-                  { timeout: 30000 },
-                ),
-                map,
-              );
-            },
-          };
-        },
+    }
+    register();
+    let recovering;
+    async function rediscover() {
+      if (recovering) return recovering;
+      guard(!stopped && current());
+      const missing = [...sources].filter(([id]) => !peers.has(id));
+      recovering = Promise.all(
+        missing.map(async ([id, row]) => {
+          const peer = await connect(row).catch(() => null);
+          if (!peer) return;
+          try {
+            guard(!stopped && current());
+          } catch {
+            await peer.client.close();
+            return;
+          }
+          peers.set(id, peer);
+          unavailable.splice(unavailable.indexOf(id), 1);
+          register(id);
+        }),
+      ).finally(() => {
+        recovering = null;
       });
+      return recovering;
     }
     for (const [i, r] of native.entries()) {
       expose(catalog, r.skill);
@@ -513,8 +546,8 @@ export async function open(
         ? key
         : [...catalog].find(([, e]) => e.skill === key)?.[0];
     const group = (skill) => routes.filter((r) => r.skill === skill);
-    function permitted(skill, args) {
-      if (p.approvedQueries)
+    function permitted(skill, args, stage) {
+      if (p.approvedQueries && stage !== "source")
         guard(
           Object.hasOwn(p.approvedQueries, skill) &&
             Object.keys(args).length === 1 &&
@@ -522,18 +555,46 @@ export async function open(
         );
       checkInput(args, p);
     }
-    function candidates(skill, target) {
+    function candidates(skill, target, input, stage = "call") {
       const pin = p.pins?.[skill];
-      return group(skill).map((r) =>
-        (pin && r.provider !== pin) || (target && r.provider !== target)
-          ? { ...r, excluded: "provider restricted" }
-          : r,
-      );
+      return group(skill).map((r) => {
+        if ((pin && r.provider !== pin) || (target && r.provider !== target))
+          return { ...r, excluded: "provider restricted" };
+        const args = r.native
+          ? { [r.native.argument ?? "query"]: input.query }
+          : r.map
+            ? { ...r.map.fixed, [r.map.argument]: input.query }
+            : input;
+        try {
+          disclose(p, r, stage, args);
+        } catch {
+          return { ...r, excluded: "disclosure restricted" };
+        }
+        const checks = p.checks?.[skill];
+        return {
+          ...r,
+          stage,
+          fieldCount: Object.keys(args).length,
+          checks,
+          key: checks ? keyFor(r.key, checks) : r.key,
+        };
+      });
     }
+    const sourceToken = Symbol(),
+      destToken = Symbol();
     return {
       close,
+      rediscover,
+      get missing() {
+        return sources.size - peers.size;
+      },
+      updatePolicy(next) {
+        p = policy(next);
+      },
       unavailable,
-      tools: [...catalog.values()].map((v) => v.definition),
+      get tools() {
+        return [...catalog.values()].map((v) => v.definition);
+      },
       doctor() {
         return {
           unavailable,
@@ -556,7 +617,13 @@ export async function open(
         const { skill } = catalog.get(name);
         args ??= { query: p.approvedQueries?.[skill]?.[0] ?? "example" };
         permitted(skill, args);
-        const report = await choose(candidates(skill), args, p, history, true);
+        const report = await choose(
+          candidates(skill, undefined, args),
+          args,
+          p,
+          history,
+          true,
+        );
         return { skill, ...report, unavailable };
       },
       async transfer(id, args) {
@@ -576,7 +643,24 @@ export async function open(
               .length === 1,
         );
         guard(!p.pins?.[t.skill] || p.pins[t.skill] === t.destination);
-        const { result } = await this.call(name, args, t.source);
+        if (p.approvedQueries) {
+          const sourceRules = p.disclosure?.filter(
+            (r) =>
+              r.provider === t.source &&
+              r.stage === "source" &&
+              r.tool === t.tool &&
+              !r.skill,
+          );
+          guard(
+            sourceRules?.some((r) =>
+              Object.keys(args).every(
+                (k) =>
+                  Array.isArray(r.fields[k]) && r.fields[k].includes(args[k]),
+              ),
+            ),
+          );
+        }
+        const { result } = await this.call(name, args, t.source, sourceToken);
         const data = result.structuredContent;
         const fields = Object.keys(t.fields);
         const query = fields
@@ -589,7 +673,12 @@ export async function open(
             return data[key];
           })
           .join(" ");
-        const output = await this.call(destination, { query }, t.destination);
+        const output = await this.call(
+          destination,
+          { query },
+          t.destination,
+          destToken,
+        );
         return {
           ...output,
           provenance: {
@@ -600,7 +689,13 @@ export async function open(
           },
         };
       },
-      async call(name, args, target) {
+      async call(name, args, target, token) {
+        const stage =
+          token === sourceToken
+            ? "source"
+            : token === destToken
+              ? "destination"
+              : "call";
         guard(current());
         const entry = catalog.get(name);
         guard(entry);
@@ -613,17 +708,18 @@ export async function open(
               args.query.trim() &&
               args.query.length <= 2048,
           );
+        const started = p;
         const input = structuredClone(args);
-        permitted(skill, input);
+        permitted(skill, input, stage);
         const winner = await choose(
-          candidates(skill, target),
+          candidates(skill, target, input, stage),
           input,
           p,
           history,
         );
         guard(winner);
         try {
-          guard(current());
+          guard(current() && started === p);
         } catch (e) {
           winner.vote?.resolve(false);
           throw e;
