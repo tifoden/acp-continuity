@@ -2,6 +2,29 @@
 
 We checked where to configure the Workers compatibility date, how to configure the Azure Functions timeout, and whether the TypeScript MCP SDK documentation covers both client and server integration. The inputs were public. No account tokens, user repositories or model calls were used. This is an ACP project run against independently operated public endpoints. It does not establish adoption of the ACP wire profile.
 
+## Router 0.3.0
+
+We ran the same local latency script on [0.2.0](latency-before.json) and [0.3.0](latency-after.json). Each mode uses 20 calls after startup. The two tools wait 40 ms and 1 ms per operation.
+
+| Median per call | Before | After |
+| --- | ---: | ---: |
+| Direct, one slow tool | 41.65 ms | 41.87 ms |
+| Strict, one slow tool | 84.31 ms | 84.93 ms |
+| Cached, one slow tool | 42.36 ms | 42.52 ms |
+| Strict, two tools ranked by latency | 43.78 ms | 2.82 ms |
+
+Ranking now precedes tool refresh. Both ranked runs sent all 20 calls to the fast tool. Its signature was still checked 20 times. The slow tool received zero refreshes in the new run, down from 20. With an unhealthy first choice, checking the next candidate sequentially can take longer. The improvement applies to this particular workload. It says nothing about model generation speed or savings on real invoices.
+
+We also used the installed demo to create grants for four public endpoints. The [three live reads](skills-report.json) matched the preview and contained the expected header, SDK keyword and documentation domain. Repeat from this directory after installing dependencies.
+
+```sh
+node router.mjs demo --skills --config public.json
+node skills-check.mjs public.json
+node latency.mjs
+```
+
+The identifier regression cases cover five synthetic patterns with six suffixes each. The structured transfer fixture checks that a disallowed value stops the second tool call and an allowed pair arrives without a private field. Both are local tests. They do not establish that arbitrary confidential prose will be recognized.
+
 ## Router 0.2.0 with mapped reads
 
 The [packaged run](mapped-report.json) used the same public inputs and three rotating rounds. The host sent one string named `query` to each domain-specific skill, including the repository tool that takes `repoName`. The three sources answer different questions. They were not treated as interchangeable.

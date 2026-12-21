@@ -7,7 +7,7 @@
 Node.js 22.13 이상에서 여러 읽기 도구를 연결합니다. scan은 서버를 실행하지 않고 로컬 설정만 확인합니다. init에서 서버를 선택하면 사용자 권한으로 명령이 실행될 수 있으므로 먼저 설정 파일을 검토하세요.
 
 ```sh
-npm install acp-continuity-router@0.2.0
+npm install acp-continuity-router@0.3.0
 npx acp-router scan
 npx acp-router init
 ```
@@ -19,6 +19,14 @@ npx acp-router manage
 ```
 
 신뢰하는 서버와 읽기 도구를 번호로 선택하세요. 저장 후 출력된 항목을 MCP 호스트 설정에 추가하고 호스트를 재시작하세요. 원본 설정은 유지하세요. 호스트가 도구를 고르면 Router가 권한을 확인하고 호출마다 한 곳으로 전달합니다. 건별 승인이 필요한 쓰기는 아래 브리지를 사용하세요.
+
+승인한 연결을 진단하고 공통 문서 검색의 선택 근거를 확인하세요. 이 선택형 예제는 공개 서버 네 곳에 연결하므로 공개 정보만 입력하세요. 미리보기는 조건을 요청할 수 있지만 제안을 수락하거나 도구를 실행하지 않습니다. 저장소 경로나 패키지명을 외부로 보내지 않으려면 manage에서 식별자 필터를 켜세요.
+
+```sh
+npx acp-router demo --skills --config public.json
+npx acp-router doctor --config public.json
+npx acp-router explain docs.lookup.v1 --config public.json
+```
 
 [Docker 설치](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [실측 결과](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 

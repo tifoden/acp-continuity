@@ -31,10 +31,20 @@ for await (const line of createInterface({ input: process.stdin })) {
     },
     "tools/call": {
       isError: mode === "error",
+      ...(mode === "source"
+        ? {
+            structuredContent: {
+              library: params?.arguments?.[key],
+              version: "1.0",
+              private: "internal/repository",
+            },
+          }
+        : {}),
       content: [{ type: "text", text: name + " " + params?.arguments?.[key] }],
     },
   }[method];
   console.log(JSON.stringify({ jsonrpc: "2.0", id, result }));
+  if (method === "tools/call" && mode === "exit") process.exit(0);
   if (method === "tools/call" && mode === "notify")
     console.log(
       JSON.stringify({

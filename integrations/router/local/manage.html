@@ -298,11 +298,21 @@
         for (const [k, l] of [
           ["requireOffer", "Require a live ACP offer"],
           ["blockContactInfo", "Block likely email and phone patterns"],
+          [
+            "blockIdentifiers",
+            "Block package and repository paths (also blocks URLs)",
+          ],
           ["history", "Record local metadata"],
         ])
           field(el("flags"), p, k, l, "checkbox");
         p.weights ??= {};
-        for (const k of ["quality", "cost", "latency", "reliability"])
+        for (const k of [
+          "quality",
+          "cost",
+          "latency",
+          "reliability",
+          "retention",
+        ])
           field(el("weights"), p.weights, k, k);
         renderEvents(data.events);
         document.querySelector("main").hidden = false;

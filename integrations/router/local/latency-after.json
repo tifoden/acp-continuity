@@ -1,0 +1,46 @@
+{
+  "direct": {
+    "medianMs": 41.87,
+    "calls": [
+      20,
+      0
+    ],
+    "lists": [
+      0,
+      0
+    ]
+  },
+  "strict": {
+    "medianMs": 84.93,
+    "calls": [
+      20,
+      0
+    ],
+    "lists": [
+      20,
+      0
+    ]
+  },
+  "cached": {
+    "medianMs": 42.52,
+    "calls": [
+      20,
+      0
+    ],
+    "lists": [
+      0,
+      0
+    ]
+  },
+  "ranked": {
+    "medianMs": 2.82,
+    "calls": [
+      0,
+      20
+    ],
+    "lists": [
+      0,
+      20
+    ]
+  }
+}

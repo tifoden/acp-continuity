@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { existsSync } from "node:fs";
+import { policy } from "./policy.mjs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
@@ -34,12 +35,15 @@ async function main() {
       help: { type: "boolean" },
       example: { type: "boolean" },
       mapped: { type: "boolean" },
+      skills: { type: "boolean" },
     },
   });
   const file = resolve(v.config ?? defaultFile);
   if (!cmd || v.help)
     return console.log(`acp-router scan | init [--from PATH ... | --example] [--config PATH]
-acp-router demo [--mapped] --config NEW_FILE (three public documentation servers)
+acp-router export-policy NEW_FILE | import-policy FILE NEW_CONFIG [--config PATH]
+acp-router doctor | explain SKILL | transfer RULE [--config PATH]
+acp-router demo [--mapped | --skills] --config NEW_FILE (public read endpoints)
 acp-router manage | history | rate EVENT_ID up|down [--config PATH]
 acp-router config | list | serve [--config PATH]
 acp-router call TOOL '{"argument":"value"}' [--config PATH]
@@ -62,8 +66,11 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
   if (cmd === "config") return snippet();
   if (cmd === "demo") {
     guard(v.config && !existsSync(file));
+    guard(!(v.skills && v.mapped));
     const sources = scan([
-      fileURLToPath(new URL("./example.json", import.meta.url)),
+      fileURLToPath(
+        new URL(v.skills ? "./skills.json" : "./example.json", import.meta.url),
+      ),
     ]).map(snapshot);
     const approved = [
       "search_cloudflare_documentation",
@@ -76,24 +83,38 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
       { skill: "repo.index.v1", argument: "repoName" },
     ];
     const all = [];
-    for (const [i, src] of sources.entries()) {
-      const p = await connect(src).catch(() => null);
-      if (!p) {
-        console.error("Skipped unavailable demo provider " + src.name);
-        continue;
-      }
-      try {
-        all.push(
-          grant(
-            src,
-            p.tools.find((t) => t.name === approved[i]),
-          ),
-        );
-        if (v.mapped) all.at(-1).map = maps[i];
-      } finally {
-        await p.client.close();
-      }
+    if (v.skills) {
+      approved.push("web_search_exa");
+      maps.push({
+        skill: "web.search.v1",
+        argument: "query",
+        fixed: {
+          objective:
+            "Prefer primary sources and official documentation. Include relevant source URLs.",
+        },
+      });
     }
+    const results = await Promise.all(
+      sources.map(async (src, i) => {
+        const p = await connect(src).catch(() => null);
+        if (!p) return null;
+        try {
+          const tool = p.tools.find((t) => t.name === approved[i]);
+          if (!tool) return null;
+          const entry = grant(src, tool);
+          if (v.mapped || v.skills) entry.map = maps[i];
+          if (v.skills && i < 3)
+            entry.map.skill = i === 2 ? "repository.read.v1" : "docs.lookup.v1";
+          return entry;
+        } finally {
+          await p.client.close();
+        }
+      }),
+    );
+    results.forEach((r, i) => {
+      if (r) all.push(r);
+      else console.error("Unavailable: " + sources[i].id);
+    });
     guard(v.config && !existsSync(file));
     save(file, all);
     snippet();
@@ -184,8 +205,47 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     }
     return;
   }
-  guard(["list", "call", "serve", "manage", "history", "rate"].includes(cmd));
+  guard(
+    [
+      "doctor",
+      "export-policy",
+      "import-policy",
+      "explain",
+      "transfer",
+      "list",
+      "call",
+      "serve",
+      "manage",
+      "history",
+      "rate",
+    ].includes(cmd),
+  );
   const settings = options(file);
+  if (cmd === "export-policy" || cmd === "import-policy") {
+    const exporting = cmd === "export-policy";
+    guard(rest.length === (exporting ? 1 : 2));
+    const next = exporting
+      ? settings.policy
+      : policy(JSON.parse(readFileSync(rest[0], "utf8")));
+    const document = exporting ? next : { ...settings, policy: next };
+    writeFileSync(rest.at(-1), JSON.stringify(document, null, 2) + "\n", {
+      flag: "wx",
+      mode: 0o600,
+    });
+    if (!exporting)
+      console.log(
+        JSON.stringify({
+          changed: [
+            ...new Set([...Object.keys(settings.policy), ...Object.keys(next)]),
+          ].filter(
+            (k) =>
+              JSON.stringify(settings.policy[k]) !== JSON.stringify(next[k]),
+          ),
+          active: false,
+        }),
+      );
+    return;
+  }
   const history = settings.policy.history
     ? (await import("./history.mjs")).history(file + ".sqlite")
     : null;
@@ -210,6 +270,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
   }
   const session = await open(settings.grants, {
     ...settings,
+    diagnose: cmd === "doctor",
     history,
     current: () => JSON.stringify(options(file)) === JSON.stringify(settings),
   });
@@ -221,7 +282,31 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     );
   if (cmd !== "serve") {
     try {
-      if (cmd === "list") console.log(JSON.stringify(session.tools, null, 2));
+      if (cmd === "doctor") {
+        const report = session.doctor();
+        if (
+          report.unavailable.length ||
+          report.missingPins.length ||
+          report.missingCredentials.length
+        )
+          process.exitCode = 2;
+        console.log(JSON.stringify(report, null, 2));
+      } else if (cmd === "explain") {
+        guard(rest.length === 1);
+        console.log(JSON.stringify(await session.explain(rest[0]), null, 2));
+      } else if (cmd === "transfer") {
+        guard(rest.length === 1 && !process.stdin.isTTY);
+        let raw = "";
+        process.stdin.setEncoding("utf8");
+        for await (const part of process.stdin) {
+          raw += part;
+          guard(raw.length <= 65536);
+        }
+        console.log(
+          JSON.stringify(await session.transfer(rest[0], JSON.parse(raw))),
+        );
+      } else if (cmd === "list")
+        console.log(JSON.stringify(session.tools, null, 2));
       else {
         guard(rest.length === 2);
         console.log(
@@ -234,7 +319,7 @@ Only select trusted servers restricted to reads. Private inputs belong in your M
     return;
   }
   const server = new Server(
-    { name: "acp-router", version: "0.2.0" },
+    { name: "acp-router", version: "0.3.0" },
     { capabilities: { tools: {} } },
   );
   server.setRequestHandler(ListToolsRequestSchema, () => ({

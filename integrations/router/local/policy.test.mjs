@@ -234,5 +234,82 @@ test("real ACP codec and MCP grant compete before any input leaves the host", as
   assert.equal((await r.run()).provider, "1/two");
   assert.equal(count(1), 1);
   assert.equal(requests.length, 3);
+  price = 0;
+  assert.equal((await r.s.explain(skill)).selected, "third");
+  assert.equal(requests.length, 4);
+  assert.equal(requests[3].op, "propose");
   assert(!JSON.stringify(requests[2]).includes("subject"));
+});
+test("explain checks only the highest ranked eligible route without sending the input", async (t) => {
+  const { session, count, grants } = await exec(t);
+  const r = await session({
+    policy: {
+      weights: { latency: 1 },
+      profiles: { [skill]: { etaMs: 1, minSamples: 5 } },
+    },
+  });
+  const before = count(0, "tools/list");
+  const plan = await r.s.explain(skill);
+  assert.equal(plan.selected, "1/two");
+  assert.equal(plan.candidates[1].benefits.latency, 0.5);
+  assert.equal(count(0, "tools/list"), before);
+  assert.equal(count(0) + count(1), 0);
+  delete grants[0].terms;
+  const restricted = await session({ policy: { maxRetentionSeconds: 0 } });
+  assert.equal(
+    (await restricted.s.explain(skill)).candidates[0].reason,
+    "unknown retentionSeconds",
+  );
+  assert.equal(count(0) + count(1), 0);
+});
+test("identifier and owner term filters block before dispatch", async (t) => {
+  const { session, count } = await exec(t);
+  const r = await session({
+    policy: { blockIdentifiers: true, denyTerms: ["codename"] },
+  });
+  for (const prefix of [
+    "@internal/test-sdk v3.1",
+    "private-repo/example-internal",
+    "internal／repo",
+    "internal%2Frepo",
+    "CODE\u200bNAME",
+  ]) {
+    for (let i = 0; i < 6; i++) await assert.rejects(r.run(prefix + i));
+  }
+  assert.equal(count(0) + count(1), 0);
+  await r.run("public question");
+});
+test("structured transfer releases only allowed field values to one pinned destination", async (t) => {
+  const { grants, count } = await exec(t, "source");
+  delete grants[0].map;
+  const s = await open(grants, {
+    policy: {
+      transfers: [
+        {
+          id: "docs",
+          source: "1/one",
+          tool: "lookup",
+          destination: "1/two",
+          skill,
+          fields: { library: ["approved"], version: ["1.0"] },
+        },
+      ],
+    },
+  });
+  t.after(() => s.close());
+  await assert.rejects(s.transfer("docs", { term: "private/package" }));
+  assert.equal(count(1), 0);
+  const output = await s.transfer("docs", { term: "approved" });
+  assert.equal(output.result.content[0].text, "search approved 1.0");
+  assert.equal(count(1), 1);
+  assert(!JSON.stringify(output).includes("internal/repository"));
+});
+test("a closed transport reconnects for a later read without replay", async (t) => {
+  const { session, count } = await exec(t, "exit");
+  const r = await session();
+  await r.run();
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal((await r.run()).provider, "1/one");
+  assert.equal(count(0), 2);
+  assert.equal(count(1), 0);
 });

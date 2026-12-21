@@ -5,7 +5,7 @@ Give one MCP host a reviewed subset of tools from several servers. Node.js 22.13
 ## Start
 
 ```sh
-npm install acp-continuity-router@0.2.0
+npm install acp-continuity-router@0.3.0
 npx acp-router init
 ```
 
@@ -69,10 +69,76 @@ The default grant file is ~/.acp/router.json. Protect it and the original settin
 From this directory build the image and keep its private volume. The example uses only public HTTP servers.
 
 ```sh
-docker build -t acp-router:0.2.0 .
+docker build -t acp-router:0.3.0 .
 docker volume create acp-config
-docker run --rm -v acp-config:/home/node acp-router:0.2.0 demo --config /home/node/router.json
-docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.2.0 serve --config /home/node/router.json
+docker run --rm -v acp-config:/home/node acp-router:0.3.0 demo --config /home/node/router.json
+docker run --rm -i --read-only -v acp-config:/home/node:ro acp-router:0.3.0 serve --config /home/node/router.json
 ```
 
 Use the last command as the host's executable and arguments. For your own HTTP definitions mount a dedicated file read-only at the same path on both runs, replace demo with `init --from /settings.json` and use `-it` during setup. Host-local binaries are unavailable inside the container unless installed there. Never mount a home directory or the Docker socket.
+
+## Inspect a decision before dispatch
+
+```sh
+npx acp-router demo --skills --config public.json
+npx acp-router doctor --config public.json
+npx acp-router explain docs.lookup.v1 --config public.json
+```
+
+Use public inputs only. This optional preset contacts the four servers in skills.json. The default demo and `--mapped` keep their previous behavior. The new preset publishes three local read contracts, each with a single query string and a text result.
+
+| Skill | Input and scope |
+| --- | --- |
+| docs.lookup.v1 | General web platform documentation shared by two cloud documentation collections. Pin a provider for vendor-specific questions or use the domain-specific demo. |
+| repository.read.v1 | Public owner/repository identifier. Returns the documentation outline, never repository file contents. |
+| web.search.v1 | Public search terms. The adapter supplies a fixed search objective to the [search endpoint](https://exa.ai/docs/get-started/exa-mcp). |
+
+A grant may add a `fixed` object of reviewed string constants to its map for additional required parameters. Never store secrets there. Doctor starts approved connections, reports unreachable grants, unavailable pins and missing credential variables, and exits with status 2 for degraded configurations. It does not check whether a remote token works.
+
+Explain uses a sample query. It may start approved processes, refresh catalogs and negotiate live offers. It neither accepts an offer nor calls an upstream tool. Use session.explain(skill, {query}) in Node to check a particular input locally. Changing terms, inputs or availability can change the next decision. Scores are weighted sums, not probabilities. Lower ranked catalogs are checked only if needed. Failed preflight can move to another candidate. An attempted tool call is never replayed. A previously connected transport that closes can reconnect on a later request. Restart for servers missing at startup.
+
+## Control disclosure
+
+Add only the settings you need to the policy object. These controls are opt-in.
+
+```json
+{
+  "blockIdentifiers": true,
+  "denyTerms": ["example-codename"],
+  "profiles": {
+    "docs.lookup.v1": {"minSamples": 5, "priceMicros": 500, "etaMs": 300, "retentionSeconds": 60}
+  },
+  "weights": {"retention": 0.3, "latency": 0.3, "quality": 0.4}
+}
+```
+
+Profiles set the points where the benefit of price, latency or retention is 0.5. Use caps for hard limits. Ratings stay neutral until enough rated events exist. Reliability and latency use the execution sample count. Identifier filtering blocks slash-separated names, including public repository paths. A deny list checks normalized substrings. Neither can infer every private detail from prose.
+
+For a controlled two-step read, add a rule to policy.transfers. Replace both provider IDs with the exact approved routes. This example expects an unmapped tool returning structuredContent and one mapped destination. The CLI reads the first tool's JSON arguments from standard input.
+
+```json
+[{
+  "id": "docs",
+  "source": "1/internal",
+  "tool": "dependencies",
+  "destination": "1/workers",
+  "skill": "docs.lookup.v1",
+  "fields": {"library": ["react", "vue"], "version": ["18", "19"]}
+}]
+```
+
+```sh
+npx acp-router transfer docs --config private.json < input.json
+```
+
+Only exact allowed strings are joined in field order with spaces. Missing or unapproved values stop delivery. The result includes the source, destination and field names. Direct calls remain subject to their own grants. This rule cannot track data copied independently by the host.
+
+## Move a policy
+
+```sh
+npx acp-router export-policy policy.json --config public.json
+npx acp-router import-policy policy.json reviewed.json --config public.json
+npx acp-router doctor --config reviewed.json
+```
+
+Import validates and writes a new inactive config with the existing grants and replacement policy. It reports changed keys. Review transfer destinations, pins and disclosure settings before activating it. Keep exported rules private, since they can contain sensitive names. Neither command replaces existing files.

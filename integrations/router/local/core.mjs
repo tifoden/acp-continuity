@@ -102,7 +102,7 @@ export function scan(files = locations) {
   }
   return rows;
 }
-const info = { name: "acp-continuity-router", version: "0.2.0" };
+const info = { name: "acp-continuity-router", version: "0.3.0" };
 function config(row) {
   const c = entries(row.file).find(([k]) => k === row.name)?.[1];
   guard(c && (!row.pin || hash(c) === row.pin));
@@ -326,7 +326,13 @@ function normalize(result, map) {
 }
 export async function open(
   grants,
-  { native = [], policy: rules = {}, history, current = () => true } = {},
+  {
+    native = [],
+    policy: rules = {},
+    history,
+    current = () => true,
+    diagnose = false,
+  } = {},
 ) {
   const p = policy(rules);
   validateNative(native);
@@ -335,10 +341,35 @@ export async function open(
     routes = [],
     catalog = new Map(),
     unavailable = [];
-  const close = () =>
-    Promise.allSettled(
+  let stopped = false;
+  const connecting = new Map();
+  async function live(source) {
+    guard(!stopped && current());
+    const id = source.id;
+    const existing = peers.get(id);
+    if (!existing.closed) return existing;
+    if (!connecting.has(id))
+      connecting.set(
+        id,
+        connect(source)
+          .then(async (next) => {
+            if (stopped) {
+              await next.client.close();
+              guard(false);
+            }
+            peers.set(id, next);
+            return next;
+          })
+          .finally(() => connecting.delete(id)),
+      );
+    return connecting.get(id);
+  }
+  const close = () => {
+    stopped = true;
+    return Promise.allSettled(
       [...peers.values()].filter(Boolean).map((peer) => peer.client.close()),
     );
+  };
   try {
     const sources = new Map();
     for (const { source } of grants) {
@@ -373,12 +404,22 @@ export async function open(
         continue;
       }
       const schema = t.inputSchema;
-      if (map)
-        guard(
+      if (
+        map &&
+        !(
           Object.hasOwn(schema.properties ?? {}, map.argument) &&
-            schema.properties[map.argument].type === "string" &&
-            (schema.required ?? []).every((k) => k === map.argument),
-        );
+          schema.properties[map.argument].type === "string" &&
+          (schema.required ?? []).every(
+            (k) => k === map.argument || Object.hasOwn(map.fixed ?? {}, k),
+          ) &&
+          Object.keys(map.fixed ?? {}).every(
+            (k) => schema.properties[k]?.type === "string",
+          )
+        )
+      ) {
+        unavailable.push(source.id + "/" + tool);
+        continue;
+      }
       let validate;
       try {
         validate = (
@@ -412,11 +453,15 @@ export async function open(
       routes.push({
         skill: map?.skill ?? key,
         priority,
+        tool,
         provider: source.id,
         key: keyFor(source.id, source.pin, signature, map),
         terms: g.terms ?? {},
         bind(input) {
-          const args = map ? { [map.argument]: input.query } : input;
+          const args = map
+            ? { ...map.fixed, [map.argument]: input.query }
+            : input;
+          if (map?.fixed) checkInput(args, p);
           guard(
             validate(args) &&
               (!schema.properties ||
@@ -424,10 +469,11 @@ export async function open(
                   Object.hasOwn(schema.properties, k),
                 )),
           );
-          let epoch;
+          let epoch, peer;
           return {
             async prepare() {
               config(source);
+              peer = await live(source);
               await refresh(peer, p.cacheMs ?? 0);
               const matches = peer.tools.filter((x) => x.name === tool);
               guard(matches.length === 1 && hash(matches[0]) === signature);
@@ -435,7 +481,9 @@ export async function open(
             },
             async send() {
               config(source);
-              guard(!peer.closed && epoch === peer.changes);
+              guard(
+                !stopped && current() && !peer.closed && epoch === peer.changes,
+              );
               return normalize(
                 await peer.client.callTool(
                   { name: tool, arguments: args },
@@ -459,12 +507,90 @@ export async function open(
         native: r,
       });
     }
-    guard(catalog.size);
+    guard(catalog.size || diagnose);
+    const resolveTool = (key) =>
+      catalog.has(key)
+        ? key
+        : [...catalog].find(([, e]) => e.skill === key)?.[0];
+    const group = (skill) => routes.filter((r) => r.skill === skill);
+    function candidates(skill, target) {
+      const pin = p.pins?.[skill];
+      return group(skill).map((r) =>
+        (pin && r.provider !== pin) || (target && r.provider !== target)
+          ? { ...r, excluded: "provider restricted" }
+          : r,
+      );
+    }
     return {
       close,
       unavailable,
       tools: [...catalog.values()].map((v) => v.definition),
-      async call(name, args) {
+      doctor() {
+        return {
+          unavailable,
+          tools: catalog.size,
+          routes: routes.length,
+          missingPins: Object.entries(p.pins ?? {})
+            .filter(
+              ([skill, id]) => !group(skill).some((r) => r.provider === id),
+            )
+            .map(([s]) => s),
+          missingCredentials: native
+            .filter((n) => !process.env[n.secret])
+            .map((n) => n.provider),
+        };
+      },
+      async explain(key, args = { query: "example" }) {
+        guard(current());
+        const name = resolveTool(key);
+        guard(name);
+        const { skill } = catalog.get(name);
+        checkInput(args, p);
+        const report = await choose(candidates(skill), args, p, history, true);
+        return { skill, ...report, unavailable };
+      },
+      async transfer(id, args) {
+        const t = p.transfers?.find((x) => x.id === id);
+        guard(t && current());
+        const src = routes.filter(
+          (r) => r.provider === t.source && r.tool === t.tool,
+        );
+        guard(src.length === 1);
+        const name = resolveTool(src[0].skill),
+          destination = resolveTool(t.skill);
+        guard(
+          name &&
+            catalog.get(name).definition.inputSchema !== common &&
+            destination &&
+            group(t.skill).filter((r) => r.provider === t.destination)
+              .length === 1,
+        );
+        guard(!p.pins?.[t.skill] || p.pins[t.skill] === t.destination);
+        const { result } = await this.call(name, args, t.source);
+        const data = result.structuredContent;
+        const fields = Object.keys(t.fields);
+        const query = fields
+          .map((key) => {
+            guard(
+              data &&
+                Object.hasOwn(data, key) &&
+                t.fields[key].includes(data[key]),
+            );
+            return data[key];
+          })
+          .join(" ");
+        const output = await this.call(destination, { query }, t.destination);
+        return {
+          ...output,
+          provenance: {
+            source: t.source,
+            tool: t.tool,
+            fields,
+            destination: t.destination,
+          },
+        };
+      },
+      async call(name, args, target) {
         guard(current());
         const entry = catalog.get(name);
         guard(entry);
@@ -479,11 +605,12 @@ export async function open(
           );
         const input = structuredClone(args);
         checkInput(input, p);
-        const pin = p.pins?.[skill];
-        const candidates = routes.filter(
-          (r) => r.skill === skill && (!pin || r.provider === pin),
+        const winner = await choose(
+          candidates(skill, target),
+          input,
+          p,
+          history,
         );
-        const winner = await choose(candidates, input, p, history);
         guard(winner);
         try {
           guard(current());

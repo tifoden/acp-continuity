@@ -61,7 +61,7 @@ export function history(file) {
     stats(key) {
       return db
         .prepare(
-          `SELECT avg(ms) AS ms,(1.0+sum(ok))/(2+count(*)) AS reliability,
+          `SELECT count(*) AS samples,count(rating) AS ratings,avg(ms) AS ms,(1.0+sum(ok))/(2+count(*)) AS reliability,
  (1.0+coalesce(sum(rating),0))/(2+count(rating)) AS quality FROM
  (SELECT * FROM events WHERE route=? ORDER BY rowid DESC LIMIT 50)`,
         )

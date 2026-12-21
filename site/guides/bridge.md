@@ -7,7 +7,7 @@ Use existing MCP tools and A2A agents without changing their server code. Start 
 Use Node.js 22.13+ to connect multiple read tools. Scan reads local settings without starting servers. Inspect the source files before selecting any server in init. A selected command runs with your permissions.
 
 ```sh
-npm install acp-continuity-router@0.2.0
+npm install acp-continuity-router@0.3.0
 npx acp-router scan
 npx acp-router init
 ```
@@ -19,6 +19,14 @@ npx acp-router manage
 ```
 
 Choose trusted servers and read tools by number. Save and add the printed entry to your MCP host, then restart the host. Keep the original definitions available. The host chooses tools. The router checks grants and selects a single destination for each call. Use the separate bridge below for reviewed writes.
+
+Check approved connections and preview the decision for a shared documentation search. The optional preset uses four public endpoints. Use public queries only. The preview can request terms but never accepts an offer or executes a tool. Enable identifier filtering in manage if repository paths and package names must stay local.
+
+```sh
+npx acp-router demo --skills --config public.json
+npx acp-router doctor --config public.json
+npx acp-router explain docs.lookup.v1 --config public.json
+```
 
 [Docker setup](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [Measured results](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 

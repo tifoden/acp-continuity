@@ -7,7 +7,7 @@
 使用 Node.js 22.13 或更高版本连接多个只读工具。scan 仅读取本地配置，不启动服务器。init 选择的命令将以你的权限运行，请先检查配置文件。
 
 ```sh
-npm install acp-continuity-router@0.2.0
+npm install acp-continuity-router@0.3.0
 npx acp-router scan
 npx acp-router init
 ```
@@ -19,6 +19,14 @@ npx acp-router manage
 ```
 
 按编号选择可信服务器和只读工具。保存后将输出的条目添加到 MCP 主机并重启主机，保留原始配置。主机选择工具，Router 检查授权并为每次调用选择一个目标。需要逐次确认的写入请使用下方的桥接器。
+
+检查已批准的连接并预览文档搜索的路由依据。此可选示例会连接四个公开端点，请仅使用公开信息。预览可以询价，但不会接受报价或执行工具。如需限制发送仓库路径和软件包名称，请在 manage 中启用标识符过滤。
+
+```sh
+npx acp-router demo --skills --config public.json
+npx acp-router doctor --config public.json
+npx acp-router explain docs.lookup.v1 --config public.json
+```
 
 [Docker 部署](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [实测结果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 

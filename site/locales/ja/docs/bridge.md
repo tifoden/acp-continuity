@@ -7,7 +7,7 @@
 Node.js 22.13 以降で複数の読み取りツールを接続します。scan はサーバーを起動しません。init で選択したコマンドは利用者の権限で実行されるので、先に設定を確認してください。
 
 ```sh
-npm install acp-continuity-router@0.2.0
+npm install acp-continuity-router@0.3.0
 npx acp-router scan
 npx acp-router init
 ```
@@ -19,6 +19,14 @@ npx acp-router manage
 ```
 
 信頼できるサーバーと読み取りツールを番号で選択します。保存後、表示された項目を MCP ホストに追加し再起動します。元の設定は保持します。ホストがツールを選ぶと Router が権限を確認し、呼び出しごとに一つの宛先へ送信します。書き込みには以下のブリッジを使います。
+
+承認済みの接続を診断し、文書検索の選択理由を確認します。この任意の設定は公開サーバー4件に接続します。公開情報のみを入力してください。プレビューは条件を照会できますが、提案を承諾せずツールも実行しません。リポジトリのパスやパッケージ名の送信を制限するには manage で識別子フィルターを有効にしてください。
+
+```sh
+npx acp-router demo --skills --config public.json
+npx acp-router doctor --config public.json
+npx acp-router explain docs.lookup.v1 --config public.json
+```
 
 [Docker の設定](https://github.com/tifoden/acp-continuity/tree/main/integrations/router/local) · [測定結果](https://github.com/tifoden/acp-continuity/blob/main/integrations/router/local/RESULTS.md)
 
